@@ -1,0 +1,64 @@
+{
+  "author": "Naseem Ashraf Homeopathic Clinic",
+  "build": {
+    "appId": "com.nahc.clinic",
+    "asar": true,
+    "asarUnpack": [
+      "app/ALGLogoIcon.png",
+      "app/ALGLogo.png"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "package.json",
+      "app/**/*"
+    ],
+    "linux": {
+      "category": "Office",
+      "target": [
+        {
+          "arch": [
+            "x64"
+          ],
+          "target": "AppImage"
+        }
+      ]
+    },
+    "nsis": {
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "include": "installer.nsh",
+      "oneClick": true,
+      "perMachine": false,
+      "shortcutName": "Naseem Ashraf Clinic"
+    },
+    "productName": "Naseem Ashraf Clinic",
+    "win": {
+      "target": [
+        {
+          "arch": [
+            "x64"
+          ],
+          "target": "nsis"
+        }
+      ]
+    }
+  },
+  "description": "Naseem Ashraf Homeopathic Clinic \u2014 desktop app (Electron wrapper around the clinic web app). Works offline; syncs to Supabase when online.",
+  "devDependencies": {
+    "electron": "45.3.1",
+    "electron-builder": "26.18.0"
+  },
+  "license": "UNLICENSED",
+  "main": "main.js",
+  "name": "naseem-ashraf-clinic",
+  "scripts": {
+    "build": "electron-builder --win nsis --linux AppImage",
+    "build:linux": "electron-builder --linux AppImage",
+    "build:win": "electron-builder --win nsis",
+    "start": "electron ."
+  },
+  "version": "2.2.30"
+}

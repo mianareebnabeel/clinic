@@ -1,0 +1,19 @@
+/* Jameel Noori Nastaleeq (free for Urdu use). Replace assets/fonts/ALGJameelNoori.woff2 to change the Urdu font. */
+@font-face { font-family: 'Jameel Noori Nastaleeq'; src: url('../assets/fonts/ALGJameelNoori.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+.alg-ur { font-family: 'Jameel Noori Nastaleeq', serif; font-size: 1.3rem; line-height: 1.9; }
+.alg-pair { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; flex: 1; min-width: 0; }
+.alg-pair input { font: inherit; padding: .5rem .6rem; border: 1px solid var(--alg-line); border-radius: var(--alg-radius-sm); background: var(--alg-surface); color: var(--alg-ink); min-width: 0; width: 100%; }
+.alg-pair .alg-ur { font-family: 'Jameel Noori Nastaleeq', serif; }
+.alg-line { display: flex; gap: .6rem; align-items: center; margin-bottom: .4rem; }
+.alg-meal { background: var(--alg-ivory); border: 1px solid var(--alg-line); border-radius: 8px; padding: .8rem; margin-bottom: .7rem; }
+.alg-meal-head { display: grid; grid-template-columns: 1fr 110px auto; gap: .6rem; align-items: center; margin-bottom: .5rem; }
+.alg-time { font: inherit; padding: .5rem; border: 1px solid var(--alg-line); border-radius: var(--alg-radius-sm); width: 100%; background: var(--alg-surface); color: var(--alg-ink); }
+.alg-block { margin: 1rem 0; } .alg-block h3, .alg-diet-editor > h3 { margin: 0 0 .4rem; font-size: 1rem; color: var(--alg-forest); }
+.alg-diet-list { display: grid; gap: .8rem; }
+.alg-dcard { background: var(--alg-paper); border: 1px solid var(--alg-line); border-radius: 8px; padding: .9rem 1.1rem; }
+.alg-dcard h2 { margin: 0; } .alg-dcard .alg-ur { margin: .1rem 0 .4rem; color: var(--alg-forest); }
+.alg-tag { display: inline-block; background: var(--alg-ivory); border: 1px solid var(--alg-line); border-radius: 10px; padding: 0 .5rem; font-size: .78rem; color: var(--alg-soft); margin-right: .4rem; }
+.alg-langs { display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; }
+.alg-langs label { display: flex; gap: .35rem; align-items: center; font-weight: 400; }
+.alg-warn-box { background: var(--alg-warn-soft); border: 1px solid var(--alg-warn-border); border-radius: var(--alg-radius-sm); padding: .5rem .8rem; color: var(--alg-warn); margin: .5rem 0; }
+@media (max-width: 860px) { .alg-pair { grid-template-columns: 1fr; } .alg-meal-head { grid-template-columns: 1fr; } .alg-line { align-items: flex-start; } }

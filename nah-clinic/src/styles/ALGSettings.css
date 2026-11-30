@@ -1,0 +1,20 @@
+.alg-settings { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 1.4rem; align-items: start; }
+.alg-rx-preview { width: 100%; height: 640px; overflow: hidden; border: 1px solid var(--alg-line); border-radius: var(--alg-radius-sm); background: var(--alg-surface-2); position: relative; }
+.alg-rx-scale { transform: scale(.72); transform-origin: top left; width: 148mm; margin: 8px; box-shadow: var(--alg-shadow-md); }
+.alg-logo-row { display: flex; gap: 1rem; align-items: center; margin-top: .4rem; } .alg-logo-row img { width: 90px; height: auto; border: 1px dashed var(--alg-line); padding: 4px; background: var(--alg-surface); }
+@media (max-width: 1100px) { .alg-settings { grid-template-columns: minmax(0, 1fr); } }
+/* The A5 preview (148mm wide, scaled 0.72) overflows a phone screen: shrink
+   the scale so the whole page fits, and shorten the frame to match. */
+@media (max-width: 640px) { .alg-rx-scale { transform: scale(.6); } .alg-rx-preview { height: 500px; } }
+@media (max-width: 400px) { .alg-rx-scale { transform: scale(.52); } .alg-rx-preview { height: 440px; } }
+.alg-settings > div { min-width: 0; }
+.alg-toggles { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem .8rem; margin-top: .6rem; }
+@media (max-width: 640px) { .alg-toggles { grid-template-columns: 1fr; } }
+/* v2.2.24 (item 4) — the Features control centre: each feature is a row with
+   its description on the left and its control on the right. */
+.alg-features { display: flex; flex-direction: column; gap: 1rem; margin-top: .6rem; }
+.alg-feature { display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: flex-start; justify-content: space-between; padding-bottom: 1rem; border-bottom: 1px solid var(--alg-line); }
+.alg-feature:last-child { border-bottom: 0; padding-bottom: 0; }
+.alg-feature p { margin: .2rem 0 0; color: var(--alg-soft); font-size: .88rem; max-width: 34rem; }
+.alg-feature .alg-row { flex: none; margin: 0; }
+.alg-feature .alg-check { white-space: nowrap; }

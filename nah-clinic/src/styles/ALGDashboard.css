@@ -1,0 +1,58 @@
+.alg-dash-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: .8rem; flex-wrap: wrap; }
+.alg-dash-head h1 { margin: 0; }
+.alg-dash-tools { display: flex; gap: .7rem; align-items: center; } .alg-dash-tools label { display: flex; gap: .4rem; align-items: center; font-size: .9rem; }
+.alg-dash-tools select { font: inherit; padding: .4rem .6rem; border: 1px solid var(--alg-border-strong); border-radius: var(--alg-radius-sm); background: var(--alg-surface); color: var(--alg-ink); }
+.alg-custom { display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; align-items: center; } .alg-custom label { display: flex; gap: .4rem; align-items: center; font-size: .9rem; }
+/* Compact stat grid (v2.2.17): 4 columns on desktop, 2 on phones — the old
+   one-card-per-row stack made the dashboard 682px of stats alone. Cards are
+   icon + number + label only; the long subtitle lines are gone (the number
+   already says it). */
+/* v2.2.30 (item 7): 5 columns, not 4 — there are exactly 5 stat cards
+   (hardcoded in ALGDashboard.tsx; Customize toggles widgets, never these),
+   so 4 columns left the 5th card alone on a second row and the row looked
+   half-empty. All five now sit in one even row on desktop. The 2-column
+   phone layout (max-width 1100px below) and the Large-text single column
+   are unchanged. */
+.alg-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .7rem; margin-bottom: 1rem; }
+.alg-kpi { text-align: left; font: inherit; background: var(--alg-card); border: 1px solid var(--alg-line); border-radius: 16px; padding: .8rem .95rem; cursor: pointer; overflow: hidden; color: inherit; box-shadow: 0 8px 24px rgba(13, 53, 36, .07); container-type: inline-size; }
+.alg-kpi:hover { border-color: var(--alg-forest); }
+.alg-kpi-top { display: flex; gap: .7rem; align-items: center; color: var(--alg-emerald); min-width: 0; }
+.alg-kpi-top svg { flex: none; }
+.alg-kpi-top > div { min-width: 0; }
+/* v2.2.24 (item 3): the number shrinks to fit its card (container query) —
+   a wide money figure like "Rs 125,000" in a narrow 2-column card used to
+   squeeze the icon to nothing (flex-shrink) or clip the number itself.
+   12cqw keeps even a 10-character figure inside the text column; on wide
+   cards the 1.45rem size wins, so desktop is unchanged. */
+.alg-kpi-top b { display: block; font-size: min(1.45rem, 12cqw); line-height: 1.1; color: var(--alg-ink); white-space: nowrap; } .alg-kpi-top span { color: var(--alg-soft); font-size: .84rem; line-height: 1.25; display: block; }
+/* v2.2.24 (item 3): with Large text on, the KPIs go single-column — each
+   card gets the full width, so the number renders at its full enlarged size
+   instead of shrinking to fit a half-width card. */
+html[data-large-text="true"] .alg-kpis { grid-template-columns: 1fr; }
+.alg-widgets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; }
+.alg-w { background: var(--alg-card); border: 1px solid var(--alg-line); border-radius: 16px; min-width: 0; box-shadow: 0 8px 24px rgba(13, 53, 36, .07); }
+.alg-w > header { display: flex; justify-content: space-between; align-items: center; gap: .6rem; padding: .8rem 1.1rem; border-bottom: 1px solid var(--alg-line); }
+.alg-w h2 { margin: 0; font: 600 .98rem 'Segoe UI', system-ui, sans-serif; color: var(--alg-text-2); display: flex; gap: .45rem; align-items: center; }
+.alg-w-body { padding: .9rem 1.1rem 1.1rem; }
+.alg-mini-t { width: 100%; border-collapse: collapse; font-size: .9rem; } .alg-mini-t th { text-align: left; color: var(--alg-soft); font-weight: 600; padding: .4rem .3rem; border-bottom: 1px solid var(--alg-line); }
+.alg-mini-t td { padding: .5rem .3rem; border-bottom: 1px solid var(--alg-line-soft); } .alg-mini-t .alg-click:hover td { background: var(--alg-surface-2); }
+.alg-notes { width: 100%; font: inherit; border: 1px solid var(--alg-line); border-radius: var(--alg-radius); padding: .7rem; resize: vertical; background: var(--alg-surface-2); color: var(--alg-ink); }
+.alg-donut { display: flex; gap: 1.2rem; align-items: center; justify-content: center; flex-wrap: wrap; } .alg-donut svg { width: 170px; height: 170px; }
+.alg-donut ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; font-size: .88rem; } .alg-donut li i { display: inline-block; width: .8rem; height: .8rem; border-radius: 2px; margin-right: .45rem; } .alg-donut li b { margin-left: .3rem; }
+.alg-monthchart { width: 100%; height: auto; display: block; }
+.alg-monthlist { list-style: none; margin: .4rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: .82rem; color: var(--alg-soft); } .alg-monthlist b { color: var(--alg-ink); }
+.alg-walkin { display: flex; gap: .5rem; margin-bottom: .7rem; } .alg-walkin select { flex: 1; font: inherit; padding: .45rem; border: 1px solid var(--alg-border-strong); border-radius: var(--alg-radius-sm); min-width: 0; background: var(--alg-surface); color: var(--alg-ink); }
+.alg-queue-empty { background: var(--alg-surface-2); border-radius: var(--alg-radius); padding: .9rem 1rem; } .alg-queue-empty p { margin: .2rem 0 0; color: var(--alg-soft); }
+.alg-queue { margin: 0; padding: 0; list-style: none; } .alg-queue li { display: flex; justify-content: space-between; align-items: center; gap: .6rem; padding: .5rem 0; border-bottom: 1px solid var(--alg-line-soft); } .alg-queue small { display: block; color: var(--alg-soft); }
+.alg-nowrap .alg-link + .alg-link { margin-left: .8rem; }
+.alg-st-scheduled { background: #e1ecf8; color: #1e5aa0; } .alg-st-checked-in { background: #fff2d6; color: #8a5a00; } .alg-st-completed { background: #e3f3e9; color: #1f6b45; }
+.alg-st-cancelled { background: #fbe3e3; color: #9b2c2c; } .alg-st-no-show { background: #eceeed; color: #5d6b63; }
+[data-theme="dark"] .alg-st-scheduled { background: #16283a; color: #8db8ea; } [data-theme="dark"] .alg-st-checked-in { background: #332a10; color: #e0b95c; } [data-theme="dark"] .alg-st-completed { background: #14301f; color: #6fd3a0; }
+[data-theme="dark"] .alg-st-cancelled { background: #3a1a16; color: #f0806f; } [data-theme="dark"] .alg-st-no-show { background: #232b25; color: #9db0a4; }
+/* Today's summary as a compact strip (v2.2.17): five small figures in one row on desktop, two rows on a phone. */
+.alg-summary-strip { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .5rem; margin: .2rem 0 .5rem; }
+.alg-summary-strip > div { padding: .55rem .7rem; }
+.alg-summary-strip b { font-size: 1.15rem; }
+@media (max-width: 1000px) { .alg-widgets { grid-template-columns: 1fr; } }
+@media (max-width: 1100px) { .alg-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 860px) { .alg-summary-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

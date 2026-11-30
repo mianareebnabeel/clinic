@@ -1,0 +1,64 @@
+.alg-login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 1rem; background: var(--alg-bg); position: relative; }
+.alg-login { width: min(380px, 100%); background: var(--alg-surface); border: 1px solid var(--alg-line); border-radius: var(--alg-radius-xl); padding: 2rem 1.8rem; box-shadow: var(--alg-shadow-md); }
+.alg-login-logo { width: 72px; height: 72px; object-fit: contain; display: block; margin: 0 auto .8rem; }
+/* v2.2.17 — the dark-green emblem is invisible on the dark card: give it a light disc in dark mode only. */
+[data-theme="dark"] .alg-login-logo { background: #eef5f1; border-radius: 50%; padding: 6px; }
+.alg-login h1 { text-align: center; font-size: 1.25rem; color: var(--alg-forest); margin: 0 0 .3rem; }
+.alg-login-sub { text-align: center; color: var(--alg-soft); margin: 0 0 1.4rem; }
+.alg-login-offline { background: var(--alg-warn-soft); border: 1px solid var(--alg-warn-border); color: var(--alg-warn); border-radius: var(--alg-radius-sm); padding: .6rem .8rem; font-size: .9rem; }
+/* v2.2.19 (m21/m26): informational banner above the form (slow sign-in check, post-logout confirmation) — same treatment as the offline banner. */
+.alg-login-notice { background: var(--alg-warn-soft); border: 1px solid var(--alg-warn-border); color: var(--alg-warn); border-radius: var(--alg-radius-sm); padding: .6rem .8rem; font-size: .9rem; }
+/* v2.2.19 (m25): show-password toggle sits beside the password field. */
+.alg-login-pw { display: flex; gap: .5rem; align-items: center; }
+.alg-login-pw input { flex: 1; width: auto; min-width: 0; }
+.alg-login-pw .alg-link { flex: none; }
+.alg-login label { display: block; font-weight: 600; color: var(--alg-text-2); margin-bottom: 1rem; }
+.alg-login input { display: block; width: 100%; margin-top: .35rem; font: inherit; padding: .6rem .7rem; border: 1px solid var(--alg-border-strong); border-radius: var(--alg-radius); background: var(--alg-surface); color: var(--alg-ink); }
+.alg-login input:focus { outline: 0; border-color: var(--alg-forest); box-shadow: var(--alg-focus-ring); }
+.alg-login .alg-err { color: var(--alg-bad); margin: 0 0 1rem; }
+.alg-login-btn { width: 100%; padding: .7rem; font-size: 1rem; }
+.alg-login-btn:disabled { opacity: .6; cursor: wait; }
+.alg-login-hint { text-align: center; color: var(--alg-soft); font-size: .85rem; margin: 1.2rem 0 0; }
+
+/* v2.2.19 (m22): session-expired overlay — covers the still-mounted app (above the dialog backdrop) so the drafts behind it survive until the user signs in again. */
+.alg-session-expired { position: fixed; inset: 0; z-index: 200; overflow-y: auto; background: var(--alg-bg); }
+
+/* Sync indicator in the top bar (small, unobtrusive). */
+.alg-sync { display: flex; align-items: center; gap: .45rem; background: none; border: 1px solid var(--alg-border-strong); border-radius: 20px; padding: .35rem .75rem; font: inherit; font-size: .82rem; color: var(--alg-text-2); cursor: pointer; white-space: nowrap; }
+.alg-sync:hover { border-color: var(--alg-forest); }
+.alg-sync-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--alg-ok); flex: none; }
+.alg-sync.is-offline .alg-sync-dot { background: var(--alg-faint); }
+.alg-sync.is-notSynced .alg-sync-dot { background: var(--alg-faint); }
+.alg-sync.is-pending .alg-sync-dot { background: var(--alg-gold); }
+.alg-sync.is-failed .alg-sync-dot { background: var(--alg-bad); }
+.alg-sync.is-syncing .alg-sync-dot { background: var(--alg-info); animation: alg-pulse 1s infinite alternate; }
+@keyframes alg-pulse { from { opacity: .4; } to { opacity: 1; } }
+.alg-logout { background: none; border: 0; font: inherit; font-size: .85rem; color: var(--alg-soft); cursor: pointer; padding: .3rem .4rem; white-space: nowrap; }
+.alg-logout:hover { color: var(--alg-bad); }
+/* Theme toggle (v2.2.17): sun/moon icon button in the top bar. */
+.alg-theme { flex: none; display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; background: none; border: 1px solid var(--alg-border-strong); border-radius: 50%; cursor: pointer; color: var(--alg-forest); padding: 0; }
+.alg-theme:hover { background: var(--alg-surface-2); }
+/* v2.2.17 — theme toggle on the sign-in screen: fixed to the top-right corner. */
+.alg-login-theme { position: absolute; top: 1rem; right: 1rem; }
+@media (max-width: 900px) { .alg-sync span:not(.alg-sync-dot) { display: none; } .alg-sync { padding: .4rem .55rem; } .alg-logout { display: none; } .alg-top .alg-theme { display: none; } }
+
+/* v2.2.18 (A5): sync failures are visible text, not a hover-only tooltip. */
+.alg-sync-err { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: space-between; background: var(--alg-warn-soft); border-bottom: 1px solid var(--alg-warn-border); color: var(--alg-warn); padding: .6rem 1.4rem; font-size: .9rem; }
+
+/* v2.2.30 (item 6): the sync detail popup — opens from the sync pill in the
+   top bar. Fixed under the header, right-aligned on desktop; nearly full
+   width on a phone (the pill is dot-only there, but the popup is the same).
+   The transparent scrim closes it on outside-click; Escape and the Close
+   button close it too. Above the sticky header (z-20) and the sidebar
+   drawer (z-40), below dialogs (z-100). */
+.alg-sync-pop-scrim { position: fixed; inset: 0; z-index: 60; background: transparent; }
+.alg-sync-pop { position: fixed; top: 3.6rem; right: .8rem; z-index: 61; width: min(340px, calc(100vw - 1.6rem)); max-height: calc(100vh - 5rem); overflow-y: auto; background: var(--alg-surface); border: 1px solid var(--alg-border-strong); border-radius: 12px; box-shadow: var(--alg-shadow-md); padding: .9rem 1rem; }
+.alg-sync-pop-head { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin-bottom: .4rem; }
+.alg-sync-pop-head b { color: var(--alg-forest); }
+.alg-sync-pop-status { margin: 0 0 .6rem; font-weight: 600; }
+.alg-sync-pop-list { list-style: none; margin: 0 0 .6rem; padding: 0; }
+.alg-sync-pop-list li { display: flex; justify-content: space-between; gap: 1rem; padding: .35rem 0; border-bottom: 1px solid var(--alg-line-soft); font-size: .92rem; }
+.alg-sync-pop-list li:last-child { border-bottom: 0; }
+.alg-sync-pop-total { margin: 0 0 .6rem; }
+.alg-sync-pop .alg-hint { margin: 0 0 .4rem; }
+.alg-sync-pop-err { margin: .4rem 0 0; color: var(--alg-bad); font-size: .9rem; }

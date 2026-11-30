@@ -1,0 +1,192 @@
+/* v2.2.17 — the whole UI is built on these variables. :root is the LIGHT theme
+   (the default: no data-theme attribute means light, so print iframes, PDF
+   templates and the boot watchdog always render light). [data-theme="dark"]
+   overrides them. PDF templates (ALG_RX_CSS / ALG_BILL_CSS / diet / monitor)
+   must NEVER use these variables — they use explicit light colours so a PDF
+   is always light even when dark mode is on.
+   v2.2.24 (items 2–3) — the colour scheme: a glassy WHITE background (visible
+   blurred emerald/teal/amber washes through the frost + a gloss streak — it
+   must FEEL like glass, not flat white), SOLID light-green cards, and ALL
+   text pure black in light mode / pure white in dark mode. The only text
+   that is not pure black/white is text sitting on a coloured button or a
+   status pill, where the colour carries meaning. */
+:root {
+  /* Brand — deep refined green, warm neutrals. */
+  --alg-forest: #000000;
+  --alg-forest-hover: #17573a;
+  --alg-primary: #0d3524;
+  --alg-primary-hover: #17573a;
+  --alg-primary-text: #ffffff;
+  --alg-primary-soft: #e8f1ec;
+  --alg-gold: #b08d3c;
+  --alg-gold-soft: #e6d49a;
+  /* v2.2.23 (item 4) — Glassy Dashboard V2 accents: emerald-400 is the
+     bright accent (positive/change indicators, the nav bubble); a deeper
+     emerald reads better for icons and small text on light glass. */
+  --alg-accent: #34d399;
+  --alg-emerald: #10b981;
+  /* v2.2.24 (item 2) — the glass is CHROME ONLY now (top bar, sidebar,
+     dialog, nav pill): a translucent fill + thin light border, floating over
+     the blurred background (see body::before). Cards are SOLID
+     (--alg-card) — no backdrop-filter, no translucency. */
+  --alg-glass: rgba(255, 255, 255, .72);
+  --alg-glass-border: rgba(255, 255, 255, .65);
+  --alg-card: #cfe9d4;
+  --alg-blob-emerald: rgba(52, 211, 153, .55);
+  --alg-blob-amber: rgba(251, 191, 36, .50);
+  --alg-blob-teal: rgba(45, 212, 191, .50);
+  --alg-blob-mint: rgba(134, 239, 172, .50);
+  --alg-frost: rgba(255, 255, 255, .38);
+  --alg-gloss: rgba(255, 255, 255, .5);
+  /* Text — v2.2.24 (item 3): ALL pure black in light mode. */
+  --alg-ink: #000000;
+  --alg-text-2: #000000;
+  --alg-soft: #000000;
+  --alg-faint: #000000;
+  /* Surfaces. */
+  --alg-bg: #f6f8f6;
+  --alg-surface: #ffffff;
+  --alg-surface-2: #f5f7f5;
+  --alg-surface-3: #edf1ed;
+  --alg-ivory: #f6f4ec;
+  --alg-paper: #fffdf8;
+  /* Borders. */
+  --alg-line: #e2e8e2;
+  --alg-line-soft: #efe8d6;
+  --alg-border-strong: #cfd8d2;
+  /* Status. */
+  --alg-ok: #1f6b45;
+  --alg-ok-soft: #eef7f0;
+  --alg-bad: #9b2c2c;
+  --alg-bad-bg: #9b2c2c;
+  --alg-warn: #8a5a00;
+  --alg-warn-soft: #fff7e0;
+  --alg-warn-border: #e8d48a;
+  --alg-info: #1e5aa0;
+  --alg-notice-bg: #fbeaea;
+  --alg-notice-border: #e0b4b4;
+  /* Shadows + radii — one scale. */
+  --alg-shadow-sm: 0 1px 3px rgba(13, 53, 36, .08);
+  --alg-shadow-md: 0 8px 24px rgba(13, 53, 36, .12);
+  --alg-radius-sm: 6px;
+  --alg-radius: 8px;
+  --alg-radius-lg: 10px;
+  --alg-radius-xl: 12px;
+  --alg-focus-ring: 0 0 0 2px rgba(13, 53, 36, .14);
+  /* Charts (SVG text/grid + data colours). */
+  --alg-grid: #e8eeea;
+  --alg-track: #e9edea;
+  --alg-c-green: #1f6b45;
+  --alg-c-gold: #b08d3c;
+  --alg-c-red: #9b2c2c;
+  --alg-c-blue: #1e5aa0;
+  --alg-c-grey: #000000;
+  --alg-c-grey2: #000000;
+  --alg-c-forest: #000000;
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  --alg-forest: #ffffff;
+  --alg-forest-hover: #95e0b9;
+  --alg-primary: #35c07f;
+  --alg-primary-hover: #4ccf92;
+  --alg-primary-text: #04160d;
+  --alg-primary-soft: #1b3527;
+  --alg-gold: #d4af5a;
+  --alg-gold-soft: #04160d;
+  --alg-accent: #34d399;
+  --alg-emerald: #34d399;
+  /* v2.2.24 (item 2): dark glass chrome + SOLID dark-green cards; the
+     washes are subtler so the white text stays readable. */
+  --alg-glass: rgba(13, 31, 22, .72);
+  --alg-glass-border: rgba(255, 255, 255, .10);
+  --alg-card: #22392c;
+  --alg-blob-emerald: rgba(16, 185, 129, .38);
+  --alg-blob-amber: rgba(245, 158, 11, .28);
+  --alg-blob-teal: rgba(45, 212, 191, .30);
+  --alg-blob-mint: rgba(34, 197, 94, .28);
+  --alg-frost: rgba(10, 24, 16, .55);
+  --alg-gloss: rgba(255, 255, 255, .10);
+  /* Text — v2.2.24 (item 3): ALL pure white in dark mode. */
+  --alg-ink: #ffffff;
+  --alg-text-2: #ffffff;
+  --alg-soft: #ffffff;
+  --alg-faint: #ffffff;
+  --alg-bg: #0d1f16;
+  --alg-surface: #152a1e;
+  --alg-surface-2: #1b3527;
+  --alg-surface-3: #234332;
+  --alg-ivory: #1b3527;
+  --alg-paper: #152a1e;
+  --alg-line: #2a352d;
+  --alg-line-soft: #242f27;
+  --alg-border-strong: #3b4a3f;
+  --alg-ok: #4cc38a;
+  --alg-ok-soft: #17301f;
+  --alg-bad: #f0806f;
+  --alg-bad-bg: #a83a2c;
+  --alg-warn: #d9a441;
+  --alg-warn-soft: #2e2510;
+  --alg-warn-border: #5a4a1e;
+  --alg-info: #6aa9e8;
+  --alg-notice-bg: #331a17;
+  --alg-notice-border: #5a2a24;
+  --alg-shadow-sm: 0 1px 3px rgba(0, 0, 0, .35);
+  --alg-shadow-md: 0 8px 24px rgba(0, 0, 0, .45);
+  --alg-focus-ring: 0 0 0 2px rgba(53, 192, 127, .28);
+  --alg-grid: #243025;
+  --alg-track: #243025;
+  --alg-c-green: #4cc38a;
+  --alg-c-gold: #d4af5a;
+  --alg-c-red: #e0705f;
+  --alg-c-blue: #6aa9e8;
+  --alg-c-grey: #ffffff;
+  --alg-c-grey2: #ffffff;
+  --alg-c-forest: #ffffff;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+/* v2.2.31 (item 4): the page can never scroll sideways — one wide element
+   (a long diagnosis in a flex row) used to push the whole app wider than
+   a phone screen. `clip` (not `hidden`) does not create a scroll
+   container, so fixed/sticky elements keep working; inner scrollers (the
+   tab row, the combo dropdown) are unaffected. */
+html, body { overflow-x: clip; }
+/* v2.2.24 (item 3) — Large text (Settings only, for weak eyesight): the
+   root font size grows 25% (16px → 20px), so every rem-based size in the
+   app scales with it, and body text gets bolder. The app CSS is rem-based
+   (one deliberate px exception: the 16px combo input in ALGVisit.css, which
+   must NOT scale — it stops iOS zooming on focus). Print templates use px
+   and are unaffected. */
+html[data-large-text="true"] { font-size: 20px; }
+html[data-large-text="true"] body { font-weight: 500; }
+body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: var(--alg-bg); color: var(--alg-ink); line-height: 1.5; }
+/* v2.2.24 (item 2) — the glassy background: four strong emerald/teal/amber
+   washes painted as gradients (no filter blur — cheaper than blurring a
+   layer on low-end phones) on a fixed layer behind the app, then a frost
+   veil + a diagonal gloss streak (body::after) so the background FEELS
+   like glass instead of flat white. .alg-app is transparent so the washes
+   show through the glass chrome. */
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: -2; pointer-events: none;
+  background:
+    radial-gradient(560px 380px at 88% -8%, var(--alg-blob-emerald), transparent 65%),
+    radial-gradient(520px 460px at -12% 108%, var(--alg-blob-teal), transparent 65%),
+    radial-gradient(420px 300px at 55% 55%, var(--alg-blob-amber), transparent 70%),
+    radial-gradient(360px 260px at 20% 15%, var(--alg-blob-mint), transparent 70%);
+}
+body::after {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    linear-gradient(115deg, transparent 30%, var(--alg-gloss) 45%, transparent 62%),
+    var(--alg-frost);
+}
+/* v2.2.23 (item 4): clean sans-serif headings, as in the glassy reference
+   (the old serif headings are gone — the whole app is one sans family now). */
+h1, h2 { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; color: var(--alg-forest); font-weight: 600; }
+h1 { font-size: 1.9rem; margin: 0 0 1rem; }
+h2 { font-size: 1.15rem; margin: 0 0 .4rem; }
+:focus-visible { outline: 3px solid var(--alg-gold); outline-offset: 2px; }
+::selection { background: var(--alg-primary-soft); }
+input, select, textarea { color: var(--alg-ink); }

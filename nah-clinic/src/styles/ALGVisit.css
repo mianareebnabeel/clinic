@@ -1,0 +1,81 @@
+.alg-vitals { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .6rem; } .alg-vitals input { min-width: 0; width: 100%; }
+.alg-builder { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; margin-bottom: .6rem; } .alg-b-med { grid-column: span 2; min-width: 0; }
+/* v2.2.20: the size/price dropdown spans 2 columns so the full variant text
+   ("Tablet 15/21 tablets · Rs 200") is visible instead of truncating. */
+.alg-b-variant { grid-column: span 2; min-width: 0; }
+.alg-builder input, .alg-builder select { font: inherit; padding: .5rem; border: 1px solid var(--alg-line); border-radius: var(--alg-radius-sm); background: var(--alg-surface); color: var(--alg-ink); min-width: 0; }
+.alg-table .alg-price { width: 6rem; font: inherit; padding: .3rem .4rem; border: 1px solid var(--alg-line); border-radius: 4px; background: var(--alg-surface); color: var(--alg-ink); }
+/* The per-tablet unit price is narrower still so the whole "qty × Rs unit =
+   total" line fits beside Remove. (The old stacked cardrows layout stretched
+   price inputs full-width via `table.alg-cardrows td .alg-price` — that rule
+   now excludes .alg-compact-rows, so these widths hold there.) */
+.alg-tabline .alg-price { width: 4.5rem; }
+/* v2.2.20 — tablet line pricing: "20 × Rs 10 = Rs 200" in the price cell. The
+   quantity input is narrow (a count, not a price); the row wraps on a phone. */
+.alg-tabline { display: inline-flex; gap: .3rem; align-items: center; flex-wrap: wrap; }
+.alg-tabline .alg-qty { width: 3.6rem; font: inherit; padding: .3rem .4rem; border: 1px solid var(--alg-line); border-radius: 4px; background: var(--alg-surface); color: var(--alg-ink); }
+.alg-check { flex-direction: row !important; align-items: center; gap: .5rem !important; font-weight: 400 !important; }
+.alg-check input { width: auto; }
+.alg-saved { border-color: var(--alg-ok); background: var(--alg-ok-soft); }
+.alg-actions { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin-top: .6rem; }
+/* Grouped action area (v2.2.17): the visit's five buttons used to stack as
+   five full-width rows. Now they sit in labelled groups on a 2-column grid:
+   Prescription (Download PDF primary + Print), Bill (Generate bill + Send
+   bill), Share (Send Rx) — primary first, in reading order. */
+/* v2.2.45 (item 3): the grouped Rx Actions rows (.alg-agroups) are GONE —
+   the actions are two primary buttons + one "⋯ More actions" menu now
+   (.alg-rx-primary / .alg-rowmenu-more in ALGPatients.css). The rules below
+   were the old layout; they are removed with the markup. */
+.alg-actions-secondary { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; margin-top: .45rem; padding-top: .45rem; border-top: 1px solid var(--alg-line-soft); }
+.alg-actions-secondary .alg-link { margin-bottom: 0; }
+.alg-total { font-weight: 600; color: var(--alg-forest); margin: 0; }
+/* v2.2.30 (item 5): the "Divide across medicines" button and the "Total
+   amount" input are a matched pair — same height. The button used to be
+   ~2x the input's height: the input was an unstyled browser-default box
+   while the button carried the app's button metrics. Both now share the
+   same font size, vertical padding and border width, so their heights
+   match at any root font size (including Large text). Applies on mobile
+   and desktop — the same button style both places. */
+.alg-total-row { align-items: center; }
+.alg-total-row label input { font: inherit; padding: .55rem .6rem; border: 1px solid var(--alg-line); border-radius: var(--alg-radius-sm); background: var(--alg-surface); color: var(--alg-ink); }
+.alg-total-row .alg-btn { font-size: 1rem; padding: .55rem 1rem; border: 1px solid transparent; }
+.alg-vrow { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr auto; gap: .4rem; margin-bottom: .4rem; }
+.alg-vrow input, .alg-vrow select { font: inherit; padding: .45rem; border: 1px solid var(--alg-line); border-radius: var(--alg-radius-sm); background: var(--alg-surface); color: var(--alg-ink); min-width: 0; }
+/* v2.2.31 (item 7): the reorder buttons in the prescription builder's
+   added-items list — compact 36px ↑/↓ buttons beside Remove. Disabled at
+   the ends (the first line cannot move up, the last cannot move down).
+   The action cell stays on one line; the number column is narrow. */
+.alg-move { display: inline-flex; align-items: center; justify-content: center; min-width: 36px; min-height: 36px; padding: .2rem .45rem; background: var(--alg-surface); color: var(--alg-forest); border: 1px solid var(--alg-line); border-radius: 8px; font: inherit; font-size: 1rem; line-height: 1; cursor: pointer; }
+.alg-move:disabled { opacity: .35; cursor: default; }
+.alg-move:active:not(:disabled) { background: var(--alg-ivory); }
+.alg-c-act { white-space: nowrap; }
+.alg-c-act .alg-move + .alg-move, .alg-c-act .alg-move + .alg-link { margin-left: .3rem; }
+table.alg-compact-rows th.alg-c-num, table.alg-compact-rows td.alg-c-num { width: 2rem; text-align: center; }
+.alg-vrow input.alg-price-missing { border-color: var(--alg-bad); background: var(--alg-notice-bg); }
+.alg-off { opacity: .55; }
+@media (max-width: 860px) { .alg-builder { grid-template-columns: 1fr 1fr; } .alg-vitals { grid-template-columns: repeat(2, 1fr); } }
+
+/* searchable dropdown */
+.alg-combo { position: relative; min-width: 0; }
+.alg-combo input { width: 100%; font: inherit; padding: .5rem 2.2rem .5rem .6rem; border: 1px solid var(--alg-line); border-radius: var(--alg-radius-sm); background: var(--alg-surface); color: var(--alg-ink); text-overflow: ellipsis; }
+.alg-combo input::placeholder { color: var(--alg-ink); opacity: 1; } .alg-combo input:not(:placeholder-shown)::placeholder { color: var(--alg-faint); }
+.alg-combo-caret { position: absolute; right: .7rem; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--alg-soft); }
+.alg-combo-x { position: absolute; right: 1.7rem; top: 50%; transform: translateY(-50%); background: none; border: 0; font-size: 1.2rem; line-height: 1; color: var(--alg-soft); cursor: pointer; padding: .2rem .4rem; }
+.alg-combo-list { position: absolute; z-index: 50; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 4px; list-style: none; max-height: min(50vh, 320px); overflow-y: auto; background: var(--alg-surface); border: 1px solid var(--alg-border-strong); border-radius: var(--alg-radius); box-shadow: var(--alg-shadow-md); }
+.alg-combo-list li { padding: .6rem .7rem; border-radius: var(--alg-radius-sm); cursor: pointer; min-height: 40px; display: flex; align-items: center; }
+.alg-combo-list li[aria-selected="true"] { background: var(--alg-primary-soft); } .alg-combo-list li.is-chosen { font-weight: 700; }
+.alg-combo-none { color: var(--alg-soft); cursor: default !important; }
+/* v2.2.27 (P1): the dropdown cap footer — "Showing 50 of 1,027 — type to
+   narrow down". Not an option (no pointer, not selectable). */
+.alg-combo-more { color: var(--alg-soft); font-size: .85rem; cursor: default !important; border-top: 1px solid var(--alg-line-soft); }
+@media (max-width: 860px) { .alg-b-med { grid-column: 1 / -1; } .alg-b-variant { grid-column: 1 / -1; } .alg-combo input { font-size: 16px; } }
+
+.alg-form .alg-check input, .alg-check input[type=checkbox], .alg-langs input[type=radio] { width: auto; min-width: 0; }
+
+/* v2.2.37: the inline smart-fill box is gone (its rules went with it)
+   — the condition is typed in the assistant chat now. */
+/* v2.2.36 (item 1): the line editor's fields — stacked labels inside the
+   dialog, same inputs as the builder. */
+.alg-edit-fields { display: flex; flex-direction: column; gap: .6rem; margin-bottom: 1rem; }
+.alg-edit-fields label { display: flex; flex-direction: column; gap: .25rem; font-weight: 600; }
+.alg-edit-fields input, .alg-edit-fields select { font: inherit; font-weight: 400; padding: .5rem; border: 1px solid var(--alg-line); border-radius: var(--alg-radius-sm); background: var(--alg-surface); color: var(--alg-ink); min-width: 0; }

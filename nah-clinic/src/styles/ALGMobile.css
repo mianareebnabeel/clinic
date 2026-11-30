@@ -1,0 +1,141 @@
+/* v2.2.12 — mobile-friendly pass. Everything in here only applies at phone
+   widths; the desktop layout is untouched. */
+
+/* ---- Card rows: wide tables become stacked cards on phones -----------------
+   Any table with class "alg-cardrows" renders as a normal table on desktop.
+   On a phone its header hides and each row becomes a card: every cell stacks
+   with its column label (from data-label) above the value, so nothing is
+   cut off to the right and buttons/inputs stay reachable. Cells without a
+   data-label (action buttons, empty-state rows) render without a label. */
+@media (max-width: 860px) {
+  table.alg-cardrows { display: block; overflow: visible; border: 0; background: transparent; }
+  table.alg-cardrows thead { display: none; }
+  table.alg-cardrows tbody { display: block; }
+  table.alg-cardrows tr { display: block; background: var(--alg-card); border: 1px solid var(--alg-line); border-radius: 16px; margin-bottom: .6rem; padding: .55rem .85rem; }
+  table.alg-cardrows td { display: block; border: 0; border-bottom: 1px solid var(--alg-line-soft); padding: .35rem 0; white-space: normal; text-align: left; }
+  table.alg-cardrows td:last-child { border-bottom: 0; }
+  table.alg-cardrows td[data-label]::before { content: attr(data-label); display: block; font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--alg-soft); margin-bottom: .1rem; }
+  /* A cell with no value (e.g. an empty Charge on a payment row) hides entirely — otherwise its label dangles with nothing under it. */
+  table.alg-cardrows td:empty { display: none; }
+  table.alg-cardrows:not(.alg-compact-rows) td .alg-price { width: 100%; }
+  table.alg-cardrows tr.alg-click { cursor: pointer; }
+  table.alg-cardrows tr.alg-click:active { background: var(--alg-ivory); }
+}
+
+/* ---- Compact medicine rows (v2.2.20) ----------------------------------------
+   The cardrows pattern (one labelled row per field) made one medicine fill
+   ~85% of a phone screen. Compact rows keep every field visible on 2 lines:
+   line 1 = "NAH-250 · Abelmoschus Moschatus", line 2 = "Drops · 4 sizes ·
+   Potency —" with Edit pinned right. The potency keeps a small inline label
+   (a bare "—" or "30" would be cryptic); the other values are self-evident.
+   Singles only — combinations keep cardrows (their Contains text needs room). */
+@media (max-width: 860px) {
+  table.alg-cardrows.alg-compact-rows tr { display: flex; flex-wrap: wrap; gap: .15rem .4rem; padding: .5rem .75rem; align-items: baseline; }
+  table.alg-cardrows.alg-compact-rows td { display: inline; border-bottom: 0; padding: 0; white-space: normal; }
+  table.alg-cardrows.alg-compact-rows td[data-label]::before { display: none; }
+  /* Cell roles (shared by medicines, patients and the prescription builder's
+     added-items list): code · name on line 1, sub-fields + price on line 2,
+     the action pinned right. A zero-height full-width ::after break sits
+     between the name and the sub-fields, so line 1 is always exactly
+     code · name whatever the card width (a % flex-basis on the name broke
+     in the narrower builder card). Separators are dots on the cells that
+     always precede another cell, so no dangling dot ever appears. */
+  table.alg-cardrows.alg-compact-rows tr::after { content: ''; order: 3; flex: 1 1 100%; height: 0; }
+  table.alg-cardrows.alg-compact-rows td.alg-c-code { order: 1; font-weight: 700; color: var(--alg-forest); }
+  table.alg-cardrows.alg-compact-rows td.alg-c-code::after { content: "·"; margin-left: .4rem; color: var(--alg-soft); font-weight: 400; }
+  table.alg-cardrows.alg-compact-rows td.alg-c-name { order: 2; flex: 1 1 auto; font-weight: 600; min-width: 0; }
+  table.alg-cardrows.alg-compact-rows td.alg-c-sub { order: 4; }
+  table.alg-cardrows.alg-compact-rows td.alg-c-sub + td.alg-c-sub[data-label]::before { content: "· "; display: inline; color: var(--alg-soft); }
+  table.alg-cardrows.alg-compact-rows td.alg-c-pot { order: 5; }
+  table.alg-cardrows.alg-compact-rows td.alg-c-pot[data-label]::before { content: "· Potency "; display: inline; font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--alg-soft); }
+  /* v2.2.23 (item 1): a syrup shows its SIZE instead of a potency, with the matching inline label. No data-label at all (and no label) when there is nothing to show (item 2). */
+  table.alg-cardrows.alg-compact-rows td.alg-c-pot[data-label="Size"]::before { content: "· Size "; display: inline; font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--alg-soft); }
+  table.alg-cardrows.alg-compact-rows td.alg-c-details { flex: 1 1 45%; }
+  /* v2.2.27 (P3/C2): labelled rate cells (Masood Prices) — the three prices
+     keep their column labels inline, so "Dilution 30ml: Rs 290 · Q 30ml:
+     Rs 700" stays readable on the 2-line row (bare numbers would be
+     ambiguous). The ::before specificity beats the blanket display:none
+     above, like the potency label. */
+  table.alg-cardrows.alg-compact-rows td.alg-c-rate { order: 4; }
+  table.alg-cardrows.alg-compact-rows td.alg-c-rate[data-label]::before { content: attr(data-label) ": "; display: inline; font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--alg-soft); }
+  table.alg-cardrows.alg-compact-rows td.alg-c-rate + td.alg-c-rate[data-label]::before { content: "· " attr(data-label) ": "; display: inline; font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--alg-soft); }
+  table.alg-cardrows.alg-compact-rows td.alg-c-price { order: 5; }
+  table.alg-cardrows.alg-compact-rows td.alg-c-act { order: 9; margin-left: auto; }
+  table.alg-cardrows.alg-compact-rows td.alg-c-hide { display: none; }
+  /* One-line rows (patients): code · name · phone, the name ellipsises and
+     the row never wraps — no line break here. The hidden columns (visits,
+     last visit, due) live in the patient profile, which opens on tap. */
+  table.alg-cardrows.alg-compact-rows.alg-compact-oneline tr { flex-wrap: nowrap; }
+  table.alg-cardrows.alg-compact-rows.alg-compact-oneline tr::after { display: none; }
+  table.alg-cardrows.alg-compact-rows.alg-compact-oneline td.alg-c-name { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  table.alg-cardrows.alg-compact-rows.alg-compact-oneline td.alg-c-sub { white-space: nowrap; }
+  table.alg-cardrows.alg-compact-rows.alg-compact-oneline td.alg-c-sub[data-label]::before { content: "· "; display: inline; color: var(--alg-soft); }
+}
+
+/* ---- Medicines header actions (v2.2.20): "Add medicine" + "Download
+   reference chart" sit side-by-side on their own row instead of stacking
+   full-width. -------------------------------------------------------------- */
+@media (max-width: 860px) {
+  .alg-head-actions { flex: 1 1 100%; flex-wrap: nowrap; }
+  .alg-head-actions .alg-btn { flex: 1 1 0; white-space: nowrap; padding: .5rem .3rem; font-size: .85rem; text-align: center; }
+}
+
+/* ---- Top bar: search gets its own full-width row on phones -----------------
+   Before, the search box, Shortcuts select, sync pill and Log out were all
+   squeezed onto one row: the search collapsed to a sliver and Log out ran
+   off the right edge. */
+@media (max-width: 900px) {
+  .alg-top { flex-wrap: wrap; }
+  .alg-find { order: 10; flex: 1 1 100%; width: 100%; }
+  .alg-shortcuts { flex: 1 1 120px; min-width: 0; }
+  .alg-who { margin-left: 0; }
+}
+
+/* ---- Sidebar: hide it fully when closed ------------------------------------
+   The off-canvas sidebar kept its box-shadow, which showed as a grey strip
+   down the left edge of every screen. */
+@media (max-width: 900px) {
+  .alg-sidebar { visibility: hidden; transition: transform .2s, visibility 0s .2s; }
+  .alg-sidebar.is-open { visibility: visible; transition: transform .2s, visibility 0s; }
+}
+
+/* ---- Tabs: one scrollable row instead of wrapping into 2–3 rows ----------- */
+@media (max-width: 860px) {
+  /* v2.2.19 (m44): the right edge fades, so the row reads as scrollable instead of cut off. */
+  .alg-tabs { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; mask-image: linear-gradient(to right, black calc(100% - 2.2rem), transparent); -webkit-mask-image: linear-gradient(to right, black calc(100% - 2.2rem), transparent); }
+  .alg-tabs button { white-space: nowrap; flex: none; }
+}
+
+/* ---- Medicine size rows: 5 cramped columns → 2 comfortable ones ----------- */
+@media (max-width: 860px) {
+  .alg-vrow { grid-template-columns: 1fr 1fr; }
+  .alg-vrow .alg-link { grid-column: 2; justify-self: end; align-self: center; margin-bottom: 0; }
+}
+
+/* ---- Inventory filters: the search box gets its own row ------------------- */
+.alg-inv-search { flex: 1; margin-bottom: 0; }
+@media (max-width: 860px) {
+  .alg-inv-search { flex: 1 1 100%; margin-bottom: .5rem; }
+}
+
+/* ---- New visit: the "Total amount" label stacks above its input ----------- */
+@media (max-width: 860px) {
+  .alg-total-row label { display: flex; flex-direction: column; gap: .25rem; flex: 1 1 100%; }
+  .alg-total-row label input { width: 100%; }
+}
+
+/* ---- Visit summary (v2.2.31, item 4): the diagnosis preview gets its own
+   full-width line under the visit line on a phone — date · Rx No · tag ·
+   Due on line 1, the preview below — instead of squeezing into a narrow
+   column beside them. ------------------------------------------------------ */
+@media (max-width: 860px) {
+  .alg-visit summary { gap: .4rem .8rem; }
+  .alg-visit summary .alg-grow { flex: 1 1 100%; order: 5; }
+}
+
+/* ---- Prescription builder numbering (v2.2.31, item 7): the line number
+   leads the compact row — "1 · NAH-306 · Stomach Combination". ---------- */
+@media (max-width: 860px) {
+  table.alg-cardrows.alg-compact-rows td.alg-c-num { order: 0; font-weight: 700; color: var(--alg-forest); }
+  table.alg-cardrows.alg-compact-rows td.alg-c-num::after { content: "·"; margin-left: .4rem; color: var(--alg-soft); font-weight: 400; }
+}

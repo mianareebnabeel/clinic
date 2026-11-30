@@ -1,0 +1,105 @@
+.alg-head { display: flex; justify-content: space-between; align-items: center; gap: .6rem 1rem; margin-bottom: .6rem; flex-wrap: wrap; }
+.alg-head h1 { margin: 0; }
+.alg-search { width: 100%; padding: .65rem .8rem; border: 1px solid var(--alg-line); border-radius: var(--alg-radius-sm); font: inherit; background: var(--alg-paper); color: var(--alg-ink); margin-bottom: .8rem; }
+.alg-table { width: 100%; border-collapse: collapse; background: var(--alg-card); border: 1px solid var(--alg-line); border-radius: 16px; font-size: .93rem; }
+.alg-table th { text-align: left; font-weight: 600; color: var(--alg-soft); padding: .6rem .7rem; border-bottom: 1px solid var(--alg-line); }
+.alg-table td { padding: .6rem .7rem; border-bottom: 1px solid var(--alg-line-soft); vertical-align: top; }
+.alg-click { cursor: pointer; } .alg-click:hover td { background: var(--alg-ivory); }
+.alg-empty { color: var(--alg-soft); padding: 1rem .2rem; }
+.alg-link { background: none; border: 0; color: var(--alg-forest); text-decoration: underline; cursor: pointer; font: inherit; padding: .5rem .3rem; margin-bottom: .3rem; }
+/* v2.2.27 (P3/C3): real 44px row-action buttons — the old bare-text Edit
+   links measured 27x22px, far below a comfortable tap target. (The
+   .alg-link padding above was bumped too, for the inline links that stay.) */
+.alg-rowbtn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: .55rem .9rem; background: var(--alg-primary-soft); color: var(--alg-forest); border: 1px solid var(--alg-line); border-radius: 10px; font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer; }
+.alg-rowbtn:active { background: var(--alg-ivory); }
+/* v2.2.27 (P1): the pagination footer under the long lists — "Showing 50
+   of 1,027 medicines." + the Show more button. */
+.alg-show-more { margin: .8rem 0 1.2rem; text-align: center; }
+.alg-show-more .alg-sub { margin: 0 0 .5rem; }
+.alg-profile { display: grid; grid-template-columns: 280px 1fr; gap: 1.4rem; align-items: start; }
+.alg-pcard { background: var(--alg-card); border: 1px solid var(--alg-line); border-radius: 16px; overflow: hidden; margin-bottom: .7rem; box-shadow: 0 8px 24px rgba(13, 53, 36, .07); }
+.alg-pcard header { background: var(--alg-primary); color: var(--alg-primary-text); padding: 1.2rem 1rem; text-align: center; }
+.alg-pcard header h1 { color: var(--alg-primary-text); font-size: 1.4rem; margin: 0; }
+.alg-pcard header span { color: var(--alg-gold-soft); font-size: .85rem; }
+.alg-pcard dl { margin: 0; padding: .4rem 1rem .8rem; }
+.alg-pcard dl div { display: flex; justify-content: space-between; gap: .8rem; padding: .45rem 0; border-bottom: 1px solid var(--alg-line-soft); font-size: .9rem; }
+.alg-pcard dt { font-weight: 600; } .alg-pcard dd { margin: 0; text-align: right; color: var(--alg-soft); }
+.alg-due dd { color: var(--alg-bad); font-weight: 600; }
+.alg-pnote { margin: 0; padding: 0 1rem 1rem; font-size: .85rem; color: var(--alg-soft); }
+.alg-tabs { display: flex; gap: .2rem; border-bottom: 2px solid var(--alg-line); flex-wrap: wrap; }
+.alg-tabs button { background: none; border: 0; padding: .7rem 1rem; font: inherit; color: var(--alg-soft); cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -2px; }
+.alg-tabs button.is-on { color: var(--alg-forest); font-weight: 600; border-bottom-color: var(--alg-gold); }
+/* v2.2.20 — dosage-form filter chips: a pill row under the search box on the
+   Single remedies tab. The active chip reads as selected, not as a button. */
+.alg-chips { display: flex; gap: .4rem; flex-wrap: wrap; margin: .5rem 0 .7rem; }
+.alg-chips button { background: var(--alg-surface); border: 1px solid var(--alg-line); border-radius: 999px; padding: .35rem .8rem; font: inherit; font-size: .88rem; color: var(--alg-soft); cursor: pointer; }
+.alg-chips button.is-on { background: var(--alg-forest); border-color: var(--alg-forest); color: #fff; font-weight: 600; }
+.alg-badge { background: var(--alg-bad-bg); color: #fff; border-radius: 10px; padding: 0 .4rem; font-size: .72rem; margin-left: .4rem; }
+.alg-pane { padding-top: 1rem; }
+.alg-visit { background: var(--alg-card); border: 1px solid var(--alg-line); border-radius: 16px; margin-bottom: .7rem; box-shadow: 0 8px 24px rgba(13, 53, 36, .07); }
+/* v2.2.31 (item 4): the summary row WRAPS now, and the diagnosis preview
+   can shrink to nothing (min-width: 0) instead of forcing the row wider
+   than the screen — a flex item's default min-width is its min-content
+   width, so the long diagnosis used to push the whole page sideways on a
+   phone (content cut off on both sides). The preview is also truncated
+   (algVisitSummaryText) — the full text is in the expanded body. */
+.alg-visit summary { display: flex; gap: 1rem; padding: .8rem 1rem; cursor: pointer; align-items: baseline; flex-wrap: wrap; }
+.alg-grow { flex: 1; color: var(--alg-soft); min-width: 0; overflow-wrap: anywhere; }
+.alg-vbody { padding: 0 1rem 1rem; } .alg-vbody p { margin: .35rem 0; overflow-wrap: anywhere; }
+.alg-mini { margin: .6rem 0; }
+.alg-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem 1rem; }
+.alg-form label { display: flex; flex-direction: column; gap: .25rem; font-size: .88rem; font-weight: 600; }
+.alg-form input, .alg-form select, .alg-form textarea { width: 100%; min-width: 0; font: inherit; font-weight: 400; padding: .55rem .6rem; border: 1px solid var(--alg-line); border-radius: var(--alg-radius-sm); background: var(--alg-surface); color: var(--alg-ink); }
+.alg-wide { grid-column: 1 / -1; } .alg-row { display: flex; gap: .6rem; flex-wrap: wrap; }
+.alg-err { color: var(--alg-bad); font-weight: 400; font-style: normal; font-size: .82rem; }
+.alg-btn.alg-ghost { background: transparent; color: var(--alg-forest); border: 1px solid var(--alg-forest); } .alg-btn.alg-ghost:hover { background: var(--alg-ivory); }
+.alg-block { width: 100%; } .alg-sm { padding: .3rem .7rem; font-size: .85rem; }
+.alg-btn:disabled { opacity: .5; cursor: not-allowed; }
+.alg-sub { margin: 1.2rem 0 .5rem; }
+/* Visit totals (v2.2.17): a tidy label/value block instead of a sentence that wraps mid-figure. */
+.alg-totals { display: grid; gap: .15rem; margin: .6rem 0; padding: .55rem .8rem; background: var(--alg-surface-2); border: 1px solid var(--alg-line); border-radius: var(--alg-radius); font-size: .92rem; }
+.alg-totals > div { display: flex; justify-content: space-between; gap: 1rem; }
+.alg-totals dt { color: var(--alg-soft); } .alg-totals dd { margin: 0; font-weight: 600; }
+.alg-totals .alg-tot-total { border-top: 1px solid var(--alg-line); padding-top: .3rem; margin-top: .15rem; }
+.alg-totals .alg-tot-total dd { color: var(--alg-forest); font-size: 1.02rem; }
+/* Profile action pair (v2.2.17): New visit + Edit information side by side instead of two full-width rows. */
+.alg-profile-actions { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-bottom: .7rem; }
+.alg-profile-actions .alg-btn { width: 100%; }
+@media (max-width: 860px) { .alg-profile { grid-template-columns: minmax(0, 1fr); } .alg-form { grid-template-columns: 1fr; } }
+
+.alg-profile > * { min-width: 0; }
+
+/* ---- v2.2.45 — the ⋮ overflow menu (ALGRowMenu) ---------------------------
+   One small button per list row; the menu is position:fixed (measured from
+   the button's rect), so it never shifts layout and never clips inside a
+   table cell or a mobile card row. Every item is a 44px touch target. */
+.alg-rowmenu-btn { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; background: transparent; color: var(--alg-ink); border: 0; border-radius: 10px; font: inherit; font-size: 1.35rem; line-height: 1; cursor: pointer; }
+.alg-rowmenu-btn:hover, .alg-rowmenu-btn:active { background: var(--alg-primary-soft); }
+.alg-rowmenu-backdrop { position: fixed; inset: 0; z-index: 199; background: transparent; }
+.alg-rowmenu { position: fixed; z-index: 200; padding: 6px; background: var(--alg-surface); border: 1px solid var(--alg-line); border-radius: 12px; box-shadow: var(--alg-shadow-md); }
+.alg-rowmenu button { display: flex; align-items: center; width: 100%; min-height: 44px; padding: .6rem .9rem; background: transparent; color: var(--alg-ink); border: 0; border-radius: 8px; font: inherit; font-size: .95rem; text-align: left; cursor: pointer; }
+.alg-rowmenu button:hover, .alg-rowmenu button:active { background: var(--alg-primary-soft); }
+.alg-rowmenu button:disabled { opacity: .5; cursor: not-allowed; }
+.alg-rowmenu button.is-danger { color: var(--alg-bad); }
+/* The ⋯ More actions trigger on Rx Actions: a full-width ghost button. */
+.alg-rowmenu-more { width: 100%; justify-content: center; min-height: 44px; }
+
+/* ---- v2.2.45 — Rx Actions redesign (ALGRxActions) -------------------------
+   Two primary buttons side by side (Print / Download), the secondary
+   actions behind one "⋯ More actions" button. Layout only — the print and
+   PDF logic is untouched. The old .alg-agroups groups are gone. */
+.alg-rx-primary { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin: .6rem 0; }
+.alg-rx-primary .alg-btn { width: 100%; min-height: 48px; font-size: 1rem; }
+
+/* ---- v2.2.45 — bulk price change (ALGInventory) ---------------------------
+   The selection bar appears only while ≥1 item is selected; the dialog
+   reuses the .alg-dialog pattern (backdrop + Escape + Cancel close). */
+.alg-selbar { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; margin: 0 0 .6rem; padding: .55rem .8rem; background: var(--alg-primary-soft); border: 1px solid var(--alg-line); border-radius: var(--alg-radius); }
+.alg-selbar b { font-size: .95rem; }
+.alg-selbar .alg-btn { margin-left: auto; }
+.alg-c-sel { width: 44px; text-align: center; }
+.alg-c-sel input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--alg-primary); cursor: pointer; vertical-align: middle; }
+.alg-price-summary { margin: .8rem 0; padding: .7rem .9rem; background: var(--alg-surface-2); border: 1px solid var(--alg-line); border-radius: var(--alg-radius); font-size: .92rem; }
+.alg-price-summary p { margin: 0 0 .4rem; }
+.alg-price-summary ul { margin: .4rem 0 0; padding-left: 1.1rem; }
+.alg-price-summary li { margin-bottom: .2rem; }

@@ -1,0 +1,71 @@
+/* v2.2.23 (item 4) — Glassy Dashboard V2: the app shell is transparent so
+   the warm blurred background (body::before) shows through; the surfaces
+   that sit on it are frosted glass (translucent fill + backdrop blur +
+   thin light border + soft shadow, rounded-2xl). */
+.alg-app { display: grid; grid-template-columns: 236px 1fr; min-height: 100%; background: transparent; }
+.alg-sidebar { background: var(--alg-glass); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border-right: 1px solid var(--alg-glass-border); padding: .9rem .6rem; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+.alg-brand { display: flex; align-items: center; gap: .6rem; padding: .3rem .6rem 1rem; color: var(--alg-forest); font-weight: 700; font-size: .98rem; line-height: 1.2; }
+.alg-brand img { width: 38px; height: 38px; object-fit: contain; flex: none; }
+.alg-side nav { display: flex; flex-direction: column; }
+.alg-sidebar nav { display: flex; flex-direction: column; gap: 2px; }
+.alg-nav { display: flex; align-items: center; gap: .75rem; text-align: left; background: none; border: 0; border-radius: var(--alg-radius); padding: .62rem .8rem; font: inherit; font-size: .93rem; color: var(--alg-text-2); cursor: pointer; }
+.alg-nav:hover { background: var(--alg-surface-2); }
+.alg-nav.is-active { background: var(--alg-primary); color: var(--alg-primary-text); font-weight: 600; }
+/* Log out lives in the sidebar on phones (v2.2.17): the top bar has no room for it at 360px. Hidden on desktop, where the top bar keeps it. */
+.alg-nav-logout { display: none; margin-top: .8rem; border-top: 1px solid var(--alg-line); padding-top: .9rem; color: var(--alg-soft); }
+/* v2.2.20: the theme toggle lives in the sidebar on phones (the top bar has
+   no room for it at 320–430px — it used to wrap onto its own row) and in the
+   top bar on desktop, where there is room. */
+.alg-nav-theme { display: none; }
+.alg-content { min-width: 0; display: flex; flex-direction: column; }
+.alg-top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: .8rem; background: var(--alg-glass); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-bottom: 1px solid var(--alg-glass-border); padding: .6rem 1.4rem; box-shadow: 0 2px 10px rgba(13, 53, 36, .05); }
+.alg-burger { display: none; background: none; border: 0; cursor: pointer; color: var(--alg-forest); padding: .2rem; }
+/* Back arrow (v2.2.13): first in the top bar, 44px tap target for phones. Hidden on the Dashboard (root). */
+.alg-back { flex: none; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; background: none; border: 0; border-radius: var(--alg-radius); cursor: pointer; color: var(--alg-forest); padding: 0; }
+.alg-back:hover { background: var(--alg-surface-2); }
+.alg-find { position: relative; display: flex; align-items: center; gap: .5rem; border: 1px solid var(--alg-border-strong); border-radius: var(--alg-radius); padding: .1rem .7rem; width: min(380px, 100%); background: var(--alg-surface); color: var(--alg-soft); }
+.alg-find input { border: 0; outline: 0; font: inherit; padding: .5rem 0; width: 100%; background: transparent; }
+.alg-find:focus-within { border-color: var(--alg-forest); box-shadow: var(--alg-focus-ring); }
+.alg-hits { position: absolute; top: 100%; left: 0; right: 0; margin: 4px 0 0; padding: 4px; list-style: none; background: var(--alg-surface); border: 1px solid var(--alg-border-strong); border-radius: var(--alg-radius); box-shadow: var(--alg-shadow-md); z-index: 30; }
+.alg-hits button { width: 100%; text-align: left; background: none; border: 0; padding: .5rem .6rem; border-radius: var(--alg-radius-sm); font: inherit; cursor: pointer; color: var(--alg-ink); } .alg-hits button:hover { background: var(--alg-surface-2); }
+.alg-nohit { padding: .8rem .6rem; color: var(--alg-soft); text-align: center; font-size: .9rem; }
+.alg-shortcuts { font: inherit; padding: .5rem .7rem; border: 1px solid var(--alg-border-strong); border-radius: var(--alg-radius); background: var(--alg-surface); color: var(--alg-text-2); }
+.alg-who { margin-left: auto; display: flex; align-items: center; gap: .5rem; color: var(--alg-text-2); font-weight: 600; white-space: nowrap; }
+.alg-main { padding: 1.4rem 1.6rem 6rem; max-width: 1280px; width: 100%; } /* v2.2.37: the 6rem bottom clears the floating assistant button (56px + 24px offset = 80px) so the last row of any screen scrolls above it. */
+.alg-scrim { display: none; }
+
+/* shared bits */
+.alg-card { background: var(--alg-card); border: 1px solid var(--alg-line); border-radius: 16px; padding: 1.1rem 1.3rem; margin-bottom: 1rem; box-shadow: 0 8px 24px rgba(13, 53, 36, .07); }
+.alg-btn { background: var(--alg-primary); color: var(--alg-primary-text); border: 0; border-radius: 8px; padding: .58rem 1.1rem; font: inherit; cursor: pointer; box-shadow: var(--alg-shadow-sm); }
+.alg-btn:hover { background: var(--alg-primary-hover); }
+.alg-ok { color: var(--alg-ok); } .alg-bad { color: var(--alg-bad); } .alg-warn { color: var(--alg-warn); }
+.alg-notice { display: flex; justify-content: space-between; gap: 1rem; background: var(--alg-notice-bg); border: 1px solid var(--alg-notice-border); color: var(--alg-bad); padding: .7rem 1rem; border-radius: var(--alg-radius-sm); margin-bottom: 1rem; }
+.alg-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 1rem; margin: 0; }
+.alg-stats div { background: var(--alg-card); border: 1px solid var(--alg-line); border-radius: 16px; padding: .9rem 1rem; box-shadow: 0 8px 24px rgba(13, 53, 36, .07); }
+.alg-stats dt { color: var(--alg-soft); font-size: .85rem; } .alg-stats dd { margin: .2rem 0 0; font-size: 1.5rem; font-weight: 600; color: var(--alg-forest); }
+.alg-table { background: var(--alg-surface); border-color: var(--alg-line); }
+
+@media (max-width: 900px) {
+  .alg-app { grid-template-columns: 1fr; }
+  .alg-sidebar { position: fixed; z-index: 40; left: 0; top: 0; width: 260px; transform: translateX(-100%); transition: transform .2s; box-shadow: 4px 0 20px rgba(0,0,0,.15); }
+  .alg-sidebar.is-open { transform: none; }
+  .alg-scrim { display: block; position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 35; }
+  .alg-burger { display: block; } .alg-who span { display: none; } .alg-top { padding: .5rem .8rem; } .alg-main { padding: 1rem .8rem calc(9rem + env(safe-area-inset-bottom, 0px)); } /* v2.2.37: 9rem clears the floating assistant button above the bottom nav (FAB top at 130px + inset). */
+  .alg-nav-logout { display: flex; }
+  .alg-nav-theme { display: flex; }
+}
+
+/* wide tables scroll inside the page instead of pushing the whole page sideways on phones */
+@media (max-width: 900px) {
+  .alg-table { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .alg-table th, .alg-table td { white-space: nowrap; }
+  .alg-mini-t { display: block; overflow-x: auto; }
+}
+
+/* v2.2.18 (C3): logout confirmation dialog. */
+.alg-dialog-backdrop { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgba(0, 0, 0, .45); }
+.alg-dialog { width: min(480px, 100%); max-height: calc(100dvh - 2rem); overflow-y: auto; background: var(--alg-glass); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border: 1px solid var(--alg-glass-border); border-radius: 16px; padding: 1.4rem 1.5rem; box-shadow: var(--alg-shadow-md); }
+.alg-dialog h2 { margin: 0 0 .6rem; font-size: 1.15rem; color: var(--alg-forest); }
+.alg-dialog p { margin: 0 0 .9rem; color: var(--alg-text-2); }
+/* v2.2.18 (A3): cross-tab warning banner — another tab changed the data. */
+.alg-tabwarn { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: space-between; background: var(--alg-warn-soft); border-bottom: 1px solid var(--alg-warn-border); color: var(--alg-warn); padding: .6rem 1.4rem; font-size: .9rem; }

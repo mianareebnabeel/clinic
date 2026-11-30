@@ -1,0 +1,65 @@
+/* v2.2.17 — smooth, fast, tasteful motion. Transform + opacity only (GPU
+   friendly, no layout thrash), 150–300ms. Nothing here changes layout or
+   function; it only makes state changes feel smooth. Respects
+   prefers-reduced-motion. */
+
+@keyframes alg-page-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes alg-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes alg-pop { from { opacity: 0; transform: translateY(-4px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+/* Screen transitions: each screen fades up slightly when it mounts.
+   v2.2.36: fill mode is `backwards`, NOT `both` — `both` left the
+   animation's end state (transform: translateY(0)) on the section
+   FOREVER, and any non-none transform makes the section the containing
+   block for position:fixed descendants. Every dialog in the app (the
+   line editor, the assistant's confirm, the print picker) then centred
+   itself in the whole PAGE instead of the viewport — on a scrolled
+   long page the dialog's buttons landed below the screen. With
+   `backwards` the entrance plays identically and the transform is gone
+   the moment it ends. */
+.alg-main > section, .alg-main > div { animation: alg-page-in .28s ease backwards; }
+
+/* v2.2.22 — smooth scrolling: tab switches and the scroll-to-top on
+   navigation glide instead of jumping. (window.scrollTo(0, 0) in ALGApp
+   honours this.) */
+html { scroll-behavior: smooth; }
+
+/* Inputs: the focus ring fades in instead of snapping. */
+input, select, textarea { transition: border-color .18s ease, box-shadow .18s ease; }
+
+/* Theme switching fades the surfaces instead of flashing. */
+body, .alg-top, .alg-sidebar, .alg-card, .alg-w, .alg-kpi, .alg-table, .alg-pcard, .alg-visit, .alg-btn, .alg-find, .alg-shortcuts {
+  transition: background-color .25s ease, color .25s ease, border-color .25s ease;
+}
+
+/* Buttons + cards: hover lift, press feedback. */
+.alg-btn { transition: background-color .18s ease, transform .12s ease, box-shadow .18s ease, border-color .18s ease; }
+.alg-btn:not(:disabled):hover { transform: translateY(-1px); box-shadow: var(--alg-shadow-sm); }
+.alg-btn:not(:disabled):active { transform: scale(.98); box-shadow: none; }
+.alg-kpi { transition: box-shadow .2s ease, border-color .2s ease, transform .2s ease, background-color .25s ease; }
+.alg-kpi:hover { transform: translateY(-2px); box-shadow: var(--alg-shadow-md); }
+.alg-kpi:active { transform: scale(.99); }
+.alg-w, .alg-card, .alg-pcard, .alg-visit { transition: box-shadow .2s ease, border-color .2s ease, background-color .25s ease; }
+
+/* Tabs + nav: colour fades. */
+.alg-tabs button, .alg-nav, .alg-link, .alg-viewbar button { transition: color .18s ease, background-color .18s ease, border-color .18s ease; }
+
+/* Sidebar drawer + scrim. */
+.alg-sidebar { transition: transform .25s ease, visibility 0s .25s; }
+.alg-sidebar.is-open { transition: transform .25s ease, visibility 0s; }
+.alg-scrim { animation: alg-fade-in .2s ease both; }
+
+/* Dropdowns: search hits + medicine picker pop in. */
+.alg-hits, .alg-combo-list { animation: alg-pop .18s ease both; transform-origin: top center; }
+
+/* Theme toggle icon: a gentle turn on hover. */
+.alg-theme svg { transition: transform .3s ease; }
+.alg-theme:hover svg { transform: rotate(20deg); }
+
+/* List rows fade in on mount (opacity only — no layout shift). */
+.alg-queue li, .alg-monthlist li { animation: alg-fade-in .25s ease both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  html { scroll-behavior: auto; }
+}

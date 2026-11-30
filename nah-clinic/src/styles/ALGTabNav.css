@@ -1,0 +1,110 @@
+/* v2.2.26 — FLAT. The animated bubble is GONE, by his direct instruction
+   (2026-11-15 ~17:54): "Nhi smooth ho rhi esko flat krdo or animations
+   khtm krdo". Three versions tried to make the glide smooth — v2.2.23's
+   `left` transition + @property mask, v2.2.24's transform-only glide with a
+   3-layer pill, v2.2.25's deferred content mount + compositor notch — and
+   it STILL stuck and jumped on his phone. So there is no glide any more:
+   no raised bubble, no notch, no px-centre measurement, no transition
+   on ANY nav element. All 5 tabs sit flat in a row in the slim pill (54px,
+   kept from v2.2.24); the active tab is shown flat — dark-green icon +
+   bold label on a flat light-green rounded background — and switches
+   INSTANTLY. The pill is a single static layer now: frosted glass +
+   white → pale-green gradient + green-tinted border + shadows. Footprint:
+   54px pill + 8px offset = 62px (the 23px bubble overhang is gone), so
+   the content padding below is 4.5rem. Haptics are untouched (a vibration,
+   not a visual animation). */
+
+/* Hidden on desktop. */
+.alg-tabnav-wrap { display: none; }
+
+@media (max-width: 900px) {
+  /* The wrap is the fixed positioned container; the pill and the buttons
+     are siblings inside it. It sits ABOVE the phone's own system
+     navigation: on gesture phones (his OPPO) the gesture pill overlays the
+     WebView, and env(safe-area-inset-bottom) — enabled by
+     viewport-fit=cover in index.html — adds exactly the pill's height as
+     padding; on 3-button phones the system bar sits outside the WebView
+     viewport, the inset is 0, and the bar rests on the viewport bottom.
+     Either way the tabs are never hidden behind system UI, and the content
+     padding below clears the bar by the same amount. */
+  .alg-tabnav-wrap {
+    display: block;
+    position: fixed; left: 50%; transform: translateX(-50%);
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    width: min(360px, calc(100% - 32px));
+    height: 54px; z-index: 30; pointer-events: none;
+  }
+  /* The pill itself — frosted glass, the white → pale-green gradient, the
+     green-tinted border, the outer shadow and the inner top highlight.
+     One static layer; NOTHING here animates. */
+  .alg-tabnav-blur {
+    position: absolute; inset: 0; border-radius: 999px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .92), rgba(220, 242, 223, .85));
+    -webkit-backdrop-filter: blur(12px) saturate(1.2);
+    backdrop-filter: blur(12px) saturate(1.2);
+    border: 1px solid rgba(52, 211, 153, .55);
+    box-shadow: 0 12px 32px rgba(13, 53, 36, .22), inset 0 1px 0 rgba(255, 255, 255, .9);
+  }
+  [data-theme="dark"] .alg-tabnav-blur {
+    background: linear-gradient(180deg, rgba(30, 52, 38, .92), rgba(23, 40, 29, .85));
+    border: 1px solid rgba(52, 211, 153, .35);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .12);
+  }
+  .alg-tabnav {
+    display: flex;
+    position: absolute; inset: 0;
+    padding: 0 .35rem;
+    pointer-events: auto;
+  }
+  /* Content clears the floating bar (bar 54px + 8px offset = 62px, plus
+     the safe-area inset on gesture phones) AND the floating assistant
+     button above it (v2.2.37: the FAB's top edge sits 130px + inset
+     above the viewport bottom, so 9rem clears it) — this rule lives
+     here, next to the other .alg-main padding, because ALGApp.css
+     loads after ALGTabNav.css and a padding rule there would lose to
+     this one. */
+  .alg-main { padding-bottom: calc(9rem + env(safe-area-inset-bottom, 0px)); }
+
+  /* Flat tabs: icon stacked over a small label, each a rounded tile with
+     a little breathing room inside the pill. NO transition, NO press
+     scale — the active tab switches INSTANTLY (v2.2.26). */
+  .alg-tabnav-btn {
+    flex: 1 1 0; min-width: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+    background: none; border: 0; cursor: pointer; font: inherit;
+    color: #3f4a43;
+    padding: 0; margin: 5px 2px; border-radius: 999px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  [data-theme="dark"] .alg-tabnav-btn { color: rgba(255, 255, 255, .75); }
+  .alg-tabnav-icon {
+    display: flex; align-items: center; justify-content: center;
+  }
+  .alg-tabnav-label { font-size: .625rem; line-height: 1.2; white-space: nowrap; }
+  /* The active tab, FLAT: a light-green rounded background (the card's
+     colour), dark-green icon, bold label. Dark mode: the equivalent
+     pale-green highlight. No transition — it just is. */
+  .alg-tabnav-btn.is-active { background: #cfe9d4; color: #14532d; }
+  .alg-tabnav-btn.is-active .alg-tabnav-label { font-weight: 700; }
+  [data-theme="dark"] .alg-tabnav-btn.is-active { background: rgba(58, 154, 99, .45); color: #d8f3dc; }
+}
+
+/* ---- The More screen: a simple tap list of the remaining sections -------- */
+.alg-more-list { display: flex; flex-direction: column; gap: .6rem; max-width: 640px; }
+.alg-more-row {
+  display: flex; align-items: center; gap: .9rem; width: 100%;
+  background: var(--alg-card); border: 1px solid var(--alg-line);
+  border-radius: 16px; padding: .85rem 1rem;
+  font: inherit; text-align: left; cursor: pointer; color: var(--alg-ink);
+  box-shadow: 0 8px 24px rgba(13, 53, 36, .07);
+  transition: transform .12s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.alg-more-row:hover { box-shadow: var(--alg-shadow-md); }
+.alg-more-row:active { transform: scale(.99); box-shadow: none; }
+.alg-more-icon {
+  flex: none; display: flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px; border-radius: var(--alg-radius);
+  background: var(--alg-primary-soft); color: var(--alg-forest);
+}
+.alg-more-text { flex: 1 1 auto; min-width: 0; font-size: .95rem; font-weight: 600; }
+.alg-more-chev { flex: none; font-size: 1.4rem; line-height: 1; color: var(--alg-faint); }

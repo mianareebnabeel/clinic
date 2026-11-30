@@ -1,0 +1,28 @@
+.alg-range { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; margin: .8rem 0; }
+/* v2.2.17 — Appointments day navigator: one compact row (‹ date › Today)
+   instead of the old two-row wrap. */
+.alg-daynav { display: flex; gap: .5rem; align-items: center; margin: .8rem 0 .4rem; }
+.alg-daynav input[type="date"] { flex: 1; min-width: 0; font: inherit; padding: .45rem .5rem; border: 1px solid var(--alg-line); border-radius: var(--alg-radius-sm); background: var(--alg-surface); color: var(--alg-ink); }
+.alg-step { min-width: 44px; padding: .45rem .6rem; font-size: 1.15rem; line-height: 1; }
+p.alg-hint { margin: 0 0 .8rem; }
+.alg-range label { display: flex; gap: .3rem; align-items: center; font-size: .88rem; }
+.alg-range input, .alg-slot + .alg-row input, .alg-check select { font: inherit; padding: .35rem .5rem; border: 1px solid var(--alg-line); border-radius: var(--alg-radius-sm); background: var(--alg-surface); color: var(--alg-ink); }
+.alg-chart { margin: .6rem 0; padding: .6rem; background: var(--alg-paper); border: 1px solid var(--alg-line); border-radius: var(--alg-radius); }
+.alg-chart svg { width: 100%; height: auto; display: block; }
+.alg-chart figcaption { display: flex; gap: 1rem; font-size: .85rem; color: var(--alg-soft); padding: .3rem .4rem 0; }
+.alg-legend i { display: inline-block; width: .8rem; height: .8rem; border-radius: 2px; margin-right: .35rem; vertical-align: -1px; }
+.alg-summary { margin: .4rem 0; }
+.alg-pill { display: inline-block; padding: 0 .55rem; border-radius: 10px; font-size: .78rem; font-weight: 600; }
+.alg-good { background: #e3f3e9; color: #1f6b45; } .alg-watch { background: #fff2d6; color: #8a5a00; } .alg-high { background: #fbe3e3; color: #9b2c2c; } .alg-low { background: #e1ecf8; color: #1e5aa0; }
+[data-theme="dark"] .alg-good { background: #14301f; color: #6fd3a0; } [data-theme="dark"] .alg-watch { background: #332a10; color: #e0b95c; } [data-theme="dark"] .alg-high { background: #3a1a16; color: #f0806f; } [data-theme="dark"] .alg-low { background: #16283a; color: #8db8ea; }
+.alg-hint { color: var(--alg-soft); font-size: .82rem; }
+.alg-nowrap { white-space: nowrap; }
+.alg-slot { display: flex; gap: .8rem; align-items: center; padding: .25rem 0; border-bottom: 1px solid var(--alg-line-soft); } .alg-slot span { flex: 1; }
+.alg-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .7rem; margin: .8rem 0; }
+.alg-cards > div { background: var(--alg-paper); border: 1px solid var(--alg-line); border-radius: var(--alg-radius); padding: .65rem .85rem; display: flex; flex-direction: column; }
+.alg-cards span { color: var(--alg-soft); font-size: .8rem; } .alg-cards b { font-size: 1.35rem; color: var(--alg-forest); } .alg-cards small { color: var(--alg-soft); font-size: .76rem; }
+.alg-viewbar { display: flex; gap: .4rem; flex-wrap: wrap; align-items: center; margin: .4rem 0; }
+.alg-viewbar button { font: inherit; padding: .4rem .9rem; border: 1px solid var(--alg-line); background: var(--alg-paper); border-radius: 18px; cursor: pointer; color: var(--alg-soft); }
+.alg-viewbar button.is-on { background: var(--alg-primary); color: var(--alg-primary-text); border-color: var(--alg-primary); }
+.alg-viewbar select { font: inherit; padding: .35rem .5rem; border: 1px solid var(--alg-line); border-radius: var(--alg-radius-sm); background: var(--alg-surface); color: var(--alg-ink); }
+.alg-dot { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; margin-right: .4rem; }

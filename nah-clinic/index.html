@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Naseem Ashraf Homeopathic Clinic</title>
+    <link rel="icon" type="image/png" href="./ALGLogoIcon.png" />
+    <script>
+      // Theme (v2.2.17): apply the saved light/dark choice before the first
+      // paint so the app never flashes the wrong theme. Default is light.
+      // Large text (v2.2.24, item 3): same treatment — the saved readability
+      // choice applies before paint so the app never flashes small text.
+      (function () {
+        try {
+          var t = window.localStorage.getItem('nahClinicTheme');
+          document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+          if (window.localStorage.getItem('nahClinicLargeText') === '1') document.documentElement.setAttribute('data-large-text', 'true');
+        } catch (e) { /* storage unavailable: light theme, normal text */ }
+      })();
+    </script>
+    <script>
+      // Boot watchdog (classic script, runs before the module bundle): if the
+      // React app never starts — e.g. the JS module was blocked — show a
+      // diagnostic panel over the blank page instead of a white screen. The
+      // panel is an overlay (v2.2.18): it never touches #root, so a slow
+      // bundle can still arrive underneath and the panel removes itself.
+      // It only fires when the app failed to boot, never on a normal load.
+      window.__nahcErrors = [];
+      (function () {
+        function record(msg) {
+          if (window.__nahcErrors.length < 10) window.__nahcErrors.push(String(msg));
+        }
+        window.addEventListener('error', function (e) {
+          var msg = (e && e.message) || 'Unknown error';
+          if (e && e.filename) msg += ' (' + e.filename + ')';
+          var t = e && e.target;
+          if (t && t.tagName === 'SCRIPT' && t.src) msg = 'Failed to load script: ' + t.src;
+          if (t && t.tagName === 'LINK' && t.href) msg = 'Failed to load stylesheet: ' + t.href;
+          record(msg);
+        }, true);
+        window.addEventListener('unhandledrejection', function (e) {
+          var r = e && e.reason;
+          record('Unhandled promise rejection: ' + (r && r.message ? r.message : r));
+        });
+        window.setTimeout(function () {
+          var root = document.getElementById('root');
+          var booted = window.__nahcBooted === true && root && root.childNodes.length > 0;
+          if (booted) return;
+          // v2.2.18 (A4): the panel used to replace the entire body content,
+          // which destroyed #root — so a slow-but-healthy boot could never
+          // recover without Retry, and every Retry re-ran the same 10s race.
+          // It is now a non-destructive overlay: #root stays intact, the
+          // bundle can still arrive underneath, and the overlay removes
+          // itself as soon as the app boots (the app also removes it on
+          // first render).
+          if (document.getElementById('nahc-boot-watchdog')) return;
+          var errors = window.__nahcErrors.slice(0, 5);
+          var esc = function (s) {
+            return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+          };
+          var list = errors.length
+            ? '<ul>' + errors.map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('') + '</ul>'
+            : '<p>No error was captured — the app files may be loading slowly, or may not have loaded at all.</p>';
+          var panel = document.createElement('div');
+          panel.id = 'nahc-boot-watchdog';
+          panel.setAttribute('style', 'position:fixed;inset:0;z-index:9999;overflow:auto;background:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#222');
+          panel.innerHTML =
+            '<div style="max-width:560px;margin:48px auto;padding:0 20px">'
+            + '<h1 style="font-size:20px;margin:0 0 8px">The app is taking a long time to start</h1>'
+            + '<p style="margin:0 0 12px">The clinic app has not finished loading after 10 seconds. It may still appear — if this message stays, take a screenshot of this page and send it to support, then try again.</p>'
+            + list
+            + '<button onclick="location.reload()" style="margin-top:16px;padding:10px 20px;font-size:16px;cursor:pointer">Retry</button>'
+            + '</div>';
+          document.body.appendChild(panel);
+          var check = window.setInterval(function () {
+            var r = document.getElementById('root');
+            if (window.__nahcBooted === true && r && r.childNodes.length > 0) {
+              window.clearInterval(check);
+              var p = document.getElementById('nahc-boot-watchdog');
+              if (p) p.remove();
+            }
+          }, 1000);
+        }, 10000);
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/ALGMain.tsx"></script>
+  </body>
+</html>
