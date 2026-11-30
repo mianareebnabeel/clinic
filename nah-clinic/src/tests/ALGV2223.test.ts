@@ -257,7 +257,8 @@ describe('v2.2.23 (4) — glassy dashboard: frosted glass over a warm blurred ba
     const main = src('../styles/ALGMain.css');
     // v2.2.46 (unslop redesign): glass + blobs removed; one accent
     // (--alg-primary, dark green light / bright green dark); cards are
-    // the surface colour; Plex is the UI font.
+    // the surface colour; Segoe UI is the UI font (v2.2.47 reverted the
+    // v2.2.46 bundled-font swap).
     expect(main).not.toContain('--alg-glass');
     expect(main).not.toContain('--alg-blob');
     expect(main).not.toContain('body::before {');
@@ -268,7 +269,7 @@ describe('v2.2.23 (4) — glassy dashboard: frosted glass over a warm blurred ba
     expect(main).toContain('[data-theme="dark"]');
     expect(main).toContain('--alg-card: #152a1e');
     expect(main).toContain('--alg-primary: #35c07f');
-    expect(main).toContain("--alg-font-sans: 'IBM Plex Sans'");
+    expect(main).toContain("--alg-font-sans: 'Segoe UI', system-ui, -apple-system, sans-serif;");
   });
   it('cards are solid surface colour and the chrome is flat too, all 12px corners (v2.2.46)', () => {
     const app = src('../styles/ALGApp.css');
@@ -284,29 +285,29 @@ describe('v2.2.23 (4) — glassy dashboard: frosted glass over a warm blurred ba
     expect(dash).toContain('border-radius: 12px');
     expect(dash).not.toContain('var(--alg-emerald)');
   });
-  it('headings are IBM Plex Sans now (no serif, no Segoe default)', () => {
+  it('headings are Segoe UI now (no serif, no bundled font)', () => {
     const main = src('../styles/ALGMain.css');
     expect(main).not.toContain('Iowan Old Style');
     expect(main).toContain("h1, h2 { font-family: var(--alg-font-sans);");
-    expect(main).toContain("--alg-font-sans: 'IBM Plex Sans'");
+    expect(main).toContain("--alg-font-sans: 'Segoe UI'");
   });
 });
 
 describe('v2.2.23 — version bump', () => {
-  it('the app version constant is 2.2.46', () => {
-    expect(ALG_APP_VERSION).toBe('2.2.46');
+  it('the app version constant is 2.2.47', () => {
+    expect(ALG_APP_VERSION).toBe('2.2.47');
   });
-  it('the manifest declares versionCode 48 / versionName 2.2.46', () => {
+  it('the manifest declares versionCode 49 / versionName 2.2.47', () => {
     const xml = src('../../../nahc-android/app/src/main/AndroidManifest.xml');
-    expect(xml).toContain('android:versionCode="48"');
-    expect(xml).toContain('android:versionName="2.2.46"');
+    expect(xml).toContain('android:versionCode="49"');
+    expect(xml).toContain('android:versionName="2.2.47"');
   });
   it('the service-worker cache name is bumped to v2.2.42', () => {
     const sw = src('../../public/sw.js');
-    expect(sw).toContain("nahc-clinic-v2.2.46");
+    expect(sw).toContain("nahc-clinic-v2.2.47");
   });
-  it('the web package version is 2.2.46 and the desktop package stays 2.2.30 until the 2.2.46 exe build (APK-only release)', () => {
-    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.46');
-    expect(JSON.parse(src('../../../nah-clinic-desktop/package.json')).version).toBe('2.2.30');
+  it('the web package version is 2.2.47 and the desktop package tracks it (2.2.47)', () => {
+    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.47');
+    expect(JSON.parse(src('../../../nah-clinic-desktop/package.json')).version).toBe('2.2.47');
   });
 });

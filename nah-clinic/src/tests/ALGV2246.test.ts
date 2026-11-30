@@ -47,35 +47,37 @@ const view = (over: Partial<ALGRxView> = {}): ALGRxView => ({ clinic: ALG_CLINIC
  * IBM Plex Sans + Plex Mono bundled locally, the personal name out of the
  * top bar. Nine passes, in order: spacing, color, icons, copy, type,
  * layout, details, visuals, motion (motion unchanged — already restrained).
+ * v2.2.47 — the Plex font swap is REVERTED (his decision 30 Nov 2026):
+ * English is Segoe UI again, Urdu stays Jameel Noori Nastaleeq. Every
+ * other v2.2.46 redesign change stays.
  */
-describe('v2.2.46 — version pins', () => {
-  it('the app version constant is 2.2.46', () => { expect(ALG_APP_VERSION).toBe('2.2.46'); });
-  it('package.json and the manifest agree on 2.2.46 / versionCode 48', () => {
-    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.46');
+describe('v2.2.47 — version pins', () => {
+  it('the app version constant is 2.2.47', () => { expect(ALG_APP_VERSION).toBe('2.2.47'); });
+  it('package.json and the manifest agree on 2.2.47 / versionCode 49', () => {
+    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.47');
     const xml = src('../../../nahc-android/app/src/main/AndroidManifest.xml');
-    expect(xml).toContain('android:versionCode="48"');
-    expect(xml).toContain('android:versionName="2.2.46"');
+    expect(xml).toContain('android:versionCode="49"');
+    expect(xml).toContain('android:versionName="2.2.47"');
   });
-  it('the service-worker cache name is bumped to v2.2.46', () => {
-    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.46');
+  it('the service-worker cache name is bumped to v2.2.47', () => {
+    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.47');
   });
 });
 
-describe('v2.2.46 — fonts: IBM Plex Sans + Plex Mono, bundled locally (offline-first)', () => {
-  it('the five woff2 files are in src/assets/fonts, next to the Nastaleeq font', () => {
+describe('v2.2.47 — fonts reverted: Segoe UI again, no Plex anywhere', () => {
+  it('the Plex woff2 files are gone from src/assets/fonts; only the Nastaleeq font remains', () => {
     for (const f of ['ALGIBMPlexSans-400.woff2', 'ALGIBMPlexSans-500.woff2', 'ALGIBMPlexSans-600.woff2', 'ALGIBMPlexMono-400.woff2', 'ALGIBMPlexMono-500.woff2']) {
-      expect(existsSync(asset(`../assets/fonts/${f}`))).toBe(true);
+      expect(existsSync(asset(`../assets/fonts/${f}`))).toBe(false);
     }
     expect(existsSync(asset('../assets/fonts/ALGJameelNoori.woff2'))).toBe(true);
   });
-  it('the @font-face rules point at the local files and the tokens name Plex first', () => {
+  it('no Plex @font-face rules and no Plex in either type token — Segoe UI first, as in v2.2.45', () => {
     const main = src('../styles/ALGMain.css');
-    expect(main).toContain("@font-face { font-family: 'IBM Plex Sans'");
-    expect(main).toContain("@font-face { font-family: 'IBM Plex Mono'");
-    expect(main).toContain("url('../assets/fonts/ALGIBMPlexSans-400.woff2')");
-    expect(main).toContain("url('../assets/fonts/ALGIBMPlexMono-500.woff2')");
-    expect(main).toContain("--alg-font-sans: 'IBM Plex Sans'");
-    expect(main).toContain("--alg-font-mono: 'IBM Plex Mono'");
+    expect(main).not.toContain('IBM Plex');
+    expect(main).not.toContain('@font-face');
+    expect(main).not.toContain('ALGIBMPlex');
+    expect(main).toContain("--alg-font-sans: 'Segoe UI', system-ui, -apple-system, sans-serif;");
+    expect(main).toContain("--alg-font-mono: 'Segoe UI', system-ui, -apple-system, sans-serif;");
     expect(main).toContain('body { font-family: var(--alg-font-sans);');
   });
   it('no webfont link anywhere — the app never phones home for type', () => {
@@ -261,10 +263,11 @@ describe('v2.2.46 — layout: compact rows on phones, price ranges, potency size
     const actions = d.slice(d.indexOf('<div className="alg-actions">'));
     expect(actions.slice(0, actions.indexOf('</div>'))).not.toContain('alg-link');
   });
-  it('the diet PDF footer is not italic, and its Latin stack is Plex-first', () => {
+  it('the diet PDF footer is not italic, and its Latin stack is Segoe UI (v2.2.47 revert)', () => {
     const pdf = src('../services/ALGDietPdf.ts');
     expect(pdf).not.toContain('font:italic');
-    expect(pdf).toContain("const LATIN = \"'IBM Plex Sans'");
+    expect(pdf).toContain("const LATIN = \"'Segoe UI', system-ui, -apple-system, Arial, sans-serif\"");
+    expect(pdf).not.toContain('IBM Plex');
   });
 });
 

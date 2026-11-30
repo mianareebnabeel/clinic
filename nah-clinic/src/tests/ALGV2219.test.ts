@@ -152,10 +152,10 @@ describe('v2.2.19 (m28) — backups carry clinic identity and version', () => {
     expect(algIsNewerVersion('2.3', '2.2.19')).toBe(true);
     expect(algIsNewerVersion('3', '2.9.9')).toBe(true);
   });
-  it('the app version constant is 2.2.46', () => { expect(ALG_APP_VERSION).toBe('2.2.46'); });
+  it('the app version constant is 2.2.47', () => { expect(ALG_APP_VERSION).toBe('2.2.47'); });
   it('a backup round-trips its clinic name and version, and the working db never keeps them', () => {
     const parsed = algParseBackup(JSON.stringify(algBuildBackupPayload(base, {})));
-    expect(parsed.clinicName).toBeTruthy(); expect(parsed.appVersion).toBe('2.2.46');
+    expect(parsed.clinicName).toBeTruthy(); expect(parsed.appVersion).toBe('2.2.47');
     expect('clinicName' in parsed.db).toBe(false);
     expect('appVersion' in parsed.db).toBe(false);
     expect('backupTimestamp' in parsed.db).toBe(false);

@@ -203,16 +203,16 @@ describe('v2.2.39 — logout clears the Aria chat and the carried document too (
 });
 
 describe('v2.2.39 — version pins', () => {
-  it('the app version constant is 2.2.46', () => { expect(ALG_APP_VERSION).toBe('2.2.46'); });
-  it('the manifest declares versionCode 48 / versionName 2.2.46', () => {
+  it('the app version constant is 2.2.47', () => { expect(ALG_APP_VERSION).toBe('2.2.47'); });
+  it('the manifest declares versionCode 49 / versionName 2.2.47', () => {
     const xml = src('../../../nahc-android/app/src/main/AndroidManifest.xml');
-    expect(xml).toContain('android:versionCode="48"');
-    expect(xml).toContain('android:versionName="2.2.46"');
+    expect(xml).toContain('android:versionCode="49"');
+    expect(xml).toContain('android:versionName="2.2.47"');
   });
-  it('the web package version is 2.2.46 and the desktop package stays 2.2.30 until the 2.2.46 exe build (APK-only rule)', () => {
-    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.46');
+  it('the web package version is 2.2.47 and the desktop package tracks it (2.2.47)', () => {
+    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.47');
   });
   it('the service-worker cache name is bumped to v2.2.42', () => {
-    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.46');
+    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.47');
   });
 });

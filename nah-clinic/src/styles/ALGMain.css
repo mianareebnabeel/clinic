@@ -12,20 +12,15 @@
    as a chart data-series colour, which is data, not chrome). Text stays
    pure black in light / pure white in dark (his standing rule); hierarchy
    comes from size/weight/spacing, never from a grey text ramp. Weight
-   caps at 600. Type is IBM Plex Sans (UI) + IBM Plex Mono (figures and
-   record codes), bundled locally in assets/fonts — the app is offline-first,
-   so no webfont links. Urdu stays in Jameel Noori Nastaleeq (ALGDiet.css). */
-/* IBM Plex Sans (UI) + IBM Plex Mono (figures/codes) — bundled locally, like
-   the Nastaleeq font. Same pattern as ALGDiet.css's @font-face. */
-@font-face { font-family: 'IBM Plex Sans'; src: url('../assets/fonts/ALGIBMPlexSans-400.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: 'IBM Plex Sans'; src: url('../assets/fonts/ALGIBMPlexSans-500.woff2') format('woff2'); font-weight: 500; font-style: normal; font-display: swap; }
-@font-face { font-family: 'IBM Plex Sans'; src: url('../assets/fonts/ALGIBMPlexSans-600.woff2') format('woff2'); font-weight: 600; font-style: normal; font-display: swap; }
-@font-face { font-family: 'IBM Plex Mono'; src: url('../assets/fonts/ALGIBMPlexMono-400.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: 'IBM Plex Mono'; src: url('../assets/fonts/ALGIBMPlexMono-500.woff2') format('woff2'); font-weight: 500; font-style: normal; font-display: swap; }
+   caps at 600. Type is the OLD stack again — Segoe UI (UI, figures and
+   record codes), by the user's decision 30 Nov 2026 (v2.2.47): the
+   v2.2.46 bundled-font swap is rejected, Urdu stays in Jameel Noori
+   Nastaleeq (ALGDiet.css). No bundled UI font, no webfont links. */
 :root {
-  /* Type stacks — Plex first, the old Segoe UI stack as the fallback. */
-  --alg-font-sans: 'IBM Plex Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
-  --alg-font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  /* Type stacks — the old Segoe UI stack, as in v2.2.45. There is no
+     separate mono font: figures and record codes use the same stack. */
+  --alg-font-sans: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --alg-font-mono: 'Segoe UI', system-ui, -apple-system, sans-serif;
   /* Brand — one deep-green accent. --alg-forest is the INK token (headings
      and text), not a green, despite the name — it is pure black in light /
      pure white in dark, by his standing rule. */
