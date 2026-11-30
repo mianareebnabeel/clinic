@@ -94,7 +94,9 @@ describe('dashboard compact stat grid (v2.2.17)', () => {
   }));
   it('renders the stat cards in one grid, with no long subtitle footers', () => {
     expect(html).toContain('alg-kpis');
-    expect(html.match(/class="alg-kpi"/g)).toHaveLength(5);
+    // v2.2.46: the lead card carries a second class ("alg-kpi is-lead"),
+    // so the match must not require the quote right after alg-kpi.
+    expect(html.match(/class="alg-kpi(\s|")/g)).toHaveLength(5);
     expect(html).not.toContain('alg-kpi-foot');
     expect(html).not.toContain('Patients cared for since day one');
     expect(html).not.toContain('Keep a record of balance payments');

@@ -56,11 +56,13 @@ export default function ALGDietPlans({ db, onChange }: { db: ALGDb; onChange: (d
             <h2>{t.title.en || t.title.ur}</h2>
             {t.title.ur && <div className="alg-ur" dir="rtl">{t.title.ur}</div>}
             <div><span className="alg-tag">{t.category || 'No category'}</span><span className="alg-tag">{t.meals.length} meals</span></div>
+            {/* v2.2.46: real buttons, not underlined text links — and
+                Delete is a destructive button, not a plain link. */}
             <div className="alg-actions">
-              <button className="alg-link" onClick={() => edit(t)}>Edit</button>
-              <button className="alg-link" onClick={() => onChange(algDuplicateTemplate(db, t.id))}>Duplicate</button>
-              <button className="alg-link" onClick={() => { if (window.confirm('Delete this template? Charts already given to patients are not affected.')) onChange(algDeleteTemplate(db, t.id)); }}>Delete</button>
-              <button className="alg-link" onClick={() => { setOpen(open === t.id ? undefined : t.id); setMsg(''); }}>{open === t.id ? 'Close' : 'Preview / assign'}</button>
+              <button className="alg-btn alg-sm alg-ghost" onClick={() => edit(t)}>Edit</button>
+              <button className="alg-btn alg-sm alg-ghost" onClick={() => onChange(algDuplicateTemplate(db, t.id))}>Duplicate</button>
+              <button className="alg-btn alg-sm alg-danger" onClick={() => { if (window.confirm('Delete this template? Charts already given to patients are not affected.')) onChange(algDeleteTemplate(db, t.id)); }}>Delete</button>
+              <button className="alg-btn alg-sm alg-ghost" onClick={() => { setOpen(open === t.id ? undefined : t.id); setMsg(''); }}>{open === t.id ? 'Close' : 'Preview / assign'}</button>
             </div>
             {open === t.id && (
               <div className="alg-card" style={{ marginTop: '.6rem' }}>

@@ -126,7 +126,7 @@ export default function ALGInventory({ db, onChange }: { db: ALGDb; onChange: (d
           </label>
           <label>Direction<select value={move.direction} onChange={e => setMove({ ...move, direction: e.target.value as 'in' | 'out' })}><option value="in">Stock in (+)</option><option value="out">Stock out (−)</option></select></label>
           <label>Quantity<input inputMode="decimal" value={move.qty} onChange={e => setMove({ ...move, qty: algNum(e.target.value) })} /></label>
-          <label>Date<input type="date" value={move.date} onChange={e => setMove({ ...move, date: e.target.value })} /></label>
+          <label>Date<input type="date" lang="en-GB" value={move.date} onChange={e => setMove({ ...move, date: e.target.value })} /></label>
           <label>Reason<input list="alg-stock-reasons" value={move.reason} onChange={e => setMove({ ...move, reason: e.target.value })} /><datalist id="alg-stock-reasons">{ALG_STOCK_REASONS.map(r => <option key={r} value={r} />)}</datalist></label>
           <label className="alg-wide">Note<input value={move.note} onChange={e => setMove({ ...move, note: e.target.value })} placeholder="Optional — e.g. supplier, batch, who counted" /></label>
           {err && <em className="alg-err alg-wide" role="alert">{err}</em>}
@@ -153,7 +153,9 @@ export default function ALGInventory({ db, onChange }: { db: ALGDb; onChange: (d
       {priceMsg && <p className="alg-ok">{priceMsg}</p>}
 
       {rows.length === 0 ? <p className="alg-empty">No items match. Add medicines on the Medicines page first.</p> : (<>
-        <table className="alg-table alg-cardrows">
+        {/* v2.2.46: compact rows on phones — the ~400px stacked cards
+            showed ~1 item per screen on a 1,028-item list. */}
+        <table className="alg-table alg-cardrows alg-compact-rows">
           <thead><tr><th className="alg-c-sel"><SelectAllBox all={allSelected} some={someSelected} onToggle={toggleSelectAll} /></th><th>Code</th><th>Item</th><th>In stock</th><th>Reorder at</th><th>Status</th><th /></tr></thead>
           <tbody>{rowsPage.shown.map(i => (
             // v2.2.27 (P3/C3): the whole row opens the stock editor — except
@@ -164,16 +166,16 @@ export default function ALGInventory({ db, onChange }: { db: ALGDb; onChange: (d
               <td className="alg-c-sel" onClick={e => e.stopPropagation()}>
                 <input type="checkbox" checked={selectedSet.has(keyOf(i))} onChange={() => toggleSelect(i)} aria-label={`Select ${i.name}`} />
               </td>
-              <td data-label="Code">{i.code}</td>
-              <td data-label="Item">{i.name}{i.detail ? <><br /><small className="alg-hint">{i.detail}</small></> : null}{!i.active ? ' (inactive)' : ''}</td>
-              <td data-label="In stock">{editId === i.id
+              <td data-label="Code" className="alg-c-code">{i.code}</td>
+              <td data-label="Item" className="alg-c-name">{i.name}{i.detail ? <><br /><small className="alg-hint">{i.detail}</small></> : null}{!i.active ? ' (inactive)' : ''}</td>
+              <td data-label="In stock" className="alg-c-sub">{editId === i.id
                 ? <input style={{ width: '5.5rem' }} inputMode="decimal" value={editQty} onChange={e => setEditQty(e.target.value)} aria-label="Stock quantity" />
                 : i.stockQty}</td>
-              <td data-label="Reorder at">{editId === i.id
+              <td data-label="Reorder at" className="alg-c-sub">{editId === i.id
                 ? <input style={{ width: '5.5rem' }} inputMode="decimal" value={editLevel} onChange={e => setEditLevel(e.target.value)} aria-label="Reorder level" />
                 : (i.reorderLevel > 0 ? i.reorderLevel : '—')}</td>
-              <td data-label="Status" className={i.status === 'low' || i.status === 'out' ? 'alg-bad' : ''}>{STATUS_LABEL[i.status]}</td>
-              <td className="alg-nowrap">{editId === i.id ? (<>
+              <td data-label="Status" className={`alg-c-sub${i.status === 'low' || i.status === 'out' ? ' alg-bad' : ''}`}>{STATUS_LABEL[i.status]}</td>
+              <td className="alg-nowrap alg-c-act">{editId === i.id ? (<>
                 <button className="alg-rowbtn" onClick={e => { e.stopPropagation(); saveEdit(i); }}>Save</button>{' '}
                 <button className="alg-rowbtn" onClick={e => { e.stopPropagation(); setEditId(undefined); setErr(''); }}>Cancel</button>
               </>) : (
@@ -205,7 +207,7 @@ export default function ALGInventory({ db, onChange }: { db: ALGDb; onChange: (d
 
       <h2 className="alg-sub">Recent stock movements</h2>
       {recent.length === 0 ? <p className="alg-empty">No stock movements yet. Record the first count with “Record stock in / out”.</p> : (
-        <table className="alg-table alg-cardrows">
+        <table className="alg-table alg-cardrows alg-compact-rows">
           <thead><tr><th>Date</th><th>Item</th><th>Change</th><th>Reason</th><th>Note</th></tr></thead>
           <tbody>{recent.map(m => (
             <tr key={m.id}><td data-label="Date">{m.date || algToday()}</td><td data-label="Item">{nameOf(m.itemType, m.itemId)}</td>

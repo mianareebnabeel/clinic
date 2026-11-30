@@ -68,7 +68,7 @@ export default function ALGLogin({ theme, onToggleTheme, notice, onAbandon }: {
         <button className="alg-btn alg-login-btn" type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
         <p className="alg-login-hint">Your data stays on this device and syncs to the clinic cloud when you are online.</p>
         {/* v2.2.19 (m25): no reset flow is built — the clinic account lives in Supabase, so a forgotten password is reset there. */}
-        <p className="alg-login-hint">Forgot your password? The clinic owner can reset it in the Supabase dashboard (Authentication → Users).</p>
+        <p className="alg-login-hint">Forgot your password? The clinic owner can reset it for you.</p>
         {onAbandon && <p className="alg-login-hint"><button type="button" className="alg-link" onClick={onAbandon}>Sign out instead — this discards your unsaved changes</button></p>}
       </form>
     </div>

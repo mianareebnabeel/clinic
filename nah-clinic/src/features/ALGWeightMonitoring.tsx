@@ -29,7 +29,7 @@ export default function ALGWeightMonitoring({ db, patient, onChange }: { db: ALG
   return (
     <div>
       <div className="alg-card alg-form">
-        <label>Date<input type="date" value={f.date} max={algToday()} onChange={e => set('date', e.target.value)} /></label>
+        <label>Date<input type="date" lang="en-GB" value={f.date} max={algToday()} onChange={e => set('date', e.target.value)} /></label>
         <label>Weight (kg)<input inputMode="decimal" value={f.weightKg} onChange={e => set('weightKg', e.target.value)} /></label>
         <label className="alg-wide">Note<input value={f.note} onChange={e => set('note', e.target.value)} /></label>
         {err && <em className="alg-err alg-wide" role="alert">{err}</em>}

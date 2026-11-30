@@ -101,11 +101,16 @@ function itemDetail(it: ALGRxItem): string {
  * summary's flex row, whose items cannot shrink below their min-content
  * width, so a long diagnosis forced the whole page wider than a phone
  * screen (content cut off on both sides). Pure — unit-tested without a DOM.
+ * v2.2.46: the cut lands on a word boundary now, never mid-word ("near
+ * the v…" truncated the word itself).
  */
 export function algVisitSummaryText(diagnosis: string | undefined, complaint: string | undefined): string {
   const t = (diagnosis || complaint || '').trim();
   if (!t) return 'Visit';
-  return t.length > 80 ? t.slice(0, 80).trimEnd() + '…' : t;
+  if (t.length <= 80) return t;
+  const cut = t.slice(0, 80);
+  const lastSpace = cut.lastIndexOf(' ');
+  return (lastSpace > 40 ? cut.slice(0, lastSpace) : cut).trimEnd() + '…';
 }
 
 function Visits({ rxs, db, patient, onChange, onEditRx }: { rxs: ALGPrescription[]; db: ALGDb; patient: ALGPatient; onChange: (d: ALGDb) => void; onEditRx: (id: string) => void }) {
@@ -129,10 +134,10 @@ function Visits({ rxs, db, patient, onChange, onEditRx }: { rxs: ALGPrescription
               {rx.diagnosis && <p><b>Diagnosis:</b> {rx.diagnosis}</p>}
               {vitals.length > 0 && <p><b>Vitals:</b> {vitals.map(([k, x]) => `${k} ${x}`).join(' · ')}</p>}
               {rx.medicines.length > 0 && (
-                <table className="alg-table alg-mini alg-cardrows">
+                <table className="alg-table alg-mini alg-cardrows alg-compact-rows">
                   <thead><tr><th>Medicine</th><th>Details</th><th>Price</th></tr></thead>
                   <tbody>{rx.medicines.map((it, k) => (
-                    <tr key={k}><td data-label="Medicine">{algItemLabel(it.code, String(it.name ?? ''), false)}</td><td data-label="Details">{itemDetail(it)}</td><td data-label="Price">{it.price ? algMoney(Number(it.price)) : '—'}</td></tr>
+                    <tr key={k}><td data-label="Medicine" className="alg-c-name">{algItemLabel(it.code, String(it.name ?? ''), false)}</td><td data-label="Details" className="alg-c-sub">{itemDetail(it)}</td><td data-label="Price" className="alg-c-sub">{it.price ? algMoney(Number(it.price)) : '—'}</td></tr>
                   ))}</tbody>
                 </table>
               )}

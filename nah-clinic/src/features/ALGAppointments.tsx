@@ -44,7 +44,7 @@ export default function ALGAppointments({ db, onChange, onStartVisit, startAddin
               {db.patients.map(p => <option key={p.id} value={p.id}>{p.patientCode} · {p.name}</option>)}</select></label>
           {!f.patientId && <label>Name<input value={f.name} onChange={e => setF({ ...f, name: e.target.value })} /></label>}
           <label>Phone<input inputMode="tel" value={f.phone} onChange={e => setF({ ...f, phone: e.target.value })} /></label>
-          <label>Date<input type="date" value={f.date} onChange={e => setF({ ...f, date: e.target.value })} /></label>
+          <label>Date<input type="date" lang="en-GB" value={f.date} onChange={e => setF({ ...f, date: e.target.value })} /></label>
           <label>Time<input type="time" value={f.time} onChange={e => setF({ ...f, time: e.target.value })} /></label>
           <label className="alg-wide">Purpose<input value={f.purpose} onChange={e => setF({ ...f, purpose: e.target.value })} /></label>
           {err && <em className="alg-err alg-wide" role="alert">{err}</em>}
@@ -53,18 +53,20 @@ export default function ALGAppointments({ db, onChange, onStartVisit, startAddin
 
       <div className="alg-daynav">
         <button className="alg-btn alg-sm alg-ghost alg-step" aria-label="Previous day" onClick={() => setDate(shift(date, -1))}>‹</button>
-        <input type="date" value={date} onChange={e => e.target.value && setDate(e.target.value)} aria-label="Date" />
+        <input type="date" lang="en-GB" value={date} onChange={e => e.target.value && setDate(e.target.value)} aria-label="Date" />
         <button className="alg-btn alg-sm alg-ghost alg-step" aria-label="Next day" onClick={() => setDate(shift(date, 1))}>›</button>
         <button className="alg-btn alg-sm alg-ghost" onClick={() => setDate(algToday())}>Today</button>
       </div>
       <p className="alg-hint">{upcoming} more scheduled in the next 7 days</p>
 
+      {/* v2.2.46: compact rows on phones — the ~400px stacked cards
+          showed ~1 appointment per screen. */}
       {list.length === 0 ? <p className="alg-empty">No appointments on this day.</p> : (
-        <table className="alg-table alg-cardrows"><thead><tr><th>Time</th><th>Patient</th><th>Phone</th><th>Purpose</th><th>Status</th><th /></tr></thead>
+        <table className="alg-table alg-cardrows alg-compact-rows"><thead><tr><th>Time</th><th>Patient</th><th>Phone</th><th>Purpose</th><th>Status</th><th /></tr></thead>
           <tbody>{list.map(a => (
-            <tr key={a.id}><td data-label="Time">{a.time}</td><td data-label="Patient">{a.name}{!a.patientId && <span className="alg-tag" style={{ marginLeft: '.4rem' }}>Not registered</span>}</td><td data-label="Phone">{a.phone || '—'}</td><td data-label="Purpose">{a.purpose || '—'}</td>
-              <td data-label="Status"><select value={a.status} aria-label="Status" onChange={e => onChange(algSetApptStatus(db, a.id, e.target.value as ALGApptStatus))}>{ALG_APPT_STATUS.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}</select></td>
-              <td className="alg-nowrap">
+            <tr key={a.id}><td data-label="Time" className="alg-c-code">{a.time}</td><td data-label="Patient" className="alg-c-name">{a.name}{!a.patientId && <span className="alg-tag" style={{ marginLeft: '.4rem' }}>Not registered</span>}</td><td data-label="Phone" className="alg-c-sub">{a.phone || '—'}</td><td data-label="Purpose" className="alg-c-sub">{a.purpose || '—'}</td>
+              <td data-label="Status" className="alg-c-sub"><select value={a.status} aria-label="Status" onChange={e => onChange(algSetApptStatus(db, a.id, e.target.value as ALGApptStatus))}>{ALG_APPT_STATUS.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}</select></td>
+              <td className="alg-nowrap alg-c-act">
                 {/* v2.2.45 (item 2): Start visit / Edit / Delete behind the ⋮
                     menu. The status select stays inline — it is a quick
                     control, not a button. Delete still confirms first. */}

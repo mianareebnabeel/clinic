@@ -30,8 +30,10 @@ export function algStockItems(db: ALGDb): ALGStockItem[] {
     // the standard options are visible in inventory too ("5ml · Rs 250 ·
     // 10ml · Rs 450 · 30ml · Rs 1550 · 15/21 tablets · Rs 200"). A syrup
     // shows its size instead of a potency; other forms keep potency · form.
+    // v2.2.46: the size and unit are separated by a space ("15/21 tablets",
+    // not "15/21tablets").
     const detail = m.form === 'Drops' && (m.priceVariants ?? []).length > 1
-      ? (m.priceVariants ?? []).map(v => `${v.qty}${v.unit} · Rs ${algNum(v.price)}`).join(' · ')
+      ? (m.priceVariants ?? []).map(v => `${v.qty} ${v.unit} · Rs ${algNum(v.price)}`).join(' · ')
       : [m.form === 'Syrup' ? (m.size || '') : m.potency, m.form].filter(Boolean).join(' · ');
     return { itemType: 'single', id: m.id, code: m.code, name: m.name, detail, stockQty: qty, reorderLevel: level, active: m.active, status: statusOf(qty, level) };
   });

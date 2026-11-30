@@ -22,24 +22,19 @@ const P: Record<string, string> = {
   sun: 'M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',
   moon: 'M20 13.5A8.5 8.5 0 0 1 10.5 4 7 7 0 1 0 20 13.5z',
   logout: 'M15 3h4v18h-4M10 17l5-5-5-5M15 12H3',
-  // v2.2.35: the AI assistant (chat bubble with a spark), the attach
+  // v2.2.35: the AI assistant (plain chat bubble — v2.2.46 removed the
+  // spark inside it: no sparkle anywhere in the UI any more), the attach
   // paperclip and the send arrow for the assistant's chat input.
-  assistant: 'M4 6h16v9H9l-5 4V6zM12 9.5l.9 1.8 1.8.9-1.8.9-.9 1.8-.9-1.8-1.8-.9 1.8-.9z',
+  assistant: 'M4 6h16v9H9l-5 4V6z',
   attach: 'M8 12.5l7-7a3.5 3.5 0 0 1 5 5l-8.5 8.5a5 5 0 0 1-7-7l7.5-7.5',
   send: 'M21 3L10 14M21 3l-7 18-4-7-7-4z',
-  // v2.2.37: the floating assistant button's sparkle — a four-point
-  // star with a small companion star, drawn FILLED (the `filled` prop
-  // below) so it reads as a solid white sparkle on the dark-green FAB,
-  // like the AI buttons in other apps.
-  sparkle: 'M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2zM19 3l.7 2.3 2.3.7-2.3.7L19 9l-.7-2.3-2.3-.7 2.3-.7z',
   // v2.2.41: delete (trash) and close (X) for the Aria thread list.
   delete: 'M4 7h16M9 7V5h6v2M6 7l1 14h10l1-14M10 11v6M14 11v6',
   close: 'M6 6l12 12M18 6L6 18',
 };
 /**
  * `filled` renders the path solid (no stroke) — for icons that must
- * read as a solid shape, like the FAB sparkle. The default stays the
- * app's outline style.
+ * read as a solid shape. The default stays the app's outline style.
  */
 export default function ALGIcon({ name, size = 20, filled = false }: { name: string; size?: number; filled?: boolean }) {
   return (

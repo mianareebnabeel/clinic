@@ -5,7 +5,7 @@ import { algLoadSyncState, type ALGSyncEntityKey, type ALGSyncState } from './AL
 import { algDownloadText, algToday } from '../utils/ALGUtils';
 
 /** The app version stamped on backups (v2.2.19, m28) — keep in step with package.json. */
-export const ALG_APP_VERSION = '2.2.45';
+export const ALG_APP_VERSION = '2.2.46';
 /** A clinic backup is ~1 MB; anything over 20 MB is not a backup (v2.2.19, m28). */
 export const ALG_BACKUP_MAX_BYTES = 20 * 1024 * 1024;
 

@@ -1,9 +1,11 @@
 /* Aria's chat (v2.2.35, Phase 1; renamed Aria in v2.2.38; rebuilt as
    a full-screen chat in v2.2.39 — like the Muse chat: no global top
    bar on this page, own header, centred empty state, input pinned at
-   the bottom). Follows the app's glassy light-green theme and the
-   UI/UX skill: 8-pt spacing, 44px touch targets, one filled button
-   per dialog, theme variables only (dark mode comes free). */
+   the bottom). Follows the app's flat theme and the UI/UX skill: 8-pt
+   spacing, 44px touch targets, one filled button per dialog, theme
+   variables only (dark mode comes free). v2.2.46 (unslop redesign): no
+   sparkle anywhere (plain chat icon), no pills in the input row, the
+   floating button is docked in the bottom nav (see ALGTabNav). */
 
 /* v2.2.39: the assistant page fills the viewport — the shell gives
    <main> this class on the Aria page (see ALGLayout). The notice (if
@@ -45,14 +47,14 @@
   .alg-assistant { padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
 }
 
-/* v2.2.39: Aria's own chat header — back arrow, the sparkle icon in a
+/* v2.2.39: Aria's own chat header — back arrow, the chat icon in a
    dark-green circle, her name, and Clear chat on the right. (The
    v2.2.38 portrait is gone: it "didn't look right" on his phone.) */
 .alg-aria-header { display: flex; align-items: center; gap: 12px; padding: 12px 0 4px; }
 .alg-aria-header h1 { margin: 0; font-size: 1.35rem; }
 .alg-aria-icon {
   width: 44px; height: 44px; flex: none; border-radius: 50%;
-  background: #14432c; color: #fff;
+  background: var(--alg-primary); color: var(--alg-primary-text);
   display: flex; align-items: center; justify-content: center;
 }
 .alg-aria-back {
@@ -62,39 +64,24 @@
 .alg-aria-back:hover { background: var(--alg-surface-2); }
 .alg-aria-clear { margin-left: auto; align-self: center; }
 
-/* v2.2.37: the floating assistant button — circular, fixed
-   bottom-right on every screen (the shell hides it on the assistant
-   page itself). Mobile: above the floating bottom nav (54px pill +
-   8px offset + the safe-area inset), with a 12px gap — it never
-   covers a nav tab. Desktop: bottom-right. z-index 25 sits above the
-   page content and the sticky top bar (20) but below the bottom nav
-   (30), the sidebar drawer (40) and every dialog (100+). The content
-   padding in ALGApp.css / ALGTabNav.css clears the button, so no
-   submit button or last row is ever permanently covered by it.
-   v2.2.39: back to the white sparkle (v2.2.38's portrait is gone). */
-.alg-assistant-fab {
-  position: fixed; right: 24px; bottom: 24px; z-index: 25;
-  width: 56px; height: 56px; border: 0; border-radius: 50%; cursor: pointer;
-  background: #14432c; color: #fff;
-  display: flex; align-items: center; justify-content: center;
-  box-shadow: 0 8px 24px rgba(13, 53, 36, .35), 0 2px 6px rgba(13, 53, 36, .25);
-}
-.alg-assistant-fab:active { background: #0d3524; }
-@media (max-width: 900px) {
-  .alg-assistant-fab { right: 16px; bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
-}
+/* v2.2.46: the floating assistant button is GONE — Aria is a tab in the
+   bottom nav now (see ALGTabNav + ALGLayout TABS). A fixed button over
+   scrolling content covered inventory text, the appointments ⋮ menu and
+   dashboard rows mid-scroll; the tab never covers anything. The
+   .alg-assistant-fab rules went with the component (ALGAssistantFab.tsx
+   deleted); the content padding that cleared it is back to 4.5rem. */
 
 /* v2.2.37: the "Filling visit RX-00003" chip under the header — the
    visit this chat is filling. The × leaves fill mode. */
 .alg-assistant-fillchip {
   align-self: flex-start; display: flex; align-items: center; gap: 8px;
-  background: var(--alg-card); border: 1px solid var(--alg-line);
-  border-radius: 999px; padding: 6px 6px 6px 14px;
+  background: var(--alg-surface); border: 1px solid var(--alg-line);
+  border-radius: 8px; padding: 6px 6px 6px 14px;
   font-size: .95rem; font-weight: 600; color: var(--alg-ink);
 }
 .alg-assistant-fillchip-x {
   width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;
-  border: 0; border-radius: 50%; background: transparent; color: var(--alg-ink);
+  border: 0; border-radius: 8px; background: transparent; color: var(--alg-ink);
   font-size: 1.25rem; line-height: 1; cursor: pointer;
 }
 
@@ -124,16 +111,16 @@
 .alg-assistant-empty > p { margin: 0; }
 .alg-assistant-empty-icon {
   width: 72px; height: 72px; border-radius: 50%;
-  background: #14432c; color: #fff;
+  background: var(--alg-primary); color: var(--alg-primary-text);
   display: flex; align-items: center; justify-content: center;
 }
 .alg-assistant-suggestions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .alg-assistant-chip {
-  min-height: 44px; padding: 8px 16px; border-radius: 999px; font: inherit; cursor: pointer;
-  background: var(--alg-card); color: var(--alg-ink); border: 1px solid var(--alg-line);
+  min-height: 44px; padding: 8px 16px; border-radius: 8px; font: inherit; cursor: pointer;
+  background: var(--alg-surface); color: var(--alg-ink); border: 1px solid var(--alg-line);
 }
 .alg-assistant-chip:disabled { opacity: .5; cursor: default; }
-/* Aria's messages sit in a row with her sparkle icon — the icon is
+/* Aria's messages sit in a row with her chat icon — the icon is
    fixed at the top-left, the bubble takes the rest of the row (up to
    94% of the chat width, so long messages still wrap). User messages
    are unchanged (right-aligned bubbles, no icon). */
@@ -141,7 +128,7 @@
 .alg-assistant-row > .alg-assistant-msg { flex: 1 1 auto; min-width: 0; max-width: none; }
 .alg-assistant-msg-icon {
   width: 32px; height: 32px; flex: none; border-radius: 50%; margin-top: 2px;
-  background: #14432c; color: #fff;
+  background: var(--alg-primary); color: var(--alg-primary-text);
   display: flex; align-items: center; justify-content: center;
 }
 .alg-assistant-msg {
@@ -153,7 +140,8 @@
   border-bottom-right-radius: 4px;
 }
 .alg-assistant-msg.is-assistant {
-  align-self: flex-start; background: var(--alg-card); color: var(--alg-ink);
+  align-self: flex-start; background: var(--alg-surface); color: var(--alg-ink);
+  border: 1px solid var(--alg-line);
   border-bottom-left-radius: 4px;
 }
 .alg-assistant-msg.is-error { background: var(--alg-notice-bg); border: 1px solid var(--alg-notice-border); }
@@ -174,22 +162,25 @@
    sticky rule any more (v2.2.38's sticky only held while the page
    was scrolled; with a short chat the bar sat in flow after the last
    message, which was the "empty space below" he saw). */
+/* v2.2.46: the input row is three 8px rectangles now, not three pills —
+   the attach button, the text field and the send button all take the
+   same 8px radius. */
 .alg-assistant-input { display: flex; gap: 8px; align-items: center; }
 .alg-assistant-fileinput { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
 .alg-assistant-iconbtn {
   flex: 0 0 auto; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;
-  border-radius: 50%; border: 1px solid var(--alg-line); background: var(--alg-surface); color: var(--alg-ink); cursor: pointer;
+  border-radius: 8px; border: 1px solid var(--alg-line); background: var(--alg-surface); color: var(--alg-ink); cursor: pointer;
 }
 .alg-assistant-iconbtn:disabled { opacity: .5; cursor: default; }
 .alg-assistant-text {
   flex: 1 1 auto; min-width: 0; height: 48px; padding: 8px 16px; font: inherit;
-  border: 1px solid var(--alg-border-strong); border-radius: 999px; background: var(--alg-surface); color: var(--alg-ink);
+  border: 1px solid var(--alg-border-strong); border-radius: 8px; background: var(--alg-surface); color: var(--alg-ink);
 }
 .alg-assistant-text:focus { outline: none; box-shadow: var(--alg-focus-ring); }
 .alg-assistant-text:disabled { opacity: .6; }
 .alg-assistant-send {
   flex: 0 0 auto; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;
-  border: 0; border-radius: 50%; background: var(--alg-primary); color: var(--alg-primary-text); cursor: pointer;
+  border: 0; border-radius: 8px; background: var(--alg-primary); color: var(--alg-primary-text); cursor: pointer;
 }
 .alg-assistant-send:disabled { opacity: .5; cursor: default; }
 /* The confirm dialog's preview list: one block per proposed action. */
@@ -206,9 +197,9 @@
    bubble — abnormal lab values against their printed ranges, and
    (v2.2.39) imaging findings with their measurements. */
 .alg-assistant-report { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--alg-line-soft); display: flex; flex-direction: column; gap: 8px; }
-.alg-assistant-report-title { font-weight: 700; }
+.alg-assistant-report-title { font-weight: 600; }
 .alg-assistant-report-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.alg-assistant-flag { font-size: .75rem; font-weight: 700; letter-spacing: .04em; padding: 2px 6px; border-radius: 4px; }
+.alg-assistant-flag { font-size: .75rem; font-weight: 600; padding: 2px 6px; border-radius: 4px; }
 .alg-assistant-flag.is-high { background: var(--alg-notice-bg); color: var(--alg-bad); }
 .alg-assistant-flag.is-low { background: var(--alg-warn-soft); color: var(--alg-warn); }
 
@@ -222,7 +213,7 @@
 .alg-aria-title span { font-size: .85rem; color: var(--alg-text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .alg-aria-chats {
   flex: none; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 12px;
-  border: 1px solid var(--alg-line); border-radius: 999px; background: var(--alg-card); color: var(--alg-ink);
+  border: 1px solid var(--alg-line); border-radius: 8px; background: var(--alg-surface); color: var(--alg-ink);
   font: inherit; font-size: .95rem; font-weight: 600; cursor: pointer;
 }
 .alg-aria-clear { white-space: nowrap; }
@@ -250,10 +241,10 @@
 .alg-thread-icon {
   width: 44px; height: 44px; flex: none; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
-  background: var(--alg-card); border: 1px solid var(--alg-line);
-  font-size: 1.1rem; font-weight: 700; color: var(--alg-ink);
+  background: var(--alg-surface); border: 1px solid var(--alg-line);
+  font-size: 1.1rem; font-weight: 600; color: var(--alg-ink);
 }
-.alg-thread-main { background: #14432c; color: #fff; border-color: #14432c; }
+.alg-thread-main { background: var(--alg-primary); color: var(--alg-primary-text); border-color: var(--alg-primary); }
 .alg-thread-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .alg-thread-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .alg-thread-top strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -267,7 +258,7 @@
 .alg-thread-picker-search { padding: 4px 0; }
 .alg-thread-picker-search input {
   width: 100%; height: 48px; padding: 8px 16px; font: inherit;
-  border: 1px solid var(--alg-border-strong); border-radius: 999px; background: var(--alg-surface); color: var(--alg-ink);
+  border: 1px solid var(--alg-border-strong); border-radius: 8px; background: var(--alg-surface); color: var(--alg-ink);
 }
 .alg-thread-picker-search input:focus { outline: none; box-shadow: var(--alg-focus-ring); }
 .alg-thread-empty { text-align: center; color: var(--alg-text-2); padding: 24px 16px; }

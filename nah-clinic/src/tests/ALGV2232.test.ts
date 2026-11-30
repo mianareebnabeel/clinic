@@ -93,7 +93,7 @@ describe('v2.2.32 (item 2) — the dispensed quantity leaves the dose column', (
 describe('v2.2.32 (item 3) — instructions presentation, REVERTED in v2.2.33 (item 2: the box looked bad and the prescription overdone)', () => {
   it('renders the instructions PLAIN: a label + the text below, no box, no header strip', () => {
     const h = algRxSinglePage(view());
-    expect(h).toContain('<div class="h">INSTRUCTIONS</div><div class="t">Take in a little water.</div>');
+    expect(h).toContain('<div class="h">Instructions</div><div class="t">Take in a little water.</div>');
     expect(h).not.toContain('instr-box');
     expect(h).not.toContain('instr-head');
     expect(h).not.toContain('instr-body');
@@ -120,17 +120,17 @@ describe('v2.2.32 (item 3) — instructions presentation, REVERTED in v2.2.33 (i
   });
   it('prints no instructions section at all when the visit has no instruction text (the section is omitted, as before)', () => {
     const h = algRxSinglePage(view({ rx: rxOf({ instructions: '' }) }));
-    expect(h).not.toContain('INSTRUCTIONS');
+    expect(h).not.toContain('Instructions');
   });
   it('prints no instructions section at all when the instructions toggle is off', () => {
-    expect(algRxSinglePage(view({ rxPrint: { diagnosis: true, instructions: false } }))).not.toContain('INSTRUCTIONS');
+    expect(algRxSinglePage(view({ rxPrint: { diagnosis: true, instructions: false } }))).not.toContain('Instructions');
   });
 });
 
 describe('v2.2.32 (item 4) — the general homeopathic instruction IS the instruction', () => {
   it('prints the general instruction plainly when the field holds it (English)', () => {
     const h = algRxSinglePage(view({ rx: rxOf({ instructions: ALG_RX_GENERAL_INSTRUCTIONS }) }));
-    expect(h).toContain(`<div class="h">INSTRUCTIONS</div><div class="t">${ALG_RX_GENERAL_INSTRUCTIONS}</div>`);
+    expect(h).toContain(`<div class="h">Instructions</div><div class="t">${ALG_RX_GENERAL_INSTRUCTIONS}</div>`);
   });
   it('prints the Urdu general line in the Urdu prescription when the field still holds the English general text verbatim', () => {
     const h = algRxSinglePage(view({ language: 'ur', rx: rxOf({ instructions: ALG_RX_GENERAL_INSTRUCTIONS }) }));

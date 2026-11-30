@@ -17,6 +17,18 @@ import '../styles/ALGVisit.css';
 type Mode = 'single' | 'combo' | 'hr' | 'masood' | 'templates';
 const blankVariant = (form = 'Drops'): ALGPriceVariant => ({ id: algGenId('pv'), form, qty: 1, unit: 'unit', price: 0 });
 
+/**
+ * The price a list row shows (v2.2.46): a real price, never "N sizes" —
+ * one variant shows its price, several show the range (lowest – highest).
+ * No priced variant falls back to the medicine's own price. Pure.
+ */
+export function algPriceRangeText(variants: { price: number }[], fallback: number): string {
+  const prices = variants.map(v => v.price).filter(p => p > 0);
+  if (prices.length === 0) return algMoney(fallback);
+  const lo = Math.min(...prices), hi = Math.max(...prices);
+  return lo === hi ? algMoney(lo) : `${algMoney(lo)} – ${algMoney(hi)}`;
+}
+
 export default function ALGMedicines({ db, onChange }: { db: ALGDb; onChange: (d: ALGDb) => void }) {
   const [mode, setMode] = useState<Mode>('single');
   const [q, setQ] = useState('');
@@ -132,8 +144,8 @@ export default function ALGMedicines({ db, onChange }: { db: ALGDb; onChange: (d
               // v2.2.27 (P3/C3): the whole row opens the editor (the Edit
               // button is the keyboard path; it stops the row click so the
               // editor does not open twice).
-              <tr key={m.id} onClick={() => openEdit({ med: m })} className={m.active ? 'alg-click' : 'alg-off alg-click'}><td data-label="Code" className="alg-c-code">{m.code}</td><td data-label="Medicine" className="alg-c-name">{m.name}{!m.active && ' (inactive)'}</td><td className="alg-c-pot" {...(pot ? { 'data-label': pot.label } : {})}>{pot ? pot.value : ''}</td><td data-label="Form" className="alg-c-sub">{m.form}</td>
-                <td data-label="Price" className="alg-c-sub">{m.priceVariants.length > 1 ? `${m.priceVariants.length} sizes` : algMoney(m.price)}</td>
+              <tr key={m.id} onClick={() => openEdit({ med: m })} className={m.active ? 'alg-click' : 'alg-off alg-click'}><td data-label="Code" className="alg-c-code">{m.code}</td><td data-label="Medicine" className="alg-c-name">{m.name}{!m.active && ' (inactive)'}</td><td className="alg-c-pot" {...(pot ? { 'data-label': pot.label } : {})}>{pot ? pot.value : '—'}</td><td data-label="Form" className="alg-c-sub">{m.form}</td>
+                <td data-label="Price" className="alg-c-sub">{algPriceRangeText(m.priceVariants, m.price)}</td>
                 {/* v2.2.45 (item 2): the per-row Edit button is a ⋮ menu now —
                     Edit plus a quick Deactivate/Activate (the flag used to
                     live only inside the edit form). The row tap still opens
@@ -156,7 +168,7 @@ export default function ALGMedicines({ db, onChange }: { db: ALGDb; onChange: (d
                 <td data-label="Contains" className="alg-c-sub">{c.components.length > 0
                   ? c.components.map(k => `${k.medName}${k.potency ? ` ${k.potency}` : ''}`).join(', ')
                   : (c.source === 'masood' ? `Dr. Masood · ${c.indication || 'homeopathic combination'}` : '—')}</td>
-                <td data-label="Price" className="alg-c-sub">{c.priceVariants.length > 1 ? `${c.priceVariants.length} sizes` : algMoney(c.priceVariants[0]?.price ?? 0)}</td>
+                <td data-label="Price" className="alg-c-sub">{algPriceRangeText(c.priceVariants, c.priceVariants[0]?.price ?? 0)}</td>
                 {/* v2.2.45 (item 2): the ⋮ menu on combination rows, as asked
                     — Edit plus a quick Deactivate/Activate. The row tap
                     still opens the editor. */}

@@ -19,7 +19,7 @@ export const ALG_DIET_PAGE = { pxW: 559, pxH: 794, mmW: 148, mmH: 210, format: '
 const PW = ALG_DIET_PAGE.pxW, PH = ALG_DIET_PAGE.pxH, PAD_X = 32, PAD_TOP = 20, FOOT = 32;
 const GREEN = '#0f3d2a', INK = '#1d2a24', SOFT = '#5d6b63', LINE = '#e2d9c4', GOLD = '#b08d3c';
 const URDU = "'Jameel Noori Nastaleeq', serif";
-const LATIN = "'Segoe UI', system-ui, -apple-system, Arial, sans-serif";
+const LATIN = "'IBM Plex Sans', 'Segoe UI', system-ui, -apple-system, Arial, sans-serif";
 
 /** Lowest the diet chart may shrink to fit one page — below this it flows to 2 pages instead of becoming unreadable. */
 export const ALG_DIET_MIN_SCALE = 0.7;
@@ -160,7 +160,7 @@ export async function algBuildDietPages(content: ALGDietContent, lang: ALGDietLa
   const newPage = () => {
     const page = el('div', `width:${PW}px;height:${PH}px;background:#fff;position:relative;box-sizing:border-box;padding:${PAD_TOP}px ${PAD_X}px 0;overflow:hidden`);
     const inner = el('div'); page.appendChild(inner);
-    page.appendChild(el('div', `position:absolute;left:0;right:0;bottom:16px;text-align:center;font:italic 11px ${LATIN};color:${SOFT}`, algDietFooterText()));
+    page.appendChild(el('div', `position:absolute;left:0;right:0;bottom:16px;text-align:center;font:11px ${LATIN};color:${SOFT}`, algDietFooterText()));
     page.className = 'alg-diet-page'; stage.appendChild(page); pages.push(page);
     return inner;
   };

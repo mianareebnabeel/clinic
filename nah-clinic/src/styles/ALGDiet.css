@@ -10,9 +10,10 @@
 .alg-time { font: inherit; padding: .5rem; border: 1px solid var(--alg-line); border-radius: var(--alg-radius-sm); width: 100%; background: var(--alg-surface); color: var(--alg-ink); }
 .alg-block { margin: 1rem 0; } .alg-block h3, .alg-diet-editor > h3 { margin: 0 0 .4rem; font-size: 1rem; color: var(--alg-forest); }
 .alg-diet-list { display: grid; gap: .8rem; }
-.alg-dcard { background: var(--alg-paper); border: 1px solid var(--alg-line); border-radius: 8px; padding: .9rem 1.1rem; }
+.alg-actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .6rem; }
+.alg-dcard { background: var(--alg-surface); border: 1px solid var(--alg-line); border-radius: 8px; padding: .9rem 1.1rem; }
 .alg-dcard h2 { margin: 0; } .alg-dcard .alg-ur { margin: .1rem 0 .4rem; color: var(--alg-forest); }
-.alg-tag { display: inline-block; background: var(--alg-ivory); border: 1px solid var(--alg-line); border-radius: 10px; padding: 0 .5rem; font-size: .78rem; color: var(--alg-soft); margin-right: .4rem; }
+.alg-tag { display: inline-block; background: var(--alg-ivory); border: 1px solid var(--alg-line); border-radius: 8px; padding: 0 .5rem; font-size: .78rem; color: var(--alg-soft); margin-right: .4rem; }
 .alg-langs { display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; }
 .alg-langs label { display: flex; gap: .35rem; align-items: center; font-weight: 400; }
 .alg-warn-box { background: var(--alg-warn-soft); border: 1px solid var(--alg-warn-border); border-radius: var(--alg-radius-sm); padding: .5rem .8rem; color: var(--alg-warn); margin: .5rem 0; }

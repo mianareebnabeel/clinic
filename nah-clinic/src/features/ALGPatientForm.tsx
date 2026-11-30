@@ -40,7 +40,7 @@ export default function ALGPatientForm({ initial, submitLabel, onSubmit, onCance
       <label>Gender
         <select value={v.gender} onChange={set('gender')}><option value="">—</option><option>Male</option><option>Female</option><option>Other</option></select>
       </label>
-      <label>Date of birth<input type="date" value={v.dob} max={algToday()} onChange={e => {
+      <label>Date of birth<input type="date" lang="en-GB" value={v.dob} max={algToday()} onChange={e => {
         // v2.2.28 (item 9): entering a DOB auto-fills the age — the user only
         // ever enters one of the two. A cleared or invalid DOB leaves the
         // age as it was (the validation below still flags a future date).

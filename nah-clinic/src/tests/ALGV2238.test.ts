@@ -111,7 +111,7 @@ describe('v2.2.38 — the rename: no user-visible "AI Assistant" anywhere', () =
   });
 });
 
-describe('v2.2.39 — Aria\'s avatar is GONE (the portrait "didn\'t look right" — a sparkle icon replaces it everywhere)', () => {
+describe('v2.2.39 — Aria\'s avatar is GONE (the portrait "didn\'t look right" — a plain chat icon replaces it everywhere; the sparkle went in v2.2.46)', () => {
   it('the avatar files are deleted from public/', () => {
     expect(existsSync(asset('../../public/aria-avatar.png'))).toBe(false);
     expect(existsSync(asset('../../public/aria-avatar-animated.webp'))).toBe(false);
@@ -125,13 +125,15 @@ describe('v2.2.39 — Aria\'s avatar is GONE (the portrait "didn\'t look right" 
     expect(page).toContain('alg-assistant-msg-icon');
     expect(page).toContain('alg-assistant-empty-icon');
   });
-  it('the FAB shows the sparkle only, with no image', () => {
-    const fab = src('../components/ALGAssistantFab.tsx');
-    expect(fab).not.toContain('aria-avatar');
-    expect(fab).not.toContain('<img');
-    expect(fab).toContain('sparkle');
-    expect(fab).toContain('Open Aria');
-    expect(fab).not.toContain('Open AI Assistant');
+  it('the nav tab shows the plain chat icon only, with no image (v2.2.46 — the FAB is gone)', () => {
+    // The floating button is deleted; Aria is a bottom-nav tab with the
+    // plain chat-bubble icon — no image, no sparkle anywhere.
+    expect(existsSync(asset('../components/ALGAssistantFab.tsx'))).toBe(false);
+    const layout = src('../components/ALGLayout.tsx');
+    expect(layout).toContain("id: 'assistant'");
+    expect(layout).toContain("icon: 'assistant'");
+    expect(layout).not.toContain('aria-avatar');
+    expect(src('../components/ALGIcons.tsx')).not.toContain('sparkle:');
   });
   it('the CSS has the icon classes and the full-height chat layout (no sticky input, no avatar classes)', () => {
     const css = src('../styles/ALGAssistant.css');

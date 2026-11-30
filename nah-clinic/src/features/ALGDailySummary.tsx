@@ -10,12 +10,12 @@ export default function ALGDailySummary({ db, initialDate }: { db: ALGDb; initia
   return (
     <div>
       <div className="alg-row" style={{ alignItems: 'center', flexWrap: 'wrap', marginBottom: '.6rem' }}>
-        <label>Date <input type="date" value={date} max={algToday()} onChange={e => e.target.value && setDate(e.target.value)} /></label>
+        <label>Date <input type="date" lang="en-GB" value={date} max={algToday()} onChange={e => e.target.value && setDate(e.target.value)} /></label>
         <button className="alg-btn alg-sm alg-ghost" onClick={() => setDate(algToday())}>Today</button>
       </div>
       <div className="alg-cards">
         <div><span>Patients seen</span><b>{s.patients}</b></div>
-        <div><span>Visits</span><b>{s.visits}</b><small>{s.newPatients} new patient(s)</small></div>
+        <div><span>Visits</span><b>{s.visits}</b><small>{s.newPatients} new {s.newPatients === 1 ? 'patient' : 'patients'}</small></div>
         <div><span>Billed</span><b>{algMoney(s.billed)}</b></div>
         <div><span>Collected</span><b>{algMoney(s.collected)}</b><small>payments received this day</small></div>
         <div><span>Paid for this day's visits</span><b>{algMoney(s.paidForVisits)}</b><small>payments for this day's visits</small></div>
@@ -28,7 +28,7 @@ export default function ALGDailySummary({ db, initialDate }: { db: ALGDb; initia
           <h2 className="alg-sub">Most-used medicines that day</h2>
           <table className="alg-table alg-cardrows"><thead><tr><th>Code</th><th>Medicine</th><th>Prescribed</th></tr></thead>
             <tbody>{s.topMedicines.map(m => (
-              <tr key={`${m.code}|${m.name}`}><td data-label="Code">{m.code || '—'}</td><td data-label="Medicine">{m.name}</td><td data-label="Prescribed">{m.count} time(s)</td></tr>
+              <tr key={`${m.code}|${m.name}`}><td data-label="Code">{m.code || '—'}</td><td data-label="Medicine">{m.name}</td><td data-label="Prescribed">{m.count} {m.count === 1 ? 'time' : 'times'}</td></tr>
             ))}</tbody></table>
         </>
       )}

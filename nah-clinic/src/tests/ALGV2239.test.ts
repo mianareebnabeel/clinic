@@ -151,7 +151,7 @@ describe('v2.2.39 — the full-screen chat layout (like the Muse chat: no top ba
     expect(layout).toContain("{page !== 'assistant' && (");
     expect(layout).toContain('alg-main-assistant');
   });
-  it('the chat has its own header: back arrow + sparkle icon + "Aria" + Clear chat', () => {
+  it('the chat has its own header: back arrow + chat icon + "Aria" + Clear chat', () => {
     const page = src('../features/ALGAssistant.tsx');
     expect(page).toContain('alg-aria-back');
     expect(page).toContain('alg-aria-icon');
@@ -203,16 +203,16 @@ describe('v2.2.39 — logout clears the Aria chat and the carried document too (
 });
 
 describe('v2.2.39 — version pins', () => {
-  it('the app version constant is 2.2.45', () => { expect(ALG_APP_VERSION).toBe('2.2.45'); });
-  it('the manifest declares versionCode 46 / versionName 2.2.45', () => {
+  it('the app version constant is 2.2.46', () => { expect(ALG_APP_VERSION).toBe('2.2.46'); });
+  it('the manifest declares versionCode 48 / versionName 2.2.46', () => {
     const xml = src('../../../nahc-android/app/src/main/AndroidManifest.xml');
-    expect(xml).toContain('android:versionCode="47"');
-    expect(xml).toContain('android:versionName="2.2.45"');
+    expect(xml).toContain('android:versionCode="48"');
+    expect(xml).toContain('android:versionName="2.2.46"');
   });
-  it('the web package version is 2.2.45 and the desktop package stays 2.2.30 until the 2.2.45 exe build (APK-only rule)', () => {
-    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.45');
+  it('the web package version is 2.2.46 and the desktop package stays 2.2.30 until the 2.2.46 exe build (APK-only rule)', () => {
+    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.46');
   });
   it('the service-worker cache name is bumped to v2.2.42', () => {
-    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.45');
+    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.46');
   });
 });

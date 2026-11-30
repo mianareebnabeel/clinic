@@ -6,8 +6,8 @@ export default function ALGRangePicker({ range, onRange }: { range: ALGRange; on
   return (
     <div className="alg-range">
       {PRESETS.map(([l, d]) => <button key={l} className="alg-btn alg-sm alg-ghost" onClick={() => onRange(algRangeDays(d))}>{l}</button>)}
-      <label>From <input type="date" value={range.from} onChange={e => onRange({ ...range, from: e.target.value })} /></label>
-      <label>To <input type="date" value={range.to} onChange={e => onRange({ ...range, to: e.target.value })} /></label>
+      <label>From <input type="date" lang="en-GB" value={range.from} onChange={e => onRange({ ...range, from: e.target.value })} /></label>
+      <label>To <input type="date" lang="en-GB" value={range.to} onChange={e => onRange({ ...range, to: e.target.value })} /></label>
     </div>
   );
 }

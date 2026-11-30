@@ -5,7 +5,7 @@
  * which the app already handles — localStorage is the working copy).
  * Version the cache name on every release so updates replace old files.
  */
-const CACHE = 'nahc-clinic-v2.2.45';
+const CACHE = 'nahc-clinic-v2.2.46';
 const SHELL = ['./', './index.html'];
 
 self.addEventListener('install', (event) => {

@@ -69,9 +69,9 @@ describe('one medicine = one row (v2.2.16, six columns again in v2.2.17)', () =>
     // v2.2.18 (P1/P2) + v2.2.23 (wider FREQUENCY column, 128px): the frequency
     // no longer fits the cell, so the cell now carries a real '…' in the HTML
     // (html2canvas ignores the CSS ellipsis) and the full text moves to the
-    // FULL DOSE DETAILS block below the table. v2.2.29: FREQUENCY is 110px
+    // Full dose details block below the table. v2.2.29: FREQUENCY is 110px
     // (it funds the widened "Sr. No." column), so the cell truncates a
-    // little earlier — the full text is still in FULL DOSE DETAILS.
+    // little earlier — the full text is still in Full dose details.
     expect(h).toContain('2 doses in 3 days · …');
     expect(algRxOverflowDetails(long)).toContain('2 doses in 3 days · Empty stomach');
   });
@@ -81,28 +81,28 @@ describe('consultation fee below the total (v2.2.17 — back to the v2.2.15 layo
   it('the screenshot case: fee block below the total, total still Rs 950.00', () => {
     const h = algRxSinglePage(view());
     expect(h).toContain('Rs. 950.00');
-    expect(h.indexOf('CONSULTATION FEE')).toBeGreaterThan(-1);
-    expect(h.indexOf('CONSULTATION FEE')).toBeGreaterThan(h.indexOf('>Total<'));
-    expect(h.indexOf('CONSULTATION FEE')).toBeGreaterThan(h.indexOf('</table>'));
+    expect(h.indexOf('Consultation fee')).toBeGreaterThan(-1);
+    expect(h.indexOf('Consultation fee')).toBeGreaterThan(h.indexOf('>Total<'));
+    expect(h.indexOf('Consultation fee')).toBeGreaterThan(h.indexOf('</table>'));
   });
   it('order with a discount: discount → total → fee block', () => {
     const h = algRxSinglePage(view({ rx: { ...rx, discount: { type: 'percent', value: 10 } } }));
     expect(h.indexOf('Discount (10%)')).toBeLessThan(h.indexOf('>Total<'));
-    expect(h.indexOf('>Total<')).toBeLessThan(h.indexOf('CONSULTATION FEE'));
+    expect(h.indexOf('>Total<')).toBeLessThan(h.indexOf('Consultation fee'));
   });
   it('waived fee: NO row in the table any more (v2.2.28) — the fee block below the table shows "Not charged", total still Rs 450.00', () => {
     const h = algRxSinglePage(view({ rx: { ...rx, feeWaived: true } }));
     expect(h).not.toContain(ALG_WAIVED_FEE_LABEL);
     expect(h).not.toContain('- Rs. 500.00');
-    expect(h.indexOf('>Total<')).toBeLessThan(h.indexOf('CONSULTATION FEE'));
+    expect(h.indexOf('>Total<')).toBeLessThan(h.indexOf('Consultation fee'));
     expect(h).toContain('Rs. 500.00 — Not charged');
     expect(h).toContain('Rs. 450.00'); // total excludes the waived fee
   });
   it('the fee block respects the fee toggle, the show-prices toggle and a zero fee', () => {
-    expect(algRxSinglePage(view({ rxPrint: { feeLine: false } }))).not.toContain('CONSULTATION FEE');
-    expect(algRxSinglePage(view({ rx: { ...rx, showPrice: false } }))).not.toContain('CONSULTATION FEE');
-    expect(algRxSinglePage(view({ rx: { ...rx, consultFee: 0 } }))).not.toContain('CONSULTATION FEE');
-    expect(algRxFeeBlock(view())).toContain('CONSULTATION FEE');
+    expect(algRxSinglePage(view({ rxPrint: { feeLine: false } }))).not.toContain('Consultation fee');
+    expect(algRxSinglePage(view({ rx: { ...rx, showPrice: false } }))).not.toContain('Consultation fee');
+    expect(algRxSinglePage(view({ rx: { ...rx, consultFee: 0 } }))).not.toContain('Consultation fee');
+    expect(algRxFeeBlock(view())).toContain('Consultation fee');
     expect(algRxFeeBlock(view({ rxPrint: { feeLine: false } }))).toBe('');
   });
   it('the bill still has the fee above the total (unchanged — only the prescription reverted)', () => {

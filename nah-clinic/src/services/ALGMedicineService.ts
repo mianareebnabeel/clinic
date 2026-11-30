@@ -148,11 +148,18 @@ export function algDefaultInstructions(): string {
  * syrups have no potency; any other form shows its potency only when one
  * was entered. Returns null when there is nothing to show, so the list
  * never prints a bare "POTENCY —" label.
+ * v2.2.46: a drops medicine has no potency either — its SIZES are the
+ * column's content ("5ml · 10ml · 30ml"). Before, the column was empty
+ * for all 1,027 seeded drops remedies.
  */
-export function algMedicineListPotency(m: Pick<ALGMedicine, 'form' | 'potency' | 'size'>): { label: string; value: string } | null {
+export function algMedicineListPotency(m: Pick<ALGMedicine, 'form' | 'potency' | 'size'> & { priceVariants?: ALGPriceVariant[] }): { label: string; value: string } | null {
   if (m.form === 'Syrup') {
     const size = String(m.size ?? '').trim();
     return size ? { label: 'Size', value: size } : null;
+  }
+  if (m.form === 'Drops') {
+    const sizes = (m.priceVariants ?? []).map(v => `${v.qty} ${v.unit}`).filter(Boolean);
+    if (sizes.length > 0) return { label: 'Size', value: sizes.join(' · ') };
   }
   const pot = String(m.potency ?? '').trim();
   return pot ? { label: 'Potency', value: pot } : null;

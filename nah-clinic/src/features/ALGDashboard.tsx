@@ -85,7 +85,7 @@ export default function ALGDashboard({ db, onChange, migration, onOpenPatient, o
 
       <div className="alg-kpis">
         {cards.map(([icon, v, label, go]) => (
-          <button key={label} className="alg-kpi" onClick={go}>
+          <button key={label} className={label === 'Amount receivable' ? 'alg-kpi is-lead' : 'alg-kpi'} onClick={go}>
             <div className="alg-kpi-top"><ALGIcon name={icon} size={26} /><div><b>{v}</b><span>{label}</span></div></div>
           </button>))}
       </div>

@@ -51,12 +51,13 @@ describe('v2.2.26 — flat nav: five labelled tabs in the slim pill, nothing mov
   it('NO transition on any nav element, and no press-scale on the buttons', () => {
     const css = src('../styles/ALGTabNav.css');
     // Every nav rule, light and dark — none may transition anything.
-    // (The .alg-more-row transitions are NOT nav elements; they stay.)
+    // v2.2.46: the dark overrides are gone too (the flat rules are
+    // theme-independent), and the .alg-more-row transitions went with them.
     const navRules: [string, number?][] = [
       ['.alg-tabnav-wrap', 1], ['.alg-tabnav-blur'], ['[data-theme="dark"] .alg-tabnav-blur'],
-      ['.alg-tabnav'], ['.alg-tabnav-btn'], ['[data-theme="dark"] .alg-tabnav-btn'],
+      ['.alg-tabnav'], ['.alg-tabnav-btn'],
       ['.alg-tabnav-icon'], ['.alg-tabnav-label'], ['.alg-tabnav-btn.is-active'],
-      ['.alg-tabnav-btn.is-active .alg-tabnav-label'], ['[data-theme="dark"] .alg-tabnav-btn.is-active'],
+      ['.alg-tabnav-btn.is-active .alg-tabnav-label'],
     ];
     for (const [sel, n] of navRules) {
       const r = rule(css, sel, n ?? 0);
@@ -67,14 +68,14 @@ describe('v2.2.26 — flat nav: five labelled tabs in the slim pill, nothing mov
     expect(css).not.toContain('cubic-bezier');
     expect(css).not.toContain('will-change');
   });
-  it('the active tab is a FLAT highlight: light-green rounded background, dark-green icon, bold label', () => {
+  it('the active tab is a FLAT highlight: neutral tile background, ink icon, 600 label (v2.2.46)', () => {
     const css = src('../styles/ALGTabNav.css');
     const active = rule(css, '.alg-tabnav-btn.is-active');
-    expect(active).toContain('background: #cfe9d4');
-    expect(active).toContain('color: #14532d');
-    expect(rule(css, '.alg-tabnav-btn.is-active .alg-tabnav-label')).toContain('font-weight: 700');
-    // Dark mode: the equivalent pale-green highlight.
-    expect(css).toContain('[data-theme="dark"] .alg-tabnav-btn.is-active { background: rgba(58, 154, 99, .45); color: #d8f3dc; }');
+    expect(active).toContain('background: var(--alg-surface-2)');
+    expect(active).toContain('color: var(--alg-ink)');
+    expect(rule(css, '.alg-tabnav-btn.is-active .alg-tabnav-label')).toContain('font-weight: 600');
+    // No dark override any more — the same neutral tile in both themes.
+    expect(css).not.toContain('[data-theme="dark"] .alg-tabnav-btn.is-active');
     // The icon is always visible now — the old rule hid it under the bubble.
     expect(css).not.toContain('.alg-tabnav-btn.is-active .alg-tabnav-icon { opacity: 0; }');
   });
@@ -83,29 +84,33 @@ describe('v2.2.26 — flat nav: five labelled tabs in the slim pill, nothing mov
     const btn = rule(css, '.alg-tabnav-btn');
     expect(btn).toContain('flex-direction: column');
     expect(btn).toContain('margin: 5px 2px');
-    expect(btn).toContain('border-radius: 999px');
+    // v2.2.46: the pill-shaped tile (999px) is an 8px tile now.
+    expect(btn).toContain('border-radius: 8px');
     expect(rule(css, '.alg-tabnav-label')).toContain('font-size: .625rem');
   });
-  it('the pill keeps the v2.2.24 look: 54px white glass (light) / dark glass (dark), green-tinted border', () => {
+  it('the pill is a solid surface now (v2.2.46): 54px, strong border, no glass, no shadow', () => {
     const css = src('../styles/ALGTabNav.css');
     const wrap = rule(css, '.alg-tabnav-wrap', 1);
     expect(wrap).toContain('height: 54px');
     expect(wrap).toContain('bottom: calc(8px + env(safe-area-inset-bottom, 0px))');
     const blur = rule(css, '.alg-tabnav-blur');
-    expect(blur).toContain('backdrop-filter: blur(12px) saturate(1.2)');
-    expect(blur).toContain('linear-gradient(180deg, rgba(255, 255, 255, .92), rgba(220, 242, 223, .85))');
-    expect(blur).toContain('border: 1px solid rgba(52, 211, 153, .55)');
-    expect(blur).toContain('box-shadow: 0 12px 32px rgba(13, 53, 36, .22), inset 0 1px 0 rgba(255, 255, 255, .9)');
+    expect(blur).toContain('background: var(--alg-surface)');
+    expect(blur).toContain('border: 1px solid var(--alg-border-strong)');
+    expect(blur).not.toContain('backdrop-filter');
+    expect(blur).not.toContain('linear-gradient');
+    expect(blur).not.toContain('box-shadow');
     const dark = rule(css, '[data-theme="dark"] .alg-tabnav-blur');
-    expect(dark).toContain('linear-gradient(180deg, rgba(30, 52, 38, .92), rgba(23, 40, 29, .85))');
-    expect(dark).toContain('border: 1px solid rgba(52, 211, 153, .35)');
+    expect(dark).toContain('background: var(--alg-surface)');
+    expect(dark).toContain('border: 1px solid var(--alg-border-strong)');
   });
   it('the footprint is 54px + 8px = 62px and the content padding matches (no dead space)', () => {
     const css = src('../styles/ALGTabNav.css');
     // v2.2.37: the padding is 9rem now — it clears the floating assistant
     // button above the nav (FAB top at 130px + inset), not just the bar.
-    expect(rule(css, '.alg-main')).toContain('padding-bottom: calc(9rem + env(safe-area-inset-bottom, 0px))');
-    expect(src('../styles/ALGApp.css')).toContain('padding: 1rem .8rem calc(9rem + env(safe-area-inset-bottom, 0px))');
+    // v2.2.46: the FAB is docked in the nav now, so the padding is 4.5rem
+    // again.
+    expect(rule(css, '.alg-main')).toContain('padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px))');
+    expect(src('../styles/ALGApp.css')).toContain('padding: 1rem .8rem calc(4.5rem + env(safe-area-inset-bottom, 0px))');
     expect(css).not.toContain('5.5rem');
     expect(src('../styles/ALGApp.css')).not.toContain('5.5rem');
   });
@@ -146,19 +151,19 @@ describe('v2.2.26 — haptics kept: the nav tap still pulses', () => {
 });
 
 describe('v2.2.26 — version bump', () => {
-  it('the app version constant is 2.2.45', () => {
-    expect(ALG_APP_VERSION).toBe('2.2.45');
+  it('the app version constant is 2.2.46', () => {
+    expect(ALG_APP_VERSION).toBe('2.2.46');
   });
-  it('the manifest declares versionCode 46 / versionName 2.2.45', () => {
+  it('the manifest declares versionCode 48 / versionName 2.2.46', () => {
     const xml = src('../../../nahc-android/app/src/main/AndroidManifest.xml');
-    expect(xml).toContain('android:versionCode="47"');
-    expect(xml).toContain('android:versionName="2.2.45"');
+    expect(xml).toContain('android:versionCode="48"');
+    expect(xml).toContain('android:versionName="2.2.46"');
   });
-  it('the web package version is 2.2.45 and the desktop package stays 2.2.30 until the 2.2.45 exe build (APK-only release)', () => {
-    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.45');
+  it('the web package version is 2.2.46 and the desktop package stays 2.2.30 until the 2.2.46 exe build (APK-only release)', () => {
+    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.46');
     expect(JSON.parse(src('../../../nah-clinic-desktop/package.json')).version).toBe('2.2.30');
   });
   it('the service-worker cache name is bumped to v2.2.42', () => {
-    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.45');
+    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.46');
   });
 });

@@ -63,7 +63,7 @@ table.alg-compact-rows th.alg-c-num, table.alg-compact-rows td.alg-c-num { width
 .alg-combo-x { position: absolute; right: 1.7rem; top: 50%; transform: translateY(-50%); background: none; border: 0; font-size: 1.2rem; line-height: 1; color: var(--alg-soft); cursor: pointer; padding: .2rem .4rem; }
 .alg-combo-list { position: absolute; z-index: 50; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 4px; list-style: none; max-height: min(50vh, 320px); overflow-y: auto; background: var(--alg-surface); border: 1px solid var(--alg-border-strong); border-radius: var(--alg-radius); box-shadow: var(--alg-shadow-md); }
 .alg-combo-list li { padding: .6rem .7rem; border-radius: var(--alg-radius-sm); cursor: pointer; min-height: 40px; display: flex; align-items: center; }
-.alg-combo-list li[aria-selected="true"] { background: var(--alg-primary-soft); } .alg-combo-list li.is-chosen { font-weight: 700; }
+.alg-combo-list li[aria-selected="true"] { background: var(--alg-primary-soft); } .alg-combo-list li.is-chosen { font-weight: 600; }
 .alg-combo-none { color: var(--alg-soft); cursor: default !important; }
 /* v2.2.27 (P1): the dropdown cap footer — "Showing 50 of 1,027 — type to
    narrow down". Not an option (no pointer, not selectable). */

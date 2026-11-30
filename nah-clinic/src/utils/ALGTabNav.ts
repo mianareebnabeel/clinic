@@ -12,12 +12,14 @@ import { algNavEquals, type ALGNavState } from './ALGNavStack';
  * root on the stack. Pure helpers so the behaviour is unit-testable; the
  * shell in ALGApp owns the live stacks and applies the current screen.
  *
- * Tab map: the four main tabs are single screens; everything else lives
- * under More (the More screen is the tab's root).
+ * Tab map: the five main tabs are single screens; everything else lives
+ * under More (the More screen is the tab's root). v2.2.46: Aria is a tab
+ * now — the floating button that opened her is gone (it covered content
+ * mid-scroll); the tab never covers anything.
  */
-export type ALGTabId = 'dashboard' | 'patients' | 'newvisit' | 'medicines' | 'more';
+export type ALGTabId = 'dashboard' | 'patients' | 'newvisit' | 'medicines' | 'assistant' | 'more';
 
-export const ALG_TAB_IDS: ALGTabId[] = ['dashboard', 'patients', 'newvisit', 'medicines', 'more'];
+export const ALG_TAB_IDS: ALGTabId[] = ['dashboard', 'patients', 'newvisit', 'medicines', 'assistant', 'more'];
 
 // v2.2.26: the v2.2.25 glide-timing machinery (the glide/delay constants
 // and the defers-content helper) is GONE with the glide itself — the nav
@@ -30,6 +32,7 @@ export function algTabForPage(page: ALGPageId): ALGTabId {
     case 'patients': return 'patients';
     case 'newvisit': return 'newvisit';
     case 'medicines': return 'medicines';
+    case 'assistant': return 'assistant';
     default: return 'more';
   }
 }
@@ -41,6 +44,7 @@ export function algTabRoot(tab: ALGTabId): ALGNavState {
     case 'patients': return { page: 'patients' };
     case 'newvisit': return { page: 'newvisit' };
     case 'medicines': return { page: 'medicines' };
+    case 'assistant': return { page: 'assistant' };
     case 'more': return { page: 'more' };
   }
 }
@@ -54,6 +58,7 @@ export function algTabStacksInit(): ALGTabStacks {
     patients: [algTabRoot('patients')],
     newvisit: [algTabRoot('newvisit')],
     medicines: [algTabRoot('medicines')],
+    assistant: [algTabRoot('assistant')],
     more: [algTabRoot('more')],
   };
 }

@@ -23,7 +23,7 @@ import '../styles/ALGAssistant.css';
  * v2.2.38 renames her Aria and gives her an avatar; v2.2.39 rebuilds
  * the page as a full-screen chat like the Muse chat — no global top
  * bar, own header, centred empty state, input pinned at the bottom —
- * and swaps the avatar for a sparkle icon, because the portrait "didn't
+ * and swaps the avatar for a plain chat icon, because the portrait "didn't
  * look right" on his phone; v2.2.41 adds THREADS — Main chat + one
  * chat per patient, like the Muse app's sidebar; v2.2.42 adds the
  * ungrounded parhez fallback (the parhez still arrives when every
@@ -90,6 +90,44 @@ const SUGGESTIONS = [
 ];
 
 const READ_DOCUMENT_PROMPT = 'Read this document and add what it lists.';
+
+/**
+ * Bidi-safe message text (v2.2.46, unslop S22 / rtl.md): a message that
+ * contains Urdu (Arabic script) renders in an RTL block with lang="ur",
+ * and every Latin/digit run inside it (KUB, VUJ, mg/dL, 140/90, RX-00007,
+ * Rs 4,250, "12%+") is isolated in its own <bdi dir="ltr">, so the bidi
+ * algorithm cannot reorder the digits or the units. A message with no
+ * Urdu renders exactly as before — one plain segment, no wrapper.
+ * Pure (no DOM), unit-tested.
+ */
+export function algAssistantMessageIsUrdu(text: string): boolean {
+  return /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(text);
+}
+const ALG_ASSISTANT_LATIN_RUN = /[A-Za-z0-9][A-Za-z0-9.,:;/%+\-–—()]*/g;
+export function algAssistantMessageSegments(text: string): { text: string; latin: boolean }[] {
+  if (!algAssistantMessageIsUrdu(text)) return [{ text, latin: false }];
+  const parts: { text: string; latin: boolean }[] = [];
+  let last = 0;
+  const re = new RegExp(ALG_ASSISTANT_LATIN_RUN);
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text)) !== null) {
+    if (m.index > last) parts.push({ text: text.slice(last, m.index), latin: false });
+    parts.push({ text: m[0], latin: true });
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) parts.push({ text: text.slice(last), latin: false });
+  return parts.length > 0 ? parts : [{ text, latin: false }];
+}
+
+/** One chat message's text, with the bidi isolation above. */
+function ALGAssistantMessageText({ text }: { text: string }) {
+  const urdu = algAssistantMessageIsUrdu(text);
+  return (
+    <div className="alg-assistant-msg-text" dir={urdu ? 'rtl' : undefined} lang={urdu ? 'ur' : undefined}>
+      {algAssistantMessageSegments(text).map((s, i) => (s.latin ? <bdi key={i} dir="ltr">{s.text}</bdi> : s.text))}
+    </div>
+  );
+}
 
 type AssistantView = 'chat' | 'list' | 'picker';
 
@@ -461,7 +499,7 @@ export default function ALGAssistant({ db, onChange, visitContext, patientThread
                 onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); switchThread(thread.id); } }}
               >
                 {thread.id === ALG_ASSISTANT_MAIN_THREAD_ID
-                  ? <span className="alg-thread-icon alg-thread-main" aria-hidden="true"><ALGIcon name="sparkle" size={20} filled /></span>
+                  ? <span className="alg-thread-icon alg-thread-main" aria-hidden="true"><ALGIcon name="assistant" size={20} /></span>
                   : <span className="alg-thread-icon alg-thread-initial" aria-hidden="true">{threadInitial(thread)}</span>}
                 <div className="alg-thread-body">
                   <div className="alg-thread-top">
@@ -522,7 +560,7 @@ export default function ALGAssistant({ db, onChange, visitContext, patientThread
           {/* v2.2.39: Aria's own chat header — the global top bar is hidden
               on this page (see ALGLayout), so the chat carries its own:
               back arrow (the shell's navigation, only when there is
-              somewhere to go back to), the sparkle icon in a dark-green
+              somewhere to go back to), the chat icon in a dark-green
               circle (the v2.2.38 portrait is gone — it "didn't look
               right"), her name, and Clear chat on the right. v2.2.41:
               the header names the THREAD (a patient thread shows the
@@ -532,7 +570,7 @@ export default function ALGAssistant({ db, onChange, visitContext, patientThread
             {canGoBack && onBack && (
               <button className="alg-aria-back" onClick={onBack} aria-label="Back" title="Back"><ALGIcon name="back" size={26} /></button>
             )}
-            <span className="alg-aria-icon" aria-hidden="true"><ALGIcon name="sparkle" size={24} filled /></span>
+            <span className="alg-aria-icon" aria-hidden="true"><ALGIcon name="assistant" size={24} /></span>
             <div className="alg-aria-title">
               <h1>{threadTitle}</h1>
               {threadSubtitle && <span>{threadSubtitle}</span>}
@@ -547,7 +585,7 @@ export default function ALGAssistant({ db, onChange, visitContext, patientThread
               v2.2.41: it shows only in the fill's thread. */}
           {inFillThread && visitContext && (
             <div className="alg-assistant-fillchip">
-              <ALGIcon name="sparkle" size={16} filled />
+              <ALGIcon name="assistant" size={16} />
               <span>{algVisitFillLabel(visitContext)}</span>
               <button className="alg-assistant-fillchip-x" onClick={() => setFillMode(false)} aria-label="Leave fill mode" title="Leave fill mode">×</button>
             </div>
@@ -568,21 +606,21 @@ export default function ALGAssistant({ db, onChange, visitContext, patientThread
           <div className="alg-assistant-chat" ref={listRef} aria-live="polite">
             {messages.length === 0 && !sending && inFillThread && (
               <div className="alg-assistant-empty">
-                <span className="alg-assistant-empty-icon" aria-hidden="true"><ALGIcon name="sparkle" size={36} filled /></span>
+                <span className="alg-assistant-empty-icon" aria-hidden="true"><ALGIcon name="assistant" size={36} /></span>
                 <p><b>Type the patient&apos;s condition</b> — in Roman Urdu, Urdu or English — and I&apos;ll fill the visit form.</p>
                 <p className="alg-hint">E.g. &ldquo;45 saal ka aadmi, pait mein dard, BP 140/90&rdquo;. Nothing is saved until you save the visit.</p>
               </div>
             )}
             {messages.length === 0 && !sending && !inFillThread && activeThread.patientId && (
               <div className="alg-assistant-empty">
-                <span className="alg-assistant-empty-icon" aria-hidden="true"><ALGIcon name="sparkle" size={36} filled /></span>
+                <span className="alg-assistant-empty-icon" aria-hidden="true"><ALGIcon name="assistant" size={36} /></span>
                 <p><b>{activePatient ? activePatient.name : 'This patient'}</b></p>
                 <p className="alg-hint">Ask anything about this patient — their visits, medicines, readings — or tell me what to do for them. Attach a report to read it.</p>
               </div>
             )}
             {messages.length === 0 && !sending && !inFillThread && !activeThread.patientId && (
               <div className="alg-assistant-empty">
-                <span className="alg-assistant-empty-icon" aria-hidden="true"><ALGIcon name="sparkle" size={36} filled /></span>
+                <span className="alg-assistant-empty-icon" aria-hidden="true"><ALGIcon name="assistant" size={36} /></span>
                 <p><b>Try asking:</b></p>
                 <div className="alg-assistant-suggestions">
                   {SUGGESTIONS.map(s => (
@@ -594,22 +632,22 @@ export default function ALGAssistant({ db, onChange, visitContext, patientThread
             )}
             {messages.map((m, i) => m.role === 'assistant' ? (
               <div key={i} className="alg-assistant-row">
-                <span className="alg-assistant-msg-icon" aria-hidden="true"><ALGIcon name="sparkle" size={18} filled /></span>
+                <span className="alg-assistant-msg-icon" aria-hidden="true"><ALGIcon name="assistant" size={18} /></span>
                 <div className={`alg-assistant-msg is-assistant${m.error ? ' is-error' : ''}`}>
                   {m.fileName && <div className="alg-assistant-attach-name">📎 {m.fileName}</div>}
-                  <div className="alg-assistant-msg-text">{m.text}</div>
+                  <ALGAssistantMessageText text={m.text} />
                   {m.report && <ALGAssistantReportView report={m.report} />}
                 </div>
               </div>
             ) : (
               <div key={i} className="alg-assistant-msg is-user">
                 {m.fileName && <div className="alg-assistant-attach-name">📎 {m.fileName}</div>}
-                <div className="alg-assistant-msg-text">{m.text}</div>
+                <ALGAssistantMessageText text={m.text} />
               </div>
             ))}
             {sending && (
               <div className="alg-assistant-row">
-                <span className="alg-assistant-msg-icon" aria-hidden="true"><ALGIcon name="sparkle" size={18} filled /></span>
+                <span className="alg-assistant-msg-icon" aria-hidden="true"><ALGIcon name="assistant" size={18} /></span>
                 <div className="alg-assistant-msg is-assistant is-thinking" aria-label="Aria is thinking">
                   <span className="alg-assistant-dot" /><span className="alg-assistant-dot" /><span className="alg-assistant-dot" />
                 </div>
