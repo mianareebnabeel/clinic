@@ -36,7 +36,7 @@ export default function ALGSugarMonitoring({ db, patient, onChange }: { db: ALGD
   return (
     <div>
       <div className="alg-card alg-form">
-        <label>Date<input type="date" lang="en-GB" value={f.date} max={algToday()} onChange={e => setF({ ...f, date: e.target.value })} /></label>
+        <label>Date<input type="date" value={f.date} max={algToday()} onChange={e => setF({ ...f, date: e.target.value })} /></label>
         <label>Time<input type="time" value={f.time} onChange={e => setF({ ...f, time: e.target.value })} /></label>
         <label>Time slot<select value={f.slot} onChange={e => setF({ ...f, slot: e.target.value, context: CONTEXT_FOR_SLOT(e.target.value) })}>{slotOptions.map(s => <option key={s}>{s}</option>)}</select></label>
         <label>Taken<select value={f.context} onChange={e => setF({ ...f, context: e.target.value as ALGSugarContext })}>{ALG_SUGAR_CONTEXTS.map(c => <option key={c}>{c}</option>)}</select></label>

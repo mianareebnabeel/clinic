@@ -1,9 +1,7 @@
 .alg-head { display: flex; justify-content: space-between; align-items: center; gap: .6rem 1rem; margin-bottom: .6rem; flex-wrap: wrap; }
 .alg-head h1 { margin: 0; }
 .alg-search { width: 100%; padding: .65rem .8rem; border: 1px solid var(--alg-line); border-radius: var(--alg-radius-sm); font: inherit; background: var(--alg-paper); color: var(--alg-ink); margin-bottom: .8rem; }
-.alg-table { width: 100%; border-collapse: collapse; background: var(--alg-surface); border: 1px solid var(--alg-line); border-radius: 12px; font-size: .93rem; }
-/* v2.2.46: record codes are mono at every width, not just on phones. */
-.alg-table td.alg-c-code { font-family: var(--alg-font-mono); font-size: .85rem; }
+.alg-table { width: 100%; border-collapse: collapse; background: var(--alg-card); border: 1px solid var(--alg-line); border-radius: 16px; font-size: .93rem; }
 .alg-table th { text-align: left; font-weight: 600; color: var(--alg-soft); padding: .6rem .7rem; border-bottom: 1px solid var(--alg-line); }
 .alg-table td { padding: .6rem .7rem; border-bottom: 1px solid var(--alg-line-soft); vertical-align: top; }
 .alg-click { cursor: pointer; } .alg-click:hover td { background: var(--alg-ivory); }
@@ -19,37 +17,26 @@
 .alg-show-more { margin: .8rem 0 1.2rem; text-align: center; }
 .alg-show-more .alg-sub { margin: 0 0 .5rem; }
 .alg-profile { display: grid; grid-template-columns: 280px 1fr; gap: 1.4rem; align-items: start; }
-.alg-pcard { background: var(--alg-surface); border: 1px solid var(--alg-line); border-radius: 12px; overflow: hidden; margin-bottom: .7rem; }
+.alg-pcard { background: var(--alg-card); border: 1px solid var(--alg-line); border-radius: 16px; overflow: hidden; margin-bottom: .7rem; box-shadow: 0 8px 24px rgba(13, 53, 36, .07); }
 .alg-pcard header { background: var(--alg-primary); color: var(--alg-primary-text); padding: 1.2rem 1rem; text-align: center; }
 .alg-pcard header h1 { color: var(--alg-primary-text); font-size: 1.4rem; margin: 0; }
-/* v2.2.46: the patient code is plain mono text in the header's own colour
-   — gold is out of the UI (logo + focus ring only). */
-.alg-pcard header span { color: var(--alg-primary-text); font-family: var(--alg-font-mono); font-size: .85rem; }
+.alg-pcard header span { color: var(--alg-gold-soft); font-size: .85rem; }
 .alg-pcard dl { margin: 0; padding: .4rem 1rem .8rem; }
 .alg-pcard dl div { display: flex; justify-content: space-between; gap: .8rem; padding: .45rem 0; border-bottom: 1px solid var(--alg-line-soft); font-size: .9rem; }
 .alg-pcard dt { font-weight: 600; } .alg-pcard dd { margin: 0; text-align: right; color: var(--alg-soft); }
 .alg-due dd { color: var(--alg-bad); font-weight: 600; }
 .alg-pnote { margin: 0; padding: 0 1rem 1rem; font-size: .85rem; color: var(--alg-soft); }
-/* v2.2.46: the tab row never wraps to two rows — it scrolls sideways at
-   every width (the phone fade mask in ALGMobile.css still applies), and
-   the active tab keeps its place in view (see the scrollIntoView effect
-   in the profile/finance/medicines components). */
-.alg-tabs { display: flex; gap: .2rem; border-bottom: 2px solid var(--alg-line); flex-wrap: nowrap; overflow-x: auto; }
-.alg-tabs button { background: none; border: 0; padding: .7rem 1rem; font: inherit; color: var(--alg-soft); cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -2px; white-space: nowrap; flex: none; }
-.alg-tabs button.is-on { color: var(--alg-forest); font-weight: 600; border-bottom-color: var(--alg-primary); }
-/* v2.2.20 — dosage-form filter chips: a row under the search box on the
-   Single remedies tab. The active chip reads as selected, not as a button.
-   v2.2.46: chips are 8px rectangles now, not full pills — and the active
-   chip is the single accent (it used to be --alg-forest, which is WHITE
-   in dark mode, so the active chip was white text on white). */
+.alg-tabs { display: flex; gap: .2rem; border-bottom: 2px solid var(--alg-line); flex-wrap: wrap; }
+.alg-tabs button { background: none; border: 0; padding: .7rem 1rem; font: inherit; color: var(--alg-soft); cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -2px; }
+.alg-tabs button.is-on { color: var(--alg-forest); font-weight: 600; border-bottom-color: var(--alg-gold); }
+/* v2.2.20 — dosage-form filter chips: a pill row under the search box on the
+   Single remedies tab. The active chip reads as selected, not as a button. */
 .alg-chips { display: flex; gap: .4rem; flex-wrap: wrap; margin: .5rem 0 .7rem; }
-.alg-chips button { background: var(--alg-surface); border: 1px solid var(--alg-line); border-radius: 8px; padding: .35rem .8rem; font: inherit; font-size: .88rem; color: var(--alg-soft); cursor: pointer; }
-.alg-chips button.is-on { background: var(--alg-primary); border-color: var(--alg-primary); color: var(--alg-primary-text); font-weight: 600; }
-/* v2.2.46: a count is quiet text, not a red pill — small, same colour as
-   its tab label, no background. */
-.alg-badge { background: none; color: inherit; border-radius: 0; padding: 0; font-size: .78rem; font-weight: 500; margin-left: .25rem; }
+.alg-chips button { background: var(--alg-surface); border: 1px solid var(--alg-line); border-radius: 999px; padding: .35rem .8rem; font: inherit; font-size: .88rem; color: var(--alg-soft); cursor: pointer; }
+.alg-chips button.is-on { background: var(--alg-forest); border-color: var(--alg-forest); color: #fff; font-weight: 600; }
+.alg-badge { background: var(--alg-bad-bg); color: #fff; border-radius: 10px; padding: 0 .4rem; font-size: .72rem; margin-left: .4rem; }
 .alg-pane { padding-top: 1rem; }
-.alg-visit { background: var(--alg-surface); border: 1px solid var(--alg-line); border-radius: 12px; margin-bottom: .7rem; }
+.alg-visit { background: var(--alg-card); border: 1px solid var(--alg-line); border-radius: 16px; margin-bottom: .7rem; box-shadow: 0 8px 24px rgba(13, 53, 36, .07); }
 /* v2.2.31 (item 4): the summary row WRAPS now, and the diagnosis preview
    can shrink to nothing (min-width: 0) instead of forcing the row wider
    than the screen — a flex item's default min-width is its min-content
@@ -66,9 +53,6 @@
 .alg-wide { grid-column: 1 / -1; } .alg-row { display: flex; gap: .6rem; flex-wrap: wrap; }
 .alg-err { color: var(--alg-bad); font-weight: 400; font-style: normal; font-size: .82rem; }
 .alg-btn.alg-ghost { background: transparent; color: var(--alg-forest); border: 1px solid var(--alg-forest); } .alg-btn.alg-ghost:hover { background: var(--alg-ivory); }
-/* v2.2.46: the destructive button — plain text + border in the bad colour,
-   never a filled red block. Used for Delete where a link used to sit. */
-.alg-btn.alg-danger { background: transparent; color: var(--alg-bad); border: 1px solid var(--alg-bad); } .alg-btn.alg-danger:hover { background: var(--alg-notice-bg); }
 .alg-block { width: 100%; } .alg-sm { padding: .3rem .7rem; font-size: .85rem; }
 .alg-btn:disabled { opacity: .5; cursor: not-allowed; }
 .alg-sub { margin: 1.2rem 0 .5rem; }
@@ -78,10 +62,9 @@
 .alg-totals dt { color: var(--alg-soft); } .alg-totals dd { margin: 0; font-weight: 600; }
 .alg-totals .alg-tot-total { border-top: 1px solid var(--alg-line); padding-top: .3rem; margin-top: .15rem; }
 .alg-totals .alg-tot-total dd { color: var(--alg-forest); font-size: 1.02rem; }
-/* Profile action pair (v2.2.17): New visit + Edit information side by side instead of two full-width rows. v2.2.46: the third button (Chat with Aria) spans both columns — in a half column its label wrapped to three lines. */
+/* Profile action pair (v2.2.17): New visit + Edit information side by side instead of two full-width rows. */
 .alg-profile-actions { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-bottom: .7rem; }
 .alg-profile-actions .alg-btn { width: 100%; }
-.alg-profile-actions .alg-btn:last-child { grid-column: 1 / -1; }
 @media (max-width: 860px) { .alg-profile { grid-template-columns: minmax(0, 1fr); } .alg-form { grid-template-columns: 1fr; } }
 
 .alg-profile > * { min-width: 0; }
@@ -90,7 +73,7 @@
    One small button per list row; the menu is position:fixed (measured from
    the button's rect), so it never shifts layout and never clips inside a
    table cell or a mobile card row. Every item is a 44px touch target. */
-.alg-rowmenu-btn { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; background: transparent; color: var(--alg-ink); border: 0; border-radius: 8px; font: inherit; font-size: 1.35rem; line-height: 1; cursor: pointer; }
+.alg-rowmenu-btn { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; background: transparent; color: var(--alg-ink); border: 0; border-radius: 10px; font: inherit; font-size: 1.35rem; line-height: 1; cursor: pointer; }
 .alg-rowmenu-btn:hover, .alg-rowmenu-btn:active { background: var(--alg-primary-soft); }
 .alg-rowmenu-backdrop { position: fixed; inset: 0; z-index: 199; background: transparent; }
 .alg-rowmenu { position: fixed; z-index: 200; padding: 6px; background: var(--alg-surface); border: 1px solid var(--alg-line); border-radius: 12px; box-shadow: var(--alg-shadow-md); }

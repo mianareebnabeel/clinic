@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { ALGClinicSettings, ALGDb, ALGPatient, ALGPaymentSettings, ALGPrescription, ALGRxLanguage, ALGRxPrintOptions } from '../types/ALGTypes';
+import type { ALGClinicSettings, ALGDb, ALGPatient, ALGPaymentSettings, ALGPrescription, ALGRedFlag, ALGRemedyRelation, ALGRemedyRelationship, ALGRxLanguage, ALGRxPrintOptions } from '../types/ALGTypes';
+import { algResolveCdsRedFlags, algResolveCdsRelationships } from '../services/ALGCdsData';
 import { ALG_CLINIC_DEFAULTS, algApplyClinic, algResolveClinic } from '../services/ALGClinicInfo';
 import { ALG_RX_CSS, ALG_RX_PRINT_TOGGLE_LABELS, ALG_RX_UR_CSS, algResolveRxPrint, algRxSinglePage } from '../services/ALGRxTemplate';
 import { algRxLanguageOf } from '../services/ALGUrduRx';
 import { algResolvePayment } from '../services/ALGBillTemplate';
 import { ALG_DEFAULT_CONSULT_FEE } from '../services/ALGPrescriptionService';
 import { algDownscaleImageDataUrl } from '../utils/ALGImage';
-import { algNum, algToday } from '../utils/ALGUtils';
+import { algGenId, algNum, algToday } from '../utils/ALGUtils';
 import { algClearFormDirty, algSetFormDirty } from '../utils/ALGDirtyRegistry';
 import { algHapticSuccess } from '../services/ALGHaptics';
 import type { ALGTheme } from '../services/ALGTheme';
@@ -56,6 +57,10 @@ export default function ALGSettings({ db, onChange, onSaved, hapticsEnabled, onT
   // default are synced settings, saved with the rest of this form.
   const [rxLang, setRxLang] = useState<ALGRxLanguage>(() => algRxLanguageOf(db.settings?.rxLanguage));
   const [hideNamesDefault, setHideNamesDefault] = useState(db.settings?.hideNamesDefault === true);
+  // v2.2.48 (CDS): the two editable draft lists — the doctor's saved table
+  // when one exists, else the shipped DRAFT table.
+  const [cdsRels, setCdsRels] = useState<ALGRemedyRelationship[]>(() => algResolveCdsRelationships(db));
+  const [cdsFlags, setCdsFlags] = useState<ALGRedFlag[]>(() => algResolveCdsRedFlags(db));
   const [msg, setMsg] = useState(''); const [err, setErr] = useState('');
   const logo = v.logo || './ALGLogo.png';
   const preview = useMemo(() => algRxSinglePage({ clinic: v, logo, patient: SAMPLE_PATIENT, rx: SAMPLE_RX, hideNames: false, rxPrint, language: rxLang }), [v, logo, rxPrint, rxLang]);
@@ -67,7 +72,9 @@ export default function ALGSettings({ db, onChange, onSaved, hapticsEnabled, onT
     || JSON.stringify(pay) !== JSON.stringify(algResolvePayment(db.settings?.payment))
     || defaultFee !== (db.settings?.defaultConsultFee ?? ALG_DEFAULT_CONSULT_FEE)
     || rxLang !== algRxLanguageOf(db.settings?.rxLanguage)
-    || hideNamesDefault !== (db.settings?.hideNamesDefault === true);
+    || hideNamesDefault !== (db.settings?.hideNamesDefault === true)
+    || JSON.stringify(cdsRels) !== JSON.stringify(algResolveCdsRelationships(db))
+    || JSON.stringify(cdsFlags) !== JSON.stringify(algResolveCdsRedFlags(db));
   useEffect(() => {
     algSetFormDirty('settings', settingsDirty);
     return () => algClearFormDirty('settings');
@@ -91,7 +98,7 @@ export default function ALGSettings({ db, onChange, onSaved, hapticsEnabled, onT
     if (!v.name.trim() || !v.doctor.trim()) { setErr('Clinic name and doctor name are required.'); return; }
     if (!Number.isFinite(defaultFee) || defaultFee < 0) { setErr('Consultation fee cannot be negative.'); return; }
     // printDiagnosis is kept in step with the new diagnosis toggle for older saved data.
-    const next = { ...db, settings: { ...db.settings, clinic: v, printDiagnosis: rxPrint.diagnosis, rxPrint, payment: pay, defaultConsultFee: Math.round(defaultFee), rxLanguage: rxLang, hideNamesDefault } };
+    const next = { ...db, settings: { ...db.settings, clinic: v, printDiagnosis: rxPrint.diagnosis, rxPrint, payment: pay, defaultConsultFee: Math.round(defaultFee), rxLanguage: rxLang, hideNamesDefault, cdsRelationships: cdsRels, cdsRedFlags: cdsFlags } };
     algApplyClinic(v); onChange(next); setErr('');
     algHapticSuccess(); // v2.2.22: the save landed — a slightly longer pulse says so.
     // v2.2.19 (m34): the local "Saved." never appeared — saving remounts
@@ -190,6 +197,40 @@ export default function ALGSettings({ db, onChange, onSaved, hapticsEnabled, onT
                   {pay.qrImage && <button className="alg-link" onClick={() => setPay({ ...pay, qrImage: '' })}>Remove uploaded QR</button>}
                   <p className="alg-hint">When set, this image is printed on the bill instead of the QR code generated from the account number.</p></div></div></div>
             <div className="alg-wide alg-row"><button className="alg-btn" onClick={save}>Save</button></div>
+          </div>
+          {/* v2.2.48 (CDS): the two editable draft lists — remedy
+              relationships and red flags. Saved with Settings like the
+              rest of this form; the doctor's saved table replaces the
+              draft everywhere the checks run. */}
+          <div className="alg-card">
+            <h2>Clinical decision support <span className="alg-cds-draft">DRAFT</span></h2>
+            <p className="alg-hint">Draft lists from standard references — verify each entry before relying on it. Changes save with Settings.</p>
+            <h3 className="alg-cds-sub">Remedy relationships</h3>
+            <p className="alg-hint">How two remedies relate: complementary (the second often follows the first well), inimical (they should not follow each other), antidotal (the first neutralises the second).</p>
+            {cdsRels.map((r, i) => (
+              <div key={i} className="alg-cds-row alg-cds-rel-row">
+                <input value={r.a} aria-label="First remedy" placeholder="First remedy" onChange={e => setCdsRels(p => p.map((x, k) => (k === i ? { ...x, a: e.target.value } : x)))} />
+                <input value={r.b} aria-label="Second remedy" placeholder="Second remedy" onChange={e => setCdsRels(p => p.map((x, k) => (k === i ? { ...x, b: e.target.value } : x)))} />
+                <select className="alg-cds-relation" value={r.relation} aria-label="Relationship" onChange={e => setCdsRels(p => p.map((x, k) => (k === i ? { ...x, relation: e.target.value as ALGRemedyRelation } : x)))}>
+                  <option value="complementary">Complementary</option><option value="inimical">Inimical</option><option value="antidotal">Antidotal</option>
+                </select>
+                <button className="alg-link" aria-label={`Delete relationship ${r.a} and ${r.b}`} onClick={() => setCdsRels(p => p.filter((_, k) => k !== i))}>Delete</button>
+                <input value={r.note} className="alg-cds-note" aria-label="Note" placeholder="Note" onChange={e => setCdsRels(p => p.map((x, k) => (k === i ? { ...x, note: e.target.value } : x)))} />
+              </div>
+            ))}
+            <div className="alg-row"><button className="alg-btn alg-sm alg-ghost" onClick={() => setCdsRels(p => [...p, { a: '', b: '', relation: 'complementary', note: '', draft: false }])}>Add relationship</button></div>
+            <h3 className="alg-cds-sub">Red flags</h3>
+            <p className="alg-hint">Serious symptoms that trigger a referral alert in New Visit. Keywords match the typed complaint, symptoms or diagnosis.</p>
+            {cdsFlags.map((f, i) => (
+              <div key={f.id} className="alg-cds-row alg-cds-flag-row">
+                <input value={f.label} aria-label="Red flag label" placeholder="Label, e.g. Chest pain or pressure" onChange={e => setCdsFlags(p => p.map((x, k) => (k === i ? { ...x, label: e.target.value } : x)))} />
+                <input value={f.keywords.join(', ')} aria-label="Keywords, comma-separated" placeholder="Keywords, comma-separated" onChange={e => setCdsFlags(p => p.map((x, k) => (k === i ? { ...x, keywords: e.target.value.split(',').map(s => s.trim()).filter(Boolean) } : x)))} />
+                <button className="alg-link" aria-label={`Delete red flag ${f.label}`} onClick={() => setCdsFlags(p => p.filter((_, k) => k !== i))}>Delete</button>
+                <input value={f.advice} className="alg-cds-advice" aria-label="Advice" placeholder="Advice shown with the alert" onChange={e => setCdsFlags(p => p.map((x, k) => (k === i ? { ...x, advice: e.target.value } : x)))} />
+              </div>
+            ))}
+            <div className="alg-row"><button className="alg-btn alg-sm alg-ghost" onClick={() => setCdsFlags(p => [...p, { id: algGenId('rf'), label: '', keywords: [], advice: 'Refer to hospital / allopathic doctor immediately — do not delay.', draft: false }])}>Add red flag</button></div>
+            <div className="alg-row" style={{ marginTop: '1rem' }}><button className="alg-btn" onClick={save}>Save</button></div>
           </div>
         </div>
         <div>

@@ -60,5 +60,5 @@
     "build:win": "electron-builder --win nsis",
     "start": "electron ."
   },
-  "version": "2.2.30"
+  "version": "2.2.48"
 }

@@ -21,7 +21,7 @@ export default function ALGSugarCharts({ list, prevList, unit, slotOrder }: { li
         <div><span>Readings</span><b>{st.count}</b></div>
         <div><span>Average</span><b>{st.count ? `${f(st.avg)}` : '—'}</b><small>{unit}{chg !== undefined ? ` · ${chg > 0 ? '+' : ''}${algFmtSugar(algFromMgdl(chg, unit), unit)} vs previous period` : ''}</small></div>
         <div><span>Highest / lowest</span><b>{st.count ? `${f(st.max)} / ${f(st.min)}` : '—'}</b></div>
-        <div><span>In range</span><b>{rate === undefined ? '—' : `${Math.round(rate * 100)}%`}</b><small>{st.high} high · {st.low} low</small></div>
+        <div><span>Not high or low</span><b>{rate === undefined ? '—' : `${Math.round(rate * 100)}%`}</b><small>{st.high} high · {st.low} low</small></div>
       </div>
       <div className="alg-viewbar" role="group" aria-label="Chart view">
         {([['all', 'All readings'], ['slots', 'By time slot'], ['daily', 'Daily average']] as [View, string][]).map(([v, l]) => (

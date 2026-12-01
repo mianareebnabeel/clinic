@@ -14,10 +14,9 @@
    phone layout (max-width 1100px below) and the Large-text single column
    are unchanged. */
 .alg-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .7rem; margin-bottom: 1rem; }
-.alg-kpi { text-align: left; font: inherit; background: var(--alg-surface); border: 1px solid var(--alg-line); border-radius: 12px; padding: .8rem .95rem; cursor: pointer; overflow: hidden; color: inherit; container-type: inline-size; }
+.alg-kpi { text-align: left; font: inherit; background: var(--alg-card); border: 1px solid var(--alg-line); border-radius: 16px; padding: .8rem .95rem; cursor: pointer; overflow: hidden; color: inherit; box-shadow: 0 8px 24px rgba(13, 53, 36, .07); container-type: inline-size; }
 .alg-kpi:hover { border-color: var(--alg-forest); }
-/* v2.2.46: the icon takes its text role's colour (ink), not the accent. */
-.alg-kpi-top { display: flex; gap: .7rem; align-items: center; color: var(--alg-ink); min-width: 0; }
+.alg-kpi-top { display: flex; gap: .7rem; align-items: center; color: var(--alg-emerald); min-width: 0; }
 .alg-kpi-top svg { flex: none; }
 .alg-kpi-top > div { min-width: 0; }
 /* v2.2.24 (item 3): the number shrinks to fit its card (container query) —
@@ -25,19 +24,15 @@
    squeeze the icon to nothing (flex-shrink) or clip the number itself.
    12cqw keeps even a 10-character figure inside the text column; on wide
    cards the 1.45rem size wins, so desktop is unchanged. */
-.alg-kpi-top b { display: block; font-family: var(--alg-font-mono); font-size: min(1.45rem, 12cqw); line-height: 1.1; color: var(--alg-ink); white-space: nowrap; } .alg-kpi-top span { color: var(--alg-soft); font-size: .84rem; line-height: 1.25; display: block; }
-/* v2.2.46: ONE leading figure — the Amount receivable card's number is the
-   single accent; the other four stay ink. (The figures themselves are
-   unchanged — they are live data, never invented.) */
-.alg-kpi.is-lead .alg-kpi-top b { color: var(--alg-primary); }
+.alg-kpi-top b { display: block; font-size: min(1.45rem, 12cqw); line-height: 1.1; color: var(--alg-ink); white-space: nowrap; } .alg-kpi-top span { color: var(--alg-soft); font-size: .84rem; line-height: 1.25; display: block; }
 /* v2.2.24 (item 3): with Large text on, the KPIs go single-column — each
    card gets the full width, so the number renders at its full enlarged size
    instead of shrinking to fit a half-width card. */
 html[data-large-text="true"] .alg-kpis { grid-template-columns: 1fr; }
 .alg-widgets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; }
-.alg-w { background: var(--alg-surface); border: 1px solid var(--alg-line); border-radius: 12px; min-width: 0; }
+.alg-w { background: var(--alg-card); border: 1px solid var(--alg-line); border-radius: 16px; min-width: 0; box-shadow: 0 8px 24px rgba(13, 53, 36, .07); }
 .alg-w > header { display: flex; justify-content: space-between; align-items: center; gap: .6rem; padding: .8rem 1.1rem; border-bottom: 1px solid var(--alg-line); }
-.alg-w h2 { margin: 0; font: 600 .98rem var(--alg-font-sans); color: var(--alg-text-2); display: flex; gap: .45rem; align-items: center; }
+.alg-w h2 { margin: 0; font: 600 .98rem 'Segoe UI', system-ui, sans-serif; color: var(--alg-text-2); display: flex; gap: .45rem; align-items: center; }
 .alg-w-body { padding: .9rem 1.1rem 1.1rem; }
 .alg-mini-t { width: 100%; border-collapse: collapse; font-size: .9rem; } .alg-mini-t th { text-align: left; color: var(--alg-soft); font-weight: 600; padding: .4rem .3rem; border-bottom: 1px solid var(--alg-line); }
 .alg-mini-t td { padding: .5rem .3rem; border-bottom: 1px solid var(--alg-line-soft); } .alg-mini-t .alg-click:hover td { background: var(--alg-surface-2); }
@@ -57,7 +52,7 @@ html[data-large-text="true"] .alg-kpis { grid-template-columns: 1fr; }
 /* Today's summary as a compact strip (v2.2.17): five small figures in one row on desktop, two rows on a phone. */
 .alg-summary-strip { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .5rem; margin: .2rem 0 .5rem; }
 .alg-summary-strip > div { padding: .55rem .7rem; }
-.alg-summary-strip b { font-family: var(--alg-font-mono); font-size: 1.15rem; }
+.alg-summary-strip b { font-size: 1.15rem; }
 @media (max-width: 1000px) { .alg-widgets { grid-template-columns: 1fr; } }
 @media (max-width: 1100px) { .alg-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 860px) { .alg-summary-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

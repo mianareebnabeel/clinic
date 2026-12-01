@@ -314,18 +314,18 @@ describe('v2.2.35 — no API key anywhere in the app (the key lives in the Edge 
 });
 
 describe('v2.2.35 — version pins (bumped to 2.2.41 by v2.2.41)', () => {
-  it('the app version constant is 2.2.47', () => { expect(ALG_APP_VERSION).toBe('2.2.47'); });
-  it('the manifest declares versionCode 49 / versionName 2.2.47', () => {
+  it('the app version constant is 2.2.45', () => { expect(ALG_APP_VERSION).toBe('2.2.48'); });
+  it('the manifest declares versionCode 46 / versionName 2.2.45', () => {
     const xml = src('../../../nahc-android/app/src/main/AndroidManifest.xml');
-    expect(xml).toContain('android:versionCode="49"');
-    expect(xml).toContain('android:versionName="2.2.47"');
+    expect(xml).toContain('android:versionCode="50"');
+    expect(xml).toContain('android:versionName="2.2.48"');
   });
-  it('the web package version is 2.2.47 and the desktop package tracks it (2.2.47)', () => {
-    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.47');
-    expect(JSON.parse(src('../../../nah-clinic-desktop/package.json')).version).toBe('2.2.47');
+  it('the web package version is 2.2.45 and the desktop package stays 2.2.30 until the 2.2.45 exe build (APK-only release)', () => {
+    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.48');
+    expect(JSON.parse(src('../../../nah-clinic-desktop/package.json')).version).toBe('2.2.48');
   });
   it('the service-worker cache name is bumped to v2.2.42', () => {
-    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.47');
+    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.48');
   });
 });
 

@@ -11,12 +11,10 @@
   table.alg-cardrows { display: block; overflow: visible; border: 0; background: transparent; }
   table.alg-cardrows thead { display: none; }
   table.alg-cardrows tbody { display: block; }
-  table.alg-cardrows tr { display: block; background: var(--alg-surface); border: 1px solid var(--alg-line); border-radius: 12px; margin-bottom: .6rem; padding: .55rem .85rem; }
+  table.alg-cardrows tr { display: block; background: var(--alg-card); border: 1px solid var(--alg-line); border-radius: 16px; margin-bottom: .6rem; padding: .55rem .85rem; }
   table.alg-cardrows td { display: block; border: 0; border-bottom: 1px solid var(--alg-line-soft); padding: .35rem 0; white-space: normal; text-align: left; }
   table.alg-cardrows td:last-child { border-bottom: 0; }
-  /* v2.2.46: card labels are sentence case at 500 weight — no uppercase,
-     no tracking, no 700. The labels read as written in data-label. */
-  table.alg-cardrows td[data-label]::before { content: attr(data-label); display: block; font-size: .72rem; font-weight: 500; color: var(--alg-soft); margin-bottom: .1rem; }
+  table.alg-cardrows td[data-label]::before { content: attr(data-label); display: block; font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--alg-soft); margin-bottom: .1rem; }
   /* A cell with no value (e.g. an empty Charge on a payment row) hides entirely — otherwise its label dangles with nothing under it. */
   table.alg-cardrows td:empty { display: none; }
   table.alg-cardrows:not(.alg-compact-rows) td .alg-price { width: 100%; }
@@ -43,20 +41,15 @@
      in the narrower builder card). Separators are dots on the cells that
      always precede another cell, so no dangling dot ever appears. */
   table.alg-cardrows.alg-compact-rows tr::after { content: ''; order: 3; flex: 1 1 100%; height: 0; }
-  /* v2.2.46: the selection checkbox leads the compact row (inventory) —
-     order 0, before the code. */
-  table.alg-cardrows.alg-compact-rows td.alg-c-sel { order: 0; }
-  table.alg-cardrows.alg-compact-rows td.alg-c-code { order: 1; font-weight: 600; color: var(--alg-forest); font-family: var(--alg-font-mono); font-size: .85rem; }
+  table.alg-cardrows.alg-compact-rows td.alg-c-code { order: 1; font-weight: 700; color: var(--alg-forest); }
   table.alg-cardrows.alg-compact-rows td.alg-c-code::after { content: "·"; margin-left: .4rem; color: var(--alg-soft); font-weight: 400; }
   table.alg-cardrows.alg-compact-rows td.alg-c-name { order: 2; flex: 1 1 auto; font-weight: 600; min-width: 0; }
   table.alg-cardrows.alg-compact-rows td.alg-c-sub { order: 4; }
   table.alg-cardrows.alg-compact-rows td.alg-c-sub + td.alg-c-sub[data-label]::before { content: "· "; display: inline; color: var(--alg-soft); }
   table.alg-cardrows.alg-compact-rows td.alg-c-pot { order: 5; }
-  /* v2.2.46: inline potency/size labels are sentence case at 500, like the
-     card labels above — no uppercase, no tracking, no 700. */
-  table.alg-cardrows.alg-compact-rows td.alg-c-pot[data-label]::before { content: "· Potency "; display: inline; font-size: .72rem; font-weight: 500; color: var(--alg-soft); }
+  table.alg-cardrows.alg-compact-rows td.alg-c-pot[data-label]::before { content: "· Potency "; display: inline; font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--alg-soft); }
   /* v2.2.23 (item 1): a syrup shows its SIZE instead of a potency, with the matching inline label. No data-label at all (and no label) when there is nothing to show (item 2). */
-  table.alg-cardrows.alg-compact-rows td.alg-c-pot[data-label="Size"]::before { content: "· Size "; display: inline; font-size: .72rem; font-weight: 500; color: var(--alg-soft); }
+  table.alg-cardrows.alg-compact-rows td.alg-c-pot[data-label="Size"]::before { content: "· Size "; display: inline; font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--alg-soft); }
   table.alg-cardrows.alg-compact-rows td.alg-c-details { flex: 1 1 45%; }
   /* v2.2.27 (P3/C2): labelled rate cells (Masood Prices) — the three prices
      keep their column labels inline, so "Dilution 30ml: Rs 290 · Q 30ml:
@@ -64,8 +57,8 @@
      ambiguous). The ::before specificity beats the blanket display:none
      above, like the potency label. */
   table.alg-cardrows.alg-compact-rows td.alg-c-rate { order: 4; }
-  table.alg-cardrows.alg-compact-rows td.alg-c-rate[data-label]::before { content: attr(data-label) ": "; display: inline; font-size: .72rem; font-weight: 500; color: var(--alg-soft); }
-  table.alg-cardrows.alg-compact-rows td.alg-c-rate + td.alg-c-rate[data-label]::before { content: "· " attr(data-label) ": "; display: inline; font-size: .72rem; font-weight: 500; color: var(--alg-soft); }
+  table.alg-cardrows.alg-compact-rows td.alg-c-rate[data-label]::before { content: attr(data-label) ": "; display: inline; font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--alg-soft); }
+  table.alg-cardrows.alg-compact-rows td.alg-c-rate + td.alg-c-rate[data-label]::before { content: "· " attr(data-label) ": "; display: inline; font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--alg-soft); }
   table.alg-cardrows.alg-compact-rows td.alg-c-price { order: 5; }
   table.alg-cardrows.alg-compact-rows td.alg-c-act { order: 9; margin-left: auto; }
   table.alg-cardrows.alg-compact-rows td.alg-c-hide { display: none; }
@@ -95,6 +88,7 @@
   .alg-top { flex-wrap: wrap; }
   .alg-find { order: 10; flex: 1 1 100%; width: 100%; }
   .alg-shortcuts { flex: 1 1 120px; min-width: 0; }
+  .alg-who { margin-left: 0; }
 }
 
 /* ---- Sidebar: hide it fully when closed ------------------------------------
@@ -142,6 +136,6 @@
 /* ---- Prescription builder numbering (v2.2.31, item 7): the line number
    leads the compact row — "1 · NAH-306 · Stomach Combination". ---------- */
 @media (max-width: 860px) {
-  table.alg-cardrows.alg-compact-rows td.alg-c-num { order: 0; font-weight: 600; color: var(--alg-forest); }
+  table.alg-cardrows.alg-compact-rows td.alg-c-num { order: 0; font-weight: 700; color: var(--alg-forest); }
   table.alg-cardrows.alg-compact-rows td.alg-c-num::after { content: "·"; margin-left: .4rem; color: var(--alg-soft); font-weight: 400; }
 }

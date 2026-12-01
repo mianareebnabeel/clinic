@@ -91,7 +91,7 @@ describe('v2.2.33 (item 1) — old per-form instruction text migrates to the gen
     const migrated = algMigrateRxInstructions(db).prescriptions[0];
     const view = (over: Partial<ALGRxView> = {}): ALGRxView => ({ clinic: ALG_CLINIC_DEFAULTS, logo: '', patient, rx: migrated, hideNames: true, rxPrint: { diagnosis: true }, ...over });
     const en = algRxSinglePage(view());
-    expect(en).toContain(`<div class="h">Instructions</div><div class="t">${GENERAL}</div>`);
+    expect(en).toContain(`<div class="h">INSTRUCTIONS</div><div class="t">${GENERAL}</div>`);
     expect(en).not.toContain('Take in a little water.');
     expect(en).not.toContain('instr-box');
     const ur = algRxSinglePage(view({ language: 'ur' }));

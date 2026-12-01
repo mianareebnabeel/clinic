@@ -145,7 +145,7 @@ describe('$5 — hiding the fee line keeps the Rx arithmetic explainable', () =>
     const h = algRxSinglePage(rxView(rxOf([item('Arnica Montana', 1000)]), { rxPrint: noFeeLine }));
     expect(h).toContain('Total (includes consultation fee)');
     expect(h).toContain('Rs. 1,500.00');
-    expect(h).not.toContain('Consultation fee');
+    expect(h).not.toContain('CONSULTATION FEE');
   });
   it('fee line off + fee waived: no waived-fee row, plain Total (the total includes no fee)', () => {
     const h = algRxSinglePage(rxView(rxOf([item('Arnica Montana', 1000)], { feeWaived: true }), { rxPrint: noFeeLine }));
@@ -228,9 +228,9 @@ describe('$7 — edit-visit shows the live paid amount (auto + fixed payments)',
 
 describe('C2 — an unmapped custom frequency appears in full on the printed Rx', () => {
   const unmapped = rxOf([item('Arnica Montana', 450, { code: 'NAH-101', potency: '200', dose: '5 Drops', freq: 'every 6 hours on alternate days', timing: 'Before meal' })]);
-  it('the full frequency prints in the Full dose details block below the table', () => {
+  it('the full frequency prints in the FULL DOSE DETAILS block below the table', () => {
     const det = algRxOverflowDetails(rxView(unmapped));
-    expect(det).toContain('Full dose details');
+    expect(det).toContain('FULL DOSE DETAILS');
     expect(det).toContain('every 6 hours on alternate days · Before meal');
     expect(det).toContain('5 Drops');
     expect(algRxSinglePage(rxView(unmapped))).toContain('every 6 hours on alternate days · Before meal');

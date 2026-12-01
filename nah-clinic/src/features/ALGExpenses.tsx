@@ -30,7 +30,7 @@ export default function ALGExpenses({ db, onChange, startAdding }: { db: ALGDb; 
         <div className="alg-row"><button className="alg-btn" onClick={() => { setOpen(!open); setEditId(undefined); setF(blank()); }}>{open ? 'Close' : 'Add expense'}</button><button className="alg-btn alg-ghost" disabled={!list.length} onClick={csv}>Download CSV</button></div></div>
       {open && (
         <div className="alg-card alg-form">
-          <label>Date<input type="date" lang="en-GB" value={f.date} onChange={e => setF({ ...f, date: e.target.value })} /></label>
+          <label>Date<input type="date" value={f.date} onChange={e => setF({ ...f, date: e.target.value })} /></label>
           <label>Category<input list="alg-cats" value={f.category} onChange={e => setF({ ...f, category: e.target.value })} /><datalist id="alg-cats">{cats.map(c => <option key={c} value={c} />)}</datalist></label>
           <label>Amount (Rs)<input inputMode="decimal" value={f.amount} onChange={e => setF({ ...f, amount: e.target.value })} /></label>
           <label>Paid by<select value={f.method} onChange={e => setF({ ...f, method: e.target.value })}><option>Cash</option><option>Bank transfer</option><option>Easypaisa / JazzCash</option><option>Other</option></select></label>

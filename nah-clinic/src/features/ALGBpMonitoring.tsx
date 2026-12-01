@@ -37,7 +37,7 @@ export default function ALGBpMonitoring({ db, patient, onChange }: { db: ALGDb; 
   return (
     <div>
       <div className="alg-card alg-form">
-        <label>Date<input type="date" lang="en-GB" value={f.date} max={algToday()} onChange={e => set('date', e.target.value)} /></label>
+        <label>Date<input type="date" value={f.date} max={algToday()} onChange={e => set('date', e.target.value)} /></label>
         <label>Time<input type="time" value={f.time} onChange={e => set('time', e.target.value)} /></label>
         <label>Time of day<select value={f.slot} onChange={e => set('slot', e.target.value)}>{ALG_BP_SLOTS.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}</select></label>
         <label>Pulse (optional)<input inputMode="numeric" value={f.pulse} onChange={e => set('pulse', e.target.value)} /></label>

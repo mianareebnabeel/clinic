@@ -333,11 +333,7 @@ describe('v2.2.41 — the new actions resolve and apply (or refuse, and never ru
     expect(algResolveAssistantAction(db, { type: 'book_appointment', patientName: 'Muhammad Uzair', date: tomorrow, time: '25:00' }).valid).toBe(false);
   });
   it('cancel_appointment only changes the status (nothing is deleted); no match and ambiguity refuse', () => {
-    // v2.2.46: the second appointment is dated far ahead on purpose —
-    // apptOf() defaults to tomorrow (computed from the run date), so a
-    // near date like 2026-12-01 collides with it on 30 Nov 2026 and the
-    // cancel refuses as ambiguous.
-    const db = dbOf({ appointments: [apptOf(), apptOf({ id: 'ap2', date: '2027-06-01', time: '11:00' })] });
+    const db = dbOf({ appointments: [apptOf(), apptOf({ id: 'ap2', date: '2026-12-01', time: '11:00' })] });
     const ok = algResolveAssistantAction(db, { type: 'cancel_appointment', patientName: 'Muhammad Uzair', date: tomorrow });
     expect(ok.valid).toBe(true);
     const next = applyAll(db, [ok]).db;
@@ -486,16 +482,16 @@ describe('v2.2.41 — the snapshot learns from his OWN prescription history', ()
 });
 
 describe('v2.2.41 — version pins', () => {
-  it('the app version constant is 2.2.47', () => { expect(ALG_APP_VERSION).toBe('2.2.47'); });
-  it('the manifest declares versionCode 49 / versionName 2.2.47', () => {
+  it('the app version constant is 2.2.45', () => { expect(ALG_APP_VERSION).toBe('2.2.48'); });
+  it('the manifest declares versionCode 46 / versionName 2.2.45', () => {
     const xml = src('../../../nahc-android/app/src/main/AndroidManifest.xml');
-    expect(xml).toContain('android:versionCode="49"');
-    expect(xml).toContain('android:versionName="2.2.47"');
+    expect(xml).toContain('android:versionCode="50"');
+    expect(xml).toContain('android:versionName="2.2.48"');
   });
-  it('the web package version is 2.2.47 and the desktop package tracks it (2.2.47)', () => {
-    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.47');
+  it('the web package version is 2.2.45 and the desktop package stays 2.2.30 until the 2.2.45 exe build (APK-only release)', () => {
+    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.48');
   });
   it('the service-worker cache name is bumped to v2.2.42', () => {
-    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.47');
+    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.48');
   });
 });

@@ -18,3 +18,22 @@
 .alg-feature p { margin: .2rem 0 0; color: var(--alg-soft); font-size: .88rem; max-width: 34rem; }
 .alg-feature .alg-row { flex: none; margin: 0; }
 .alg-feature .alg-check { white-space: nowrap; }
+
+/* v2.2.48 (CDS): the two editable draft lists. Inputs reuse the same
+   metrics as the rest of Settings; the DRAFT badge reuses the warn tokens. */
+.alg-cds-draft { display: inline-block; font-size: .75rem; font-weight: 700; letter-spacing: .04em; color: var(--alg-warn); background: var(--alg-warn-soft); border: 1px solid var(--alg-warn-border); border-radius: 4px; padding: .1rem .45rem; vertical-align: middle; }
+.alg-cds-sub { font-size: 1rem; margin: 1rem 0 .2rem; }
+.alg-cds-row { display: grid; gap: .5rem; margin-bottom: .5rem; align-items: center; }
+.alg-cds-row input, .alg-cds-row select { font: inherit; padding: .5rem; border: 1px solid var(--alg-line); border-radius: var(--alg-radius-sm); background: var(--alg-surface); color: var(--alg-ink); min-width: 0; }
+.alg-cds-rel-row { grid-template-columns: 1fr 1fr auto; }
+/* The relation select sits beside the note on the row below, so the remedy
+   names get the full width on top and neither the names nor the
+   "Complementary" label clip in the narrow Settings column. */
+.alg-cds-rel-row .alg-cds-relation { grid-column: 1; grid-row: 2; }
+.alg-cds-flag-row { grid-template-columns: 1.3fr 1fr auto; }
+/* The note / advice input takes the full row below, so remedy names and
+   flag labels get room in the narrow Settings column (the A5 preview
+   takes 420px on the right). */
+.alg-cds-note { grid-column: 2 / -1; grid-row: 2; }
+.alg-cds-advice { grid-column: 1 / -1; }
+@media (max-width: 640px) { .alg-cds-rel-row, .alg-cds-flag-row { grid-template-columns: 1fr; } .alg-cds-rel-row .alg-cds-relation, .alg-cds-note, .alg-cds-advice { grid-column: auto; grid-row: auto; } }

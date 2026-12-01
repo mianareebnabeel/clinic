@@ -160,7 +160,7 @@ export async function algBuildDietPages(content: ALGDietContent, lang: ALGDietLa
   const newPage = () => {
     const page = el('div', `width:${PW}px;height:${PH}px;background:#fff;position:relative;box-sizing:border-box;padding:${PAD_TOP}px ${PAD_X}px 0;overflow:hidden`);
     const inner = el('div'); page.appendChild(inner);
-    page.appendChild(el('div', `position:absolute;left:0;right:0;bottom:16px;text-align:center;font:11px ${LATIN};color:${SOFT}`, algDietFooterText()));
+    page.appendChild(el('div', `position:absolute;left:0;right:0;bottom:16px;text-align:center;font:italic 11px ${LATIN};color:${SOFT}`, algDietFooterText()));
     page.className = 'alg-diet-page'; stage.appendChild(page); pages.push(page);
     return inner;
   };

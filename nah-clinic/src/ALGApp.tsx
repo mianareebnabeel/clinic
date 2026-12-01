@@ -3,6 +3,7 @@ import type { Session } from '@supabase/supabase-js';
 import type { ALGDb } from './types/ALGTypes';
 import { ALG_STORAGE_KEY, algLoadDb, algSaveDb } from './services/ALGStorage';
 import ALGLayout, { type ALGPageId, type ALGSyncUi } from './components/ALGLayout';
+import ALGAssistantFab from './components/ALGAssistantFab';
 import type { ALGVisitFillContext } from './services/ALGSmartFillService';
 import ALGDashboard from './features/ALGDashboard';
 import ALGBackup from './features/ALGBackup';
@@ -148,9 +149,7 @@ export default function ALGApp() {
   const navTo = (target: ALGNavState, freshVisit = false) => {
     applyStacks(algTabNavigate(tabStacksRef.current, target), freshVisit);
   };
-  /** Bottom-bar tab switch. Tapping the ACTIVE tab pops it to its root (like Instagram); at the root it just scrolls to the top.
-      v2.2.46: the Aria tab opens through openAssistant, not a plain switch — from a visit form it carries the fill context (the "Filling
-      visit" chip), exactly like the floating button used to. */
+  /** Bottom-bar tab switch. Tapping the ACTIVE tab pops it to its root (like Instagram); at the root it just scrolls to the top. */
   const switchTab = (tab: ALGTabId) => {
     const active = highlightTab;
     if (!algConfirmLeave()) return;
@@ -160,7 +159,6 @@ export default function ALGApp() {
       else window.scrollTo(0, 0);
       return;
     }
-    if (tab === 'assistant') { openAssistant(); return; }
     applyStacks(algTabSwitch(tabStacksRef.current, tab));
   };
   /** Back (in-app ← arrow + system back bridge): pops within the tab, or switches to the Dashboard tab at a tab's root. */
@@ -192,7 +190,7 @@ export default function ALGApp() {
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
       const el = e.target as HTMLElement | null;
-      if (el?.closest?.('.alg-btn, .alg-tabnav-btn, .alg-nav, .alg-back, .alg-burger, .alg-tabs button, input[type="checkbox"]')) algHapticTap();
+      if (el?.closest?.('.alg-btn, .alg-tabnav-btn, .alg-nav, .alg-back, .alg-burger, .alg-assistant-fab, .alg-tabs button, input[type="checkbox"]')) algHapticTap();
     };
     document.addEventListener('click', onClick);
     return () => document.removeEventListener('click', onClick);
@@ -225,13 +223,13 @@ export default function ALGApp() {
     if (!algConfirmLeave()) return;
     navTo({ page: 'newvisit', visitPatientId: patientId, visitEditRxId: editRxId }, true);
   };
-  // v2.2.37: the Aria tab (v2.2.46: the floating button is gone — the tab
-  // calls this now). Tapped from a visit form, the assistant opens WITH
-  // that visit as context (the "Filling visit RX-00003" chip, or "Filling
-  // new visit"); from anywhere else it is general chat. A dirty form still
-  // gets its leave-confirm, like every other navigation. (The in-app ←
-  // arrow from the assistant still pops the More tab's stack — the chat's
-  // own "Back to visit" button is the way back to the filled form.)
+  // v2.2.37: the floating assistant button. Tapped from a visit form,
+  // the assistant opens WITH that visit as context (the "Filling visit
+  // RX-00003" chip, or "Filling new visit"); from anywhere else it is
+  // general chat. A dirty form still gets its leave-confirm, like
+  // every other navigation. (The in-app ← arrow from the assistant
+  // still pops the More tab's stack — the chat's own "Back to visit"
+  // button is the way back to the filled form.)
   const openAssistant = () => {
     if (!algConfirmLeave()) return;
     if (page === 'newvisit') {
@@ -774,6 +772,10 @@ export default function ALGApp() {
       {page === 'assistant' && <ALGAssistant db={db} onChange={setDb} visitContext={assistantVisit} patientThreadId={assistantPatient} onBackToVisit={backToVisit} onBack={goBack} canGoBack={canGoBack} />}
       {page === 'backup' && <ALGBackup db={db} onReplace={setDb} syncing={syncUi.state === 'syncing'} />}
     </ALGLayout>
+      {/* v2.2.37: the floating assistant button — every screen except
+          the assistant page itself (and the login screen, which
+          returns before this point). */}
+      {page !== 'assistant' && <ALGAssistantFab onClick={openAssistant} />}
     </>
   );
 }

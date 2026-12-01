@@ -63,7 +63,7 @@ table.alg-compact-rows th.alg-c-num, table.alg-compact-rows td.alg-c-num { width
 .alg-combo-x { position: absolute; right: 1.7rem; top: 50%; transform: translateY(-50%); background: none; border: 0; font-size: 1.2rem; line-height: 1; color: var(--alg-soft); cursor: pointer; padding: .2rem .4rem; }
 .alg-combo-list { position: absolute; z-index: 50; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 4px; list-style: none; max-height: min(50vh, 320px); overflow-y: auto; background: var(--alg-surface); border: 1px solid var(--alg-border-strong); border-radius: var(--alg-radius); box-shadow: var(--alg-shadow-md); }
 .alg-combo-list li { padding: .6rem .7rem; border-radius: var(--alg-radius-sm); cursor: pointer; min-height: 40px; display: flex; align-items: center; }
-.alg-combo-list li[aria-selected="true"] { background: var(--alg-primary-soft); } .alg-combo-list li.is-chosen { font-weight: 600; }
+.alg-combo-list li[aria-selected="true"] { background: var(--alg-primary-soft); } .alg-combo-list li.is-chosen { font-weight: 700; }
 .alg-combo-none { color: var(--alg-soft); cursor: default !important; }
 /* v2.2.27 (P1): the dropdown cap footer — "Showing 50 of 1,027 — type to
    narrow down". Not an option (no pointer, not selectable). */
@@ -79,3 +79,15 @@ table.alg-compact-rows th.alg-c-num, table.alg-compact-rows td.alg-c-num { width
 .alg-edit-fields { display: flex; flex-direction: column; gap: .6rem; margin-bottom: 1rem; }
 .alg-edit-fields label { display: flex; flex-direction: column; gap: .25rem; font-weight: 600; }
 .alg-edit-fields input, .alg-edit-fields select { font: inherit; font-weight: 400; padding: .5rem; border: 1px solid var(--alg-line); border-radius: var(--alg-radius-sm); background: var(--alg-surface); color: var(--alg-ink); min-width: 0; }
+
+/* v2.2.48 (CDS): the decision-support panel in New Visit. The red-flag
+   box reuses the app's existing error tokens (notice background/border,
+   bad text) — no new palette. */
+.alg-cds-alert { border: 1px solid var(--alg-notice-border); background: var(--alg-notice-bg); color: var(--alg-bad); border-radius: var(--alg-radius-sm); padding: .6rem .8rem; margin: 0 0 .6rem; }
+.alg-cds-alert p { margin: 0 0 .5rem; }
+.alg-cds-alert-line { margin: .4rem 0; }
+.alg-cds-info { border: 1px solid var(--alg-line); background: var(--alg-surface-2); border-radius: var(--alg-radius-sm); padding: .6rem .8rem; margin: .4rem 0; }
+.alg-cds-ack { margin: .4rem 0; font-size: .9rem; }
+.alg-cds-sugg { list-style: none; margin: .4rem 0 0; padding: 0; }
+.alg-cds-sugg li { display: flex; gap: .8rem; align-items: center; justify-content: space-between; padding: .5rem 0; border-top: 1px solid var(--alg-line-soft); }
+.alg-cds-sugg li .alg-btn { flex: none; }

@@ -147,7 +147,7 @@ describe('v2.2.21 — system back button: wiring', () => {
     expect(java).not.toContain('web.canGoBack()');
   });
 
-  it('the app version constant is 2.2.47', () => {
-    expect(ALG_APP_VERSION).toBe('2.2.47');
+  it('the app version constant is 2.2.45', () => {
+    expect(ALG_APP_VERSION).toBe('2.2.48');
   });
 });

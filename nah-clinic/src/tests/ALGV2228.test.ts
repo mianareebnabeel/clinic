@@ -28,18 +28,18 @@ describe('v2.2.28 (1) — diagnosis above the medicines, beside the vitals', () 
     expect(h).toContain('Renal colic secondary to distal ureteric calculus');
     expect(h.indexOf('>Dx<')).toBeLessThan(h.indexOf('rx-sign'));
     expect(h.indexOf('>Dx<')).toBeLessThan(h.indexOf('MEDICINE'));
-    expect(h.indexOf('>Dx<')).toBeLessThan(h.indexOf('Instructions'));
+    expect(h.indexOf('>Dx<')).toBeLessThan(h.indexOf('INSTRUCTIONS'));
   });
   it('diagnosis alone prints full width; vitals alone keep their side column; neither prints nothing', () => {
     const diagOnly = algRxSinglePage(view({ rx: rxOf({ vitals: {} }) }));
     expect(diagOnly).toContain('>Dx<');
-    expect(diagOnly).not.toContain('Vitals');
+    expect(diagOnly).not.toContain('VITALS');
     const vitalsOnly = algRxSinglePage(view({ rx: rxOf({ diagnosis: '' }) }));
-    expect(vitalsOnly).toContain('Vitals');
+    expect(vitalsOnly).toContain('VITALS');
     expect(vitalsOnly).not.toContain('>Dx<');
     const neither = algRxSinglePage(view({ rx: rxOf({ diagnosis: '', vitals: {} }) }));
     expect(neither).not.toContain('>Dx<');
-    expect(neither).not.toContain('Vitals');
+    expect(neither).not.toContain('VITALS');
     expect(neither).not.toContain('diag-vitals');
   });
   it('the Urdu prescription mirrors it: diagnosis + vitals above the medicines, RTL', () => {
@@ -55,7 +55,7 @@ describe('v2.2.28 (1) — diagnosis above the medicines, beside the vitals', () 
 describe('v2.2.28 (2, 3, 4) — vitals box: only recorded vitals, with units', () => {
   it('prints exactly the recorded vitals, each with its unit', () => {
     const h = algRxSinglePage(view());
-    expect(h).toContain('Vitals');
+    expect(h).toContain('VITALS');
     expect(h).toContain('120/80'); expect(h).toContain('mmHg');
     expect(h).toContain('72'); expect(h).toContain('bpm');
     expect(h).toContain('98.6'); expect(h).toContain('°F');
@@ -65,7 +65,7 @@ describe('v2.2.28 (2, 3, 4) — vitals box: only recorded vitals, with units', (
     expect(h).not.toContain('SpO2');
   });
   it('the vitals toggle hides the whole box', () => {
-    expect(algRxSinglePage(view({ rxPrint: { diagnosis: true, vitals: false } }))).not.toContain('Vitals');
+    expect(algRxSinglePage(view({ rxPrint: { diagnosis: true, vitals: false } }))).not.toContain('VITALS');
     expect(ALG_RX_PRINT_DEFAULTS.vitals).toBe(true);
   });
   it('Sugar is a visit vital with its unit, carried through blank / edit round-trips', () => {
@@ -124,7 +124,7 @@ describe('v2.2.28 (7, 12) — fee block: three states, totals unchanged', () => 
     expect(h).toContain('Rs. 950.00'); // 450 + 500
   });
   it('an old record without a snapshot prints the single charged line', () => {
-    expect(algRxFeeBlock(view({ rx: rxOf({ consultFee: 1000 }) }))).toBe('<div class="h">Consultation fee</div><div class="t">Rs. 1,000.00 (included in total)</div>');
+    expect(algRxFeeBlock(view({ rx: rxOf({ consultFee: 1000 }) }))).toBe('<div class="h">CONSULTATION FEE</div><div class="t">Rs. 1,000.00 (included in total)</div>');
   });
   it('a zero standard fee never triggers the partial display', () => {
     expect(algRxFeeBlock(view({ rx: rxOf({ consultFee: 500, standardFee: 0 }) }))).toContain('Rs. 500.00 (included in total)');
@@ -193,7 +193,7 @@ describe('v2.2.28 (8) — per-prescription print overrides', () => {
     const h = algRxSinglePage(view({ rxPrint: settings, printOverrides: { diagnosis: true } }));
     expect(h).toContain('>Dx<');
     const h2 = algRxSinglePage(view({ rxPrint: settings, printOverrides: { feeLine: false } }));
-    expect(h2).not.toContain('Consultation fee');
+    expect(h2).not.toContain('CONSULTATION FEE');
     // And without overrides the same Settings print the default.
     expect(algRxSinglePage(view({ rxPrint: settings }))).not.toContain('>Dx<');
   });

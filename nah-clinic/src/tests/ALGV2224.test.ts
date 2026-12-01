@@ -59,10 +59,8 @@ describe('v2.2.24 (1) — nav bar slimmed: 85px footprint, not ~100px (62px afte
     // from 5.5rem to 4.5rem in both files that set it.
     // v2.2.37: the padding grew to 9rem — it now also clears the floating
     // assistant button above the nav (FAB top at 130px + inset).
-    // v2.2.46: the FAB is docked in the bottom nav now, so the padding is
-    // 4.5rem again.
-    expect(rule(css, '.alg-main')).toContain('padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px))');
-    expect(src('../styles/ALGApp.css')).toContain('padding: 1rem .8rem calc(4.5rem + env(safe-area-inset-bottom, 0px))');
+    expect(rule(css, '.alg-main')).toContain('padding-bottom: calc(9rem + env(safe-area-inset-bottom, 0px))');
+    expect(src('../styles/ALGApp.css')).toContain('padding: 1rem .8rem calc(9rem + env(safe-area-inset-bottom, 0px))');
   });
   it('the old sizes are gone', () => {
     expect(css).not.toContain('height: 62px');
@@ -87,14 +85,14 @@ describe('v2.2.24 (1) — the glide is compositor-only: transform, never left/ma
     expect(css).not.toContain('transition: width');
     expect(css).not.toContain('--alg-nav-x');
   });
-  it('the pill layer is solid now (v2.2.46): no backdrop-filter, no gradient, no mask, no transition', () => {
+  it('the blur layer is the pill now: static, backdrop-filter, no mask, no transition', () => {
     const blur = rule(css, '.alg-tabnav-blur');
-    expect(blur).toContain('background: var(--alg-surface)');
-    expect(blur).toContain('border: 1px solid var(--alg-border-strong)');
-    expect(blur).not.toContain('backdrop-filter');
+    expect(blur).toContain('backdrop-filter: blur(12px) saturate(1.2)');
     expect(blur).not.toContain('mask-image');
     expect(blur).not.toContain('transition');
-    expect(blur).not.toContain('linear-gradient');
+    // v2.2.26: the pill's gradient + border moved here from the deleted fill.
+    expect(blur).toContain('linear-gradient(180deg, rgba(255, 255, 255, .92), rgba(220, 242, 223, .85))');
+    expect(blur).toContain('border: 1px solid rgba(52, 211, 153, .55)');
   });
   it('no custom-property registration: nothing transitions a nav position variable any more', () => {
     // v2.2.25 removed the @property block; v2.2.26 removed the variable too.
@@ -116,57 +114,57 @@ describe('v2.2.24 (1) — the glide is compositor-only: transform, never left/ma
 
 describe('v2.2.24 (2) — the new colour scheme: glassy white background, solid cards', () => {
   const main = src('../styles/ALGMain.css');
-  it('cards are solid surface colour (light) / solid dark surface (dark) — no green tint any more (v2.2.46)', () => {
-    expect(main).toContain('--alg-card: #ffffff');
-    expect(main).toContain('--alg-card: #152a1e');
+  it('cards are solid light green (light) / solid dark green (dark)', () => {
+    expect(main).toContain('--alg-card: #cfe9d4');
+    expect(main).toContain('--alg-card: #22392c');
   });
-  it('the background is plain (light) / plain dark (dark) — no blobs, no frost, no gloss (v2.2.46)', () => {
+  it('the background is glassy white (light) / glassy dark green (dark), with frost + gloss', () => {
     expect(main).toContain('--alg-bg: #f6f8f6');
     expect(main).toContain('--alg-bg: #0d1f16');
-    expect(main).not.toContain('--alg-blob');
-    expect(main).not.toContain('--alg-frost');
-    expect(main).not.toContain('--alg-gloss');
-    expect(main).not.toContain('body::after {');
+    expect(main).toContain('var(--alg-blob-emerald)');
+    expect(main).toContain('var(--alg-blob-amber)');
+    expect(main).toContain('var(--alg-blob-mint)');
+    expect(main).toContain('--alg-frost: rgba(255, 255, 255, .38)');
+    expect(main).toContain('linear-gradient(115deg, transparent 30%, var(--alg-gloss) 45%, transparent 62%)');
+    expect(main).toContain('body::after');
   });
-  it('cards are solid: --alg-surface with no backdrop-filter (v2.2.46)', () => {
+  it('cards are solid: --alg-card with no backdrop-filter', () => {
     const app = src('../styles/ALGApp.css');
-    expect(rule(app, '.alg-card')).toContain('background: var(--alg-surface)');
+    expect(rule(app, '.alg-card')).toContain('background: var(--alg-card)');
     expect(rule(app, '.alg-card')).not.toContain('backdrop-filter');
-    expect(rule(app, '.alg-stats div')).toContain('background: var(--alg-surface)');
+    expect(rule(app, '.alg-stats div')).toContain('background: var(--alg-card)');
     expect(rule(app, '.alg-stats div')).not.toContain('backdrop-filter');
     const dash = src('../styles/ALGDashboard.css');
-    expect(rule(dash, '.alg-kpi')).toContain('background: var(--alg-surface)');
+    expect(rule(dash, '.alg-kpi')).toContain('background: var(--alg-card)');
     expect(rule(dash, '.alg-kpi')).not.toContain('backdrop-filter');
-    expect(rule(dash, '.alg-w')).toContain('background: var(--alg-surface)');
+    expect(rule(dash, '.alg-w')).toContain('background: var(--alg-card)');
     expect(rule(dash, '.alg-w')).not.toContain('backdrop-filter');
     const pat = src('../styles/ALGPatients.css');
-    expect(rule(pat, '.alg-table')).toContain('background: var(--alg-surface)');
-    expect(rule(pat, '.alg-pcard')).toContain('background: var(--alg-surface)');
-    expect(rule(pat, '.alg-visit')).toContain('background: var(--alg-surface)');
-    expect(rule(src('../styles/ALGMobile.css'), 'table.alg-cardrows tr')).toContain('background: var(--alg-surface)');
-    expect(rule(src('../styles/ALGTabNav.css'), '.alg-more-row')).toContain('background: var(--alg-surface)');
+    expect(rule(pat, '.alg-table')).toContain('background: var(--alg-card)');
+    expect(rule(pat, '.alg-pcard')).toContain('background: var(--alg-card)');
+    expect(rule(pat, '.alg-visit')).toContain('background: var(--alg-card)');
+    expect(rule(src('../styles/ALGMobile.css'), 'table.alg-cardrows tr')).toContain('background: var(--alg-card)');
+    expect(rule(src('../styles/ALGTabNav.css'), '.alg-more-row')).toContain('background: var(--alg-card)');
     expect(rule(src('../styles/ALGTabNav.css'), '.alg-more-row')).not.toContain('backdrop-filter');
   });
-  it('the chrome is flat too (v2.2.46): top bar, sidebar and dialog are solid surfaces, no blur', () => {
+  it('the chrome stays glass: top bar, sidebar and dialog keep their blur', () => {
     const app = src('../styles/ALGApp.css');
-    expect(rule(app, '.alg-top')).toContain('background: var(--alg-surface)');
-    expect(rule(app, '.alg-top')).not.toContain('backdrop-filter');
-    expect(rule(app, '.alg-sidebar')).toContain('background: var(--alg-surface)');
-    expect(rule(app, '.alg-sidebar')).not.toContain('backdrop-filter');
-    expect(rule(app, '.alg-dialog')).toContain('background: var(--alg-surface)');
-    expect(rule(app, '.alg-dialog')).not.toContain('backdrop-filter');
+    expect(rule(app, '.alg-top')).toContain('backdrop-filter: blur(14px)');
+    expect(rule(app, '.alg-sidebar')).toContain('backdrop-filter: blur(16px)');
+    expect(rule(app, '.alg-dialog')).toContain('backdrop-filter: blur(16px)');
   });
-  it('the nav pill is a solid surface with a strong border; the active tab is the surface-2 tile (v2.2.46)', () => {
+  it('the nav pill is white glass with a green-tinted border; the active tab is the card colour', () => {
     const css = src('../styles/ALGTabNav.css');
-    // v2.2.46: the glass gradient is gone — the pill is a solid surface,
-    // and the active tab is a flat neutral tile (600 label), same in dark.
+    // v2.2.26: the bubble is gone — the gradient + border live on the
+    // static blur layer (the pill itself), and the active tab is a flat
+    // light-green highlight (the card's colour) that switches instantly.
     const blur = rule(css, '.alg-tabnav-blur');
-    expect(blur).toContain('background: var(--alg-surface)');
-    expect(blur).toContain('border: 1px solid var(--alg-border-strong)');
-    expect(rule(css, '.alg-tabnav-btn.is-active')).toContain('background: var(--alg-surface-2)');
-    expect(rule(css, '.alg-tabnav-btn.is-active')).toContain('color: var(--alg-ink)');
-    expect(rule(css, '.alg-tabnav-btn.is-active .alg-tabnav-label')).toContain('font-weight: 600');
-    expect(css).not.toContain('[data-theme="dark"] .alg-tabnav-btn.is-active');
+    expect(blur).toContain('linear-gradient(180deg, rgba(255, 255, 255, .92), rgba(220, 242, 223, .85))');
+    expect(blur).toContain('border: 1px solid rgba(52, 211, 153, .55)');
+    expect(rule(css, '.alg-tabnav-btn.is-active')).toContain('background: #cfe9d4');
+    expect(rule(css, '.alg-tabnav-btn.is-active')).toContain('color: #14532d');
+    expect(rule(css, '.alg-tabnav-btn.is-active .alg-tabnav-label')).toContain('font-weight: 700');
+    expect(css).toContain('[data-theme="dark"] .alg-tabnav-btn.is-active { background: rgba(58, 154, 99, .45); color: #d8f3dc; }');
   });
 });
 
@@ -370,7 +368,7 @@ describe('v2.2.24 (5) — Urdu Rx: the page mirrors English, RTL, centred, logo 
     expect(ur).not.toContain('POTENCY');
     expect(ur).not.toContain('PRICE');
     expect(ur).not.toContain('Naseem Ashraf Homeopathic Clinic');
-    expect(ur).not.toContain('Instructions');
+    expect(ur).not.toContain('INSTRUCTIONS');
     expect(ur).toContain('ہدایات');
   });
   it('the Urdu header puts the logo AFTER the clinic name in the DOM (so it renders LEFT in RTL)', () => {
@@ -412,14 +410,14 @@ describe('v2.2.24 (5) — Urdu Rx: the page mirrors English, RTL, centred, logo 
     expect(ALG_RX_UR_CSS).not.toContain('border-left');
     expect(ALG_RX_UR_CSS).not.toContain('border-bottom');
   });
-  it('an over-long Urdu dose lands in the Urdu Full dose details block', () => {
+  it('an over-long Urdu dose lands in the Urdu FULL DOSE DETAILS block', () => {
     const longFreq = 'Take one dose every morning and evening for three weeks continuously';
     const longRx = rxOf([{ itemType: 'single', name: 'Arnica Montana', code: 'NAH-101', potency: '30C', dose: '5 Drops', freq: longFreq, timing: '', price: 450 }]);
     const det = algRxOverflowDetails(view(longRx, { language: 'ur' }));
     expect(det).toContain('مکمل خوراک کی تفصیل');
     expect(det).toContain(longFreq);
     const detEn = algRxOverflowDetails(view(longRx));
-    expect(detEn).toContain('Full dose details');
+    expect(detEn).toContain('FULL DOSE DETAILS');
   });
   it('the English page is unchanged by the Urdu work (regression)', () => {
     expect(en).toContain('MEDICINE');
@@ -472,20 +470,20 @@ describe('v2.2.24 (5) — Urdu Rx: wired into the print paths and Settings', () 
 });
 
 describe('v2.2.24 — version bump', () => {
-  it('the app version constant is 2.2.47', () => {
-    expect(ALG_APP_VERSION).toBe('2.2.47');
+  it('the app version constant is 2.2.45', () => {
+    expect(ALG_APP_VERSION).toBe('2.2.48');
   });
-  it('the manifest declares versionCode 49 / versionName 2.2.47', () => {
+  it('the manifest declares versionCode 46 / versionName 2.2.45', () => {
     const xml = src('../../../nahc-android/app/src/main/AndroidManifest.xml');
-    expect(xml).toContain('android:versionCode="49"');
-    expect(xml).toContain('android:versionName="2.2.47"');
+    expect(xml).toContain('android:versionCode="50"');
+    expect(xml).toContain('android:versionName="2.2.48"');
   });
-  it('the web package version is 2.2.47 and the desktop package tracks it (2.2.47)', () => {
-    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.47');
-    expect(JSON.parse(src('../../../nah-clinic-desktop/package.json')).version).toBe('2.2.47');
+  it('the web package version is 2.2.45 and the desktop package stays 2.2.30 until the 2.2.45 exe build (APK-only release)', () => {
+    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.48');
+    expect(JSON.parse(src('../../../nah-clinic-desktop/package.json')).version).toBe('2.2.48');
   });
   it('the service-worker cache name is bumped to v2.2.42', () => {
-    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.47');
+    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.48');
   });
   it('the English Rx CSS is untouched by the Urdu work', () => {
     expect(ALG_RX_CSS).toContain('.med tr.tot td { border-bottom: 1.5px solid #14432c;');

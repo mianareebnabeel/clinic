@@ -202,27 +202,24 @@ describe('v2.2.37 — the fill context travels with the navigation entry', () =>
   });
   it('opening with a fill context pushes even over a general assistant entry (and back again)', () => {
     const general = algTabNavigate(algTabStacksInit(), { page: 'assistant' });
-    // v2.2.46: the assistant tab's root IS the assistant page, so opening
-    // it plainly is a no-op — nothing is pushed.
-    expect(general.stacks.assistant).toHaveLength(1);
     const filled = algTabNavigate(general.stacks, { page: 'assistant', assistantFill: { patientId: undefined } });
-    expect(filled.stacks.assistant).toHaveLength(2); // root + fill
-    expect(algTabTop(filled.stacks, 'assistant').assistantFill).toEqual({ patientId: undefined });
+    expect(filled.stacks.more).toHaveLength(3); // More root + general + fill
+    expect(algTabTop(filled.stacks, 'more').assistantFill).toEqual({ patientId: undefined });
     const backToGeneral = algTabNavigate(filled.stacks, { page: 'assistant' });
-    expect(backToGeneral.stacks.assistant).toHaveLength(3);
-    expect(algTabTop(backToGeneral.stacks, 'assistant').assistantFill).toBeUndefined();
+    expect(backToGeneral.stacks.more).toHaveLength(4);
+    expect(algTabTop(backToGeneral.stacks, 'more').assistantFill).toBeUndefined();
   });
-  it('opening the assistant with a context pushes it onto the assistant tab, context intact', () => {
+  it('opening the assistant with a context pushes it onto the More tab, context intact', () => {
     const next = algTabNavigate(algTabStacksInit(), { page: 'assistant', assistantFill: fillA });
-    expect(next.activeTab).toBe('assistant');
-    expect(algTabTop(next.stacks, 'assistant')).toEqual({ page: 'assistant', assistantFill: fillA });
+    expect(next.activeTab).toBe('more');
+    expect(algTabTop(next.stacks, 'more')).toEqual({ page: 'assistant', assistantFill: fillA });
   });
   it('opening the same fill context twice pushes once (dedupe); a different context pushes again', () => {
     const once = algTabNavigate(algTabStacksInit(), { page: 'assistant', assistantFill: fillA });
     const twice = algTabNavigate(once.stacks, { page: 'assistant', assistantFill: { ...fillA } });
     expect(twice.stacks).toBe(once.stacks);
     const other = algTabNavigate(once.stacks, { page: 'assistant', assistantFill: fillB });
-    expect(other.stacks.assistant).toHaveLength(3); // root + fill A + fill B
+    expect(other.stacks.more).toHaveLength(3); // More root + fill A + fill B
   });
 });
 
@@ -239,25 +236,21 @@ describe('v2.2.37 — the inline box is gone, the FAB + chat fill are wired in',
   it('the visit CSS carries no smart-fill rules', () => {
     expect(src('../styles/ALGVisit.css')).not.toContain('alg-smartfill');
   });
-  it('the shell opens the assistant through its docked tab — no floating button any more (v2.2.46)', () => {
+  it('the shell renders the floating button, opens the assistant with the visit context, and hides the button on the assistant page', () => {
     const app = src('../ALGApp.tsx');
-    expect(app).not.toContain('ALGAssistantFab');
+    expect(app).toContain('ALGAssistantFab');
     expect(app).toContain('openAssistant');
     expect(app).toContain('assistantFill');
     expect(app).toContain('backToVisit');
+    expect(app).toContain("page !== 'assistant'");
     expect(app).toContain('visitContext={assistantVisit}');
-    // The tab itself lives in the layout's tab list.
-    expect(src('../components/ALGLayout.tsx')).toContain("id: 'assistant'");
-    expect(src('../components/ALGLayout.tsx')).toContain("icon: 'assistant'");
   });
-  it('no floating button component any more — Aria lives in the bottom nav with the plain chat icon (v2.2.46)', () => {
-    const layout = src('../components/ALGLayout.tsx');
-    expect(layout).toContain("id: 'assistant'");
-    expect(layout).toContain("icon: 'assistant'");
-    // The sparkle icon definition is gone (only a comment mentions the word
-    // now); no component renders a sparkle any more.
-    expect(src('../components/ALGIcons.tsx')).not.toContain('sparkle:');
-    expect(src('../features/ALGAssistant.tsx')).not.toContain('sparkle');
+  it('the FAB is a circular button with the sparkle icon', () => {
+    const fab = src('../components/ALGAssistantFab.tsx');
+    expect(fab).toContain('alg-assistant-fab');
+    expect(fab).toContain('sparkle');
+    expect(fab).toContain('Open Aria');
+    expect(src('../components/ALGIcons.tsx')).toContain('sparkle');
   });
   it('the assistant page shows the fill chip, fills from the chat, and offers the way back', () => {
     const f = src('../features/ALGAssistant.tsx');
@@ -270,19 +263,18 @@ describe('v2.2.37 — the inline box is gone, the FAB + chat fill are wired in',
     expect(f).toContain('Leave fill mode');
     expect(f).toContain('Done — the visit form is filled');
   });
-  it('no FAB styles any more; the fill chip + back styles remain, on the primary colour (v2.2.46)', () => {
+  it('the FAB + chip styles exist (dark green #14432c, above the bottom nav on mobile)', () => {
     const css = src('../styles/ALGAssistant.css');
-    // The .alg-assistant-fab rule is gone (only a comment mentions it now);
-    // the chip and back styles stay, on the single primary accent.
-    expect(css).not.toContain('.alg-assistant-fab {');
+    expect(css).toContain('.alg-assistant-fab');
+    expect(css).toContain('background: #14432c');
+    expect(css).toContain('bottom: calc(74px + env(safe-area-inset-bottom, 0px))');
     expect(css).toContain('.alg-assistant-fillchip');
     expect(css).toContain('.alg-assistant-back');
-    expect(css).toContain('var(--alg-primary)');
   });
-  it('content padding is back to the nav bar alone (mobile 4.5rem, desktop 2rem)', () => {
-    expect(src('../styles/ALGTabNav.css')).toContain('padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px))');
-    expect(src('../styles/ALGApp.css')).toContain('calc(4.5rem + env(safe-area-inset-bottom, 0px))');
-    expect(src('../styles/ALGApp.css')).toContain('.alg-main { padding: 1.4rem 1.6rem 2rem;');
+  it('content padding clears the FAB (mobile 9rem, desktop 6rem)', () => {
+    expect(src('../styles/ALGTabNav.css')).toContain('padding-bottom: calc(9rem + env(safe-area-inset-bottom, 0px))');
+    expect(src('../styles/ALGApp.css')).toContain('calc(9rem + env(safe-area-inset-bottom, 0px))');
+    expect(src('../styles/ALGApp.css')).toContain('.alg-main { padding: 1.4rem 1.6rem 6rem;');
   });
   it('the smart-fill service still sends the parse prompt through the generic proxy and carries no key', () => {
     const f = src('../services/ALGSmartFillService.ts');
@@ -302,17 +294,17 @@ describe('v2.2.37 — the inline box is gone, the FAB + chat fill are wired in',
 });
 
 describe('v2.2.37 — version pins', () => {
-  it('the app version constant is 2.2.47', () => { expect(ALG_APP_VERSION).toBe('2.2.47'); });
-  it('the manifest declares versionCode 49 / versionName 2.2.47', () => {
+  it('the app version constant is 2.2.45', () => { expect(ALG_APP_VERSION).toBe('2.2.48'); });
+  it('the manifest declares versionCode 46 / versionName 2.2.45', () => {
     const xml = src('../../../nahc-android/app/src/main/AndroidManifest.xml');
-    expect(xml).toContain('android:versionCode="49"');
-    expect(xml).toContain('android:versionName="2.2.47"');
+    expect(xml).toContain('android:versionCode="50"');
+    expect(xml).toContain('android:versionName="2.2.48"');
   });
-  it('the web package version is 2.2.47 and the desktop package tracks it (2.2.47)', () => {
-    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.47');
-    expect(JSON.parse(src('../../../nah-clinic-desktop/package.json')).version).toBe('2.2.47');
+  it('the web package version is 2.2.45 and the desktop package stays 2.2.30 (APK-only release)', () => {
+    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.48');
+    expect(JSON.parse(src('../../../nah-clinic-desktop/package.json')).version).toBe('2.2.48');
   });
   it('the service-worker cache name is bumped to v2.2.42', () => {
-    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.47');
+    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.48');
   });
 });

@@ -1,5 +1,16 @@
 export type ALGForm = 'Drops' | 'Syrup' | 'Tablet' | 'Powder' | 'Bottle' | string;
 
+/** v2.2.48 (CDS): how two remedies relate in standard materia medica. */
+export type ALGRemedyRelation = 'complementary' | 'inimical' | 'antidotal';
+/** One remedy-relationship row (v2.2.48 CDS). `a`/`b` are remedy NAMES as in the medicines list. `draft: true` = the shipped draft table, not yet verified by the doctor. */
+export interface ALGRemedyRelationship { a: string; b: string; relation: ALGRemedyRelation; note: string; draft: boolean; }
+/** One standard medical red flag (v2.2.48 CDS). `draft: true` = the shipped draft list, not yet verified by the doctor. */
+export interface ALGRedFlag { id: string; label: string; keywords: string[]; advice: string; draft: boolean; }
+/** One remedy suggestion from the CDS reference (v2.2.48). Suggestions are reference only — the doctor always makes the final choice. */
+export interface ALGCdsSuggestion { itemType: 'single' | 'compound'; id: string; code: string; name: string; reason: string; score: number; }
+/** One CDS alert on a prescription or typed symptoms (v2.2.48). */
+export interface ALGCdsAlert { level: 'warn' | 'info'; kind: 'interaction' | 'allergy' | 'redflag'; text: string; }
+
 export interface ALGPriceVariant { id: string; form: ALGForm; qty: number | string; unit: string; price: number; }
 
 export interface ALGMedicine {
@@ -66,6 +77,8 @@ export interface ALGPatient {
   createdAt: string;
   /** Height in cm (optional, v2.2.15). Together with the latest weight it gives the BMI. */
   heightCm?: number;
+  /** Known allergies, comma-separated free text (v2.2.48 CDS) — e.g. "Sulphur, penicillin". Checked against every prescription line. */
+  allergies?: string;
   /** Structured weight history (v2.2.15). Separate from the visit form's free-text weight vital. */
   weightReadings?: ALGWeightReading[];
 }
@@ -229,7 +242,14 @@ export interface ALGDb {
     /** Default prescription language (v2.2.24, item 5). Absent = English. */
     rxLanguage?: ALGRxLanguage;
     /** Default prescription privacy (v2.2.24, item 4): when on, new visits start with codes-only printing. Per-visit choice still wins. */
-    hideNamesDefault?: boolean };
+    hideNamesDefault?: boolean;
+    /**
+     * CDS tables edited by the doctor (v2.2.48). Absent = the shipped DRAFT
+     * tables apply. A saved EMPTY array means the doctor cleared the table
+     * on purpose — that check is then OFF, not the draft.
+     */
+    cdsRelationships?: ALGRemedyRelationship[];
+    cdsRedFlags?: ALGRedFlag[] };
   appointments: ALGAppointment[]; expenses: ALGExpense[]; dashNote?: ALGDashNote;
   dietTemplates: ALGDietTemplate[]; dietAssignments: ALGDietAssignment[]; dietSeeded?: boolean;
   stockMovements: ALGStockMovement[];

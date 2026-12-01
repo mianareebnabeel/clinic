@@ -1,0 +1,79 @@
+import { useMemo, useState } from 'react';
+import type { ALGDb, ALGPatient, ALGRxItem } from '../types/ALGTypes';
+import { algBuildCdsRxItem, algCheckCdsAllergies, algCheckCdsInteractions, algCheckCdsRedFlags, algSuggestRemedies } from '../services/ALGCds';
+
+/**
+ * Clinical decision support panel (v2.2.48) — sits in New Visit between the
+ * complaint/symptoms card and the prescription templates.
+ *
+ * - Red-flag alerts: prominent red box, each with an Acknowledge button.
+ *   Acknowledgement is LOCAL state only (this visit session, not persisted).
+ * - Remedy suggestions: reference only — nothing is added to the
+ *   prescription unless the doctor taps Add on a row.
+ * - Interaction + allergy alerts: shown whenever prescription lines exist.
+ * Renders nothing at all when there is no text and no prescription lines.
+ */
+export default function ALGCdsPanel({ db, patient, text, items, onAddLine }: {
+  db: ALGDb; patient: ALGPatient | undefined; text: string; items: ALGRxItem[]; onAddLine: (item: ALGRxItem) => void;
+}) {
+  const hasText = text.trim().length > 0;
+  const redFlags = useMemo(() => algCheckCdsRedFlags(db, text), [db, text]);
+  const suggestions = useMemo(() => (hasText ? algSuggestRemedies(db, text) : []), [db, text, hasText]);
+  const lineAlerts = useMemo(() => [...algCheckCdsInteractions(db, items), ...algCheckCdsAllergies(db, patient, items)], [db, items, patient]);
+  // Acknowledged red flags, keyed by the alert text — local to this visit
+  // session only, never saved. A flag the doctor has seen collapses to a
+  // one-line note with a "Show again" link.
+  const [acked, setAcked] = useState<Set<string>>(new Set());
+  const ack = (key: string) => setAcked(prev => new Set(prev).add(key));
+  const unack = (key: string) => setAcked(prev => { const next = new Set(prev); next.delete(key); return next; });
+
+  if (!hasText && items.length === 0) return null;
+
+  return (
+    <div className="alg-card alg-cds-panel">
+      <h2>Clinical decision support</h2>
+
+      {redFlags.map(a => {
+        // Worker 1 formats a red-flag alert as "<label> — <advice>".
+        const label = a.text.split(' — ')[0] || a.text;
+        if (acked.has(a.text)) {
+          return (
+            <p key={a.text} className="alg-cds-ack">Acknowledged: {label}{' '}
+              <button className="alg-link" onClick={() => unack(a.text)}>Show again</button>
+            </p>
+          );
+        }
+        return (
+          <div key={a.text} className="alg-cds-alert" role="alert">
+            <p><b>Referral needed — {label}.</b> {a.text.slice(label.length + 3)}</p>
+            <button className="alg-btn alg-sm" onClick={() => ack(a.text)}>Acknowledge</button>
+          </div>
+        );
+      })}
+
+      {hasText ? (
+        <>
+          <p className="alg-hint">Suggestions are reference only — the final choice is the doctor's.</p>
+          {suggestions.length === 0 ? (
+            <p className="alg-hint">No matching remedies found for the symptoms typed.</p>
+          ) : (
+            <ul className="alg-cds-sugg">
+              {suggestions.map(s => (
+                <li key={`${s.itemType}-${s.id}`}>
+                  <span><b>{s.code ? `${s.code} · ` : ''}{s.name}</b><br /><span className="alg-hint">{s.reason}</span></span>
+                  <button className="alg-btn alg-sm" onClick={() => { const item = algBuildCdsRxItem(db, s); if (item) onAddLine(item); }}>Add</button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      ) : (
+        <p className="alg-hint">Type symptoms or a diagnosis to see remedy suggestions.</p>
+      )}
+
+      {lineAlerts.map(a => (
+        <p key={a.text} className={a.level === 'warn' ? 'alg-cds-alert alg-cds-alert-line' : 'alg-cds-info'} role={a.level === 'warn' ? 'alert' : undefined}>{a.text}</p>
+      ))}
+    </div>
+  );
+}

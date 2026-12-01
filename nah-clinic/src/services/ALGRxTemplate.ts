@@ -135,7 +135,7 @@ export const ALG_RX_CSS = `
   .alg-rx .vitals-box .vitals-head { background: #eef5f1; padding: 4px 10px; border-bottom: 1px solid #14432c; text-align: center; }
   .alg-rx .vitals-box .v-row { display: flex; justify-content: space-between; font-size: 11px; line-height: 1.4; padding: 3px 10px; border-bottom: 1px solid #e0e0e0; white-space: nowrap; }
   .alg-rx .vitals-box .v-row:last-child { border-bottom: none; }
-  .alg-rx .h { font-size: 9.5px; color: #14432c; font-weight: bold; margin-top: 18px; }
+  .alg-rx .h { font-size: 9.5px; color: #14432c; font-weight: bold; letter-spacing: .8px; margin-top: 18px; }
   .alg-rx .t { margin-top: 5px; line-height: 1.5; }
   /* v2.2.31 (item 2): the diagnosis paragraph is JUSTIFIED (both edges
      straight) instead of left-aligned with a ragged right edge. Only the
@@ -218,6 +218,7 @@ export const ALG_RX_CSS = `
   .alg-rx.alg-fit-5 .diag-vitals, .alg-rx.alg-fit-5 .diag-block { margin-top: 3px; }
   .alg-rx.alg-fit-5 .vitals-box .v-row { padding: 2px 10px; font-size: 10.5px; }
   .alg-rx.alg-fit-5 .vitals-box .vitals-head { padding: 3px 10px; }
+  .alg-rx.alg-fit-5 .fu { padding: 5px 10px; }
   .alg-rx.alg-fit-5 .addr { margin-top: 8px; padding-top: 5px; }
   .alg-rx.alg-fit-5 { padding-top: 10mm; }
   .alg-rx.alg-fit-5 .alg-rx-head img { width: 52px !important; }
@@ -234,12 +235,14 @@ export const ALG_RX_CSS = `
   .alg-rx.alg-fit-6 .diag-vitals, .alg-rx.alg-fit-6 .diag-block { margin-top: 3px; }
   .alg-rx.alg-fit-6 .vitals-box .v-row { padding: 1px 10px; font-size: 10.5px; }
   .alg-rx.alg-fit-6 .vitals-box .vitals-head { padding: 2px 10px; }
+  .alg-rx.alg-fit-6 .fu { padding: 5px 10px; }
   .alg-rx.alg-fit-6 .addr { margin-top: 8px; padding-top: 5px; }
   .alg-rx.alg-fit-6 { padding-top: 4mm; }
   .alg-rx.alg-fit-6 .bottom { bottom: 6mm; }
   .alg-rx.alg-fit-6 .alg-rx-head img { width: 52px !important; }
-  .alg-rx .det-h { font-size: 9px; color: #14432c; font-weight: bold; margin-top: 12px; }
+  .alg-rx .det-h { font-size: 9px; color: #14432c; font-weight: bold; letter-spacing: .8px; margin-top: 12px; }
   .alg-rx .det-t { margin-top: 3px; line-height: 1.45; font-size: 11px; }
+  .alg-rx .fu { background: #e8f1ec; padding: 7px 12px; border-radius: 6px; display: inline-block; }
   .alg-rx .bottom { position: absolute; left: 12mm; right: 12mm; bottom: 10mm; }
   .alg-rx .addr { margin-top: 14px; border-top: 1px solid #ddd; padding-top: 8px; text-align: center; font-size: 9.5px; color: #555; }
 `;
@@ -302,6 +305,7 @@ export const ALG_RX_UR_CSS = `
   .alg-rx.alg-rx-ur.alg-fit-6 .med.rx th { padding: 1px 2px; }
   .alg-rx.alg-rx-ur.alg-fit-6 .t { font-size: 12px; line-height: 1.45; margin-top: 0; }
   .alg-rx.alg-rx-ur .det-t { font-size: 12px; line-height: 1.7; }
+  .alg-rx.alg-rx-ur .fu { font-size: 13px; }
   .alg-rx.alg-rx-ur .bottom td.r { font-size: 11px; line-height: 1.7; }
   .alg-rx.alg-rx-ur .addr { font-size: 11px; }
 `;
@@ -630,7 +634,7 @@ export function algRxOverflowDetails(v: ALGRxView): string {
     lines.push(`<div>${i + 1}. <b>${algEsc(label)}${algEsc(algRxQtySuffix(m))}</b> — ${algEsc(detail)}</div>`);
   });
   if (lines.length === 0) return '';
-  const head = ur ? ALG_RX_UR_LABELS.fullDoseDetails : 'Full dose details';
+  const head = ur ? ALG_RX_UR_LABELS.fullDoseDetails : 'FULL DOSE DETAILS';
   return `<div class="det-h">${head}</div><div class="det-t">${lines.join('')}</div>`;
 }
 
@@ -741,7 +745,7 @@ export function algRxDiscountRow(discount: ALGDiscount | undefined | null, subto
  * The partial state compares the CHARGED fee with the STANDARD fee snapshot
  * saved with the visit (the Settings default at save time); old records
  * without a snapshot print the single charged line. The heading already
- * says Consultation fee, so the first line is the amount alone (no
+ * says CONSULTATION FEE, so the first line is the amount alone (no
  * redundant "Consultation fee:" label). Same design in the Urdu Rx.
  */
 export function algRxFeeBlock(v: ALGRxView): string {
@@ -752,7 +756,7 @@ export function algRxFeeBlock(v: ALGRxView): string {
   const lang = algRxViewLanguage(v);
   const ur = lang === 'ur';
   const L = ALG_RX_UR_LABELS;
-  const head = ur ? L.feeBlock : 'Consultation fee';
+  const head = ur ? L.feeBlock : 'CONSULTATION FEE';
   const money = (n: number) => (ur ? `<span class="lat">${algRxMoney(n)}</span>` : algRxMoney(n));
   if (v.rx.feeWaived) {
     return `<div class="h">${head}</div><div class="t">${money(fee)} ${ur ? `— ${L.notCharged}` : '— Not charged'}</div>`;
@@ -764,14 +768,14 @@ export function algRxFeeBlock(v: ALGRxView): string {
   }
   return `<div class="h">${head}</div><div class="t">${money(fee)} ${included}</div>`;
 }
-/** The instructions block: a plain "Instructions" label + the text below it, like the fee block. v2.2.32 (item 3) put it in a bordered box matching the vitals box — the user had it removed in v2.2.33 (item 2: the box looked bad and the prescription overdone), so the plain presentation is back. v2.2.32 (item 4): the instruction text itself is the general homeopathic instruction by default (auto-filled when the first medicine is added; v2.2.33 item 1 migrates old saved visits to it); when the field still holds it verbatim, the Urdu prescription prints the Urdu version — like dose strings, which are stored in English and translated at print. Edited text prints exactly as typed. */
+/** The instructions block: a plain "INSTRUCTIONS" label + the text below it, like the fee block. v2.2.32 (item 3) put it in a bordered box matching the vitals box — the user had it removed in v2.2.33 (item 2: the box looked bad and the prescription overdone), so the plain presentation is back. v2.2.32 (item 4): the instruction text itself is the general homeopathic instruction by default (auto-filled when the first medicine is added; v2.2.33 item 1 migrates old saved visits to it); when the field still holds it verbatim, the Urdu prescription prints the Urdu version — like dose strings, which are stored in English and translated at print. Edited text prints exactly as typed. */
 export const algRxInstructions = (v: ALGRxView): string => {
   if (!rpOf(v).instructions) return '';
   const text = v.rx.instructions?.trim();
   if (!text) return '';
   const ur = algRxViewLanguage(v) === 'ur';
   const shown = ur && text === ALG_RX_GENERAL_INSTRUCTIONS ? ALG_RX_UR_LABELS.generalInstructions : text;
-  const head = ur ? ALG_RX_UR_LABELS.instructions : 'Instructions';
+  const head = ur ? ALG_RX_UR_LABELS.instructions : 'INSTRUCTIONS';
   return `<div class="h">${head}</div><div class="t">${algEsc(shown)}</div>`;
 };
 /** The diagnosis block's HTML (heading + text). `headAttr` lets the above-the-medicines placement flatten the heading margin (the .h rule's 18px top margin belongs to the below-table blocks, not to the two-column row). Only when the Settings toggle is on — the approved template has no space for it by default. v2.2.31 (items 2–3): the heading is the standard abbreviation "Dx" (like ℞ for the prescription) in BOTH languages, and the paragraph is JUSTIFIED (the .diag-t class) instead of left-aligned with a ragged right edge. v2.2.32: the Dx is STYLED like the ℞ sign (the .dx-sign class — same large bold dark-green serif treatment), not a small .h label. */
@@ -792,7 +796,7 @@ export function algRxVitals(v: ALGRxView): string {
   const ur = algRxViewLanguage(v) === 'ur';
   const recorded = ALG_VITALS.filter(vt => String(v.rx.vitals?.[vt.key] ?? '').trim() !== '');
   if (recorded.length === 0) return '';
-  const head = ur ? ALG_RX_UR_LABELS.vitals : 'Vitals';
+  const head = ur ? ALG_RX_UR_LABELS.vitals : 'VITALS';
   const rows = recorded.map(vt => {
     const val = String(v.rx.vitals![vt.key]).trim();
     const label = ur ? `<span class="lat lbl">${algEsc(vt.label)}</span>` : `<span class="lbl">${algEsc(vt.label)}</span>`;
@@ -836,9 +840,7 @@ export function algRxBottom(v: ALGRxView, pageNote = ''): string {
   const addr = rp.addressLine ? (ur
     ? [c.addressUr ? algEsc(c.addressUr) : '', c.phone ? `${L.phone} <span class="lat">${algEsc(c.phone)}</span>` : '']
     : [c.address ? algEsc(c.address) : '', c.phone ? `Ph: ${algEsc(c.phone)}` : '']).filter(Boolean).join(' &nbsp;&middot;&nbsp; ') : '';
-  // v2.2.46: the follow-up prints as plain text now — the pale-green pill
-  // is gone (a pill has no place on a printed document).
-  const fu = rp.followup && v.rx.followup ? `${ur ? L.followup : 'Follow-up:'} ${ur ? `<span class="lat">${algEsc(algRxDate(v.rx.followup))}</span>` : algEsc(algRxDate(v.rx.followup))}` : '';
+  const fu = rp.followup && v.rx.followup ? `<span class="fu">${ur ? L.followup : 'Follow-up:'} ${ur ? `<span class="lat">${algEsc(algRxDate(v.rx.followup))}</span>` : algEsc(algRxDate(v.rx.followup))}</span>` : '';
   return '<div class="bottom"><table><tr>' +
     `<td style="vertical-align:bottom">${fu}${pageNote ? `<div class="sub">${algEsc(pageNote)}</div>` : ''}</td>` +
     `<td class="r" style="vertical-align:bottom;font-size:9.5px;color:#555;line-height:1.5">${foot}</td></tr></table>` +

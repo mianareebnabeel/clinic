@@ -18,30 +18,25 @@
 .alg-login .alg-err { color: var(--alg-bad); margin: 0 0 1rem; }
 .alg-login-btn { width: 100%; padding: .7rem; font-size: 1rem; }
 .alg-login-btn:disabled { opacity: .6; cursor: wait; }
-/* v2.2.46: on dark, Sign in is off-white with dark text — the bright
-   emerald block is gone (light keeps the normal dark-green primary). */
-[data-theme="dark"] .alg-login .alg-login-btn { background: #f2f2f0; color: #14261a; }
-[data-theme="dark"] .alg-login .alg-login-btn:hover { background: #ffffff; }
 .alg-login-hint { text-align: center; color: var(--alg-soft); font-size: .85rem; margin: 1.2rem 0 0; }
 
 /* v2.2.19 (m22): session-expired overlay — covers the still-mounted app (above the dialog backdrop) so the drafts behind it survive until the user signs in again. */
 .alg-session-expired { position: fixed; inset: 0; z-index: 200; overflow-y: auto; background: var(--alg-bg); }
 
 /* Sync indicator in the top bar (small, unobtrusive). */
-.alg-sync { display: flex; align-items: center; gap: .45rem; background: none; border: 1px solid var(--alg-border-strong); border-radius: 8px; padding: .35rem .75rem; font: inherit; font-size: .82rem; color: var(--alg-text-2); cursor: pointer; white-space: nowrap; }
+.alg-sync { display: flex; align-items: center; gap: .45rem; background: none; border: 1px solid var(--alg-border-strong); border-radius: 20px; padding: .35rem .75rem; font: inherit; font-size: .82rem; color: var(--alg-text-2); cursor: pointer; white-space: nowrap; }
 .alg-sync:hover { border-color: var(--alg-forest); }
 .alg-sync-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--alg-ok); flex: none; }
 .alg-sync.is-offline .alg-sync-dot { background: var(--alg-faint); }
 .alg-sync.is-notSynced .alg-sync-dot { background: var(--alg-faint); }
-/* v2.2.46: pending is the warn colour — gold is logo + focus ring only. */
-.alg-sync.is-pending .alg-sync-dot { background: var(--alg-warn); }
+.alg-sync.is-pending .alg-sync-dot { background: var(--alg-gold); }
 .alg-sync.is-failed .alg-sync-dot { background: var(--alg-bad); }
 .alg-sync.is-syncing .alg-sync-dot { background: var(--alg-info); animation: alg-pulse 1s infinite alternate; }
 @keyframes alg-pulse { from { opacity: .4; } to { opacity: 1; } }
 .alg-logout { background: none; border: 0; font: inherit; font-size: .85rem; color: var(--alg-soft); cursor: pointer; padding: .3rem .4rem; white-space: nowrap; }
 .alg-logout:hover { color: var(--alg-bad); }
 /* Theme toggle (v2.2.17): sun/moon icon button in the top bar. */
-.alg-theme { flex: none; display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; background: none; border: 1px solid var(--alg-border-strong); border-radius: 8px; cursor: pointer; color: var(--alg-forest); padding: 0; }
+.alg-theme { flex: none; display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; background: none; border: 1px solid var(--alg-border-strong); border-radius: 50%; cursor: pointer; color: var(--alg-forest); padding: 0; }
 .alg-theme:hover { background: var(--alg-surface-2); }
 /* v2.2.17 — theme toggle on the sign-in screen: fixed to the top-right corner. */
 .alg-login-theme { position: absolute; top: 1rem; right: 1rem; }

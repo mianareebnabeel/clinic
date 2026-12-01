@@ -23,11 +23,10 @@ const NAV: { id: ALGPageId; label: string; icon: string }[] = [
 export type ALGShortcut = 'newpatient' | 'newvisit' | 'newappt' | 'newexpense' | 'backup';
 const SHORTCUTS: [ALGShortcut, string][] = [['newpatient', 'Add patient'], ['newvisit', 'New visit'], ['newappt', 'New appointment'], ['newexpense', 'Add expense'], ['backup', 'Backup']];
 
-/** Bottom navigation tabs (v2.2.22, mobile only): the main sections + Aria + More. Desktop keeps the sidebar. v2.2.46: Aria is a tab now (the floating button is gone). */
+/** Bottom navigation tabs (v2.2.22, mobile only): the four main sections + More. Desktop keeps the sidebar. */
 const TABS: { id: ALGTabId; label: string; icon: string }[] = [
   { id: 'dashboard', label: 'Dashboard', icon: 'dashboard' }, { id: 'patients', label: 'Patients', icon: 'patients' },
   { id: 'newvisit', label: 'New visit', icon: 'visit' }, { id: 'medicines', label: 'Medicines', icon: 'medicines' },
-  { id: 'assistant', label: 'Aria', icon: 'assistant' },
   { id: 'more', label: 'More', icon: 'menu' },
 ];
 
@@ -157,6 +156,7 @@ export default function ALGLayout({ page, onNavigate, notice, onDismissNotice, p
               title={syncTitle} aria-label={`Cloud sync: ${syncLabel}. Tap to see sync details.`} aria-expanded={syncPopOpen}>
               <span className="alg-sync-dot" /><span>{syncLabel}</span>
             </button>)}
+          <div className="alg-who"><ALGIcon name="patients" size={18} /><span>{ALG_CLINIC.doctor}</span></div>
           <button className="alg-theme" onClick={onToggleTheme} aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} title={theme === 'dark' ? 'Light mode' : 'Dark mode'}>
             <ALGIcon name={theme === 'dark' ? 'sun' : 'moon'} size={19} /></button>
           {onLogout && <button className="alg-logout" onClick={onLogout}>Log out</button>}

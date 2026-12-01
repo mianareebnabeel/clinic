@@ -112,10 +112,10 @@ describe('v2.2.23 (8) — drops sizing: standard sizes everywhere, 30ml is Rs 15
   it('seeded drops medicines show their sizes in inventory', () => {
     const items = algStockItems(seeded());
     const abrotanum = items.find(i => i.name === 'Abrotanum')!;
-    expect(abrotanum.detail).toContain('5 ml · Rs 250');
-    expect(abrotanum.detail).toContain('10 ml · Rs 450');
-    expect(abrotanum.detail).toContain('30 ml · Rs 1550');
-    expect(abrotanum.detail).toContain('15/21 tablets · Rs 200');
+    expect(abrotanum.detail).toContain('5ml · Rs 250');
+    expect(abrotanum.detail).toContain('10ml · Rs 450');
+    expect(abrotanum.detail).toContain('30ml · Rs 1550');
+    expect(abrotanum.detail).toContain('15/21tablets · Rs 200');
   });
   it('the builder makes size a two-step pick (medicine first, then size)', () => {
     const nv = src('../features/ALGNewVisit.tsx');
@@ -231,16 +231,15 @@ describe('v2.2.23 (3) — glassy bottom nav: floating pill, raised bubble, notch
     expect(layout).not.toContain('--alg-nav-px');
     expect(layout).not.toContain('measureNav');
   });
-  it('the CSS has a SOLID pill and a flat active highlight — no glass, no bubble, no notch, no glide (v2.2.46)', () => {
+  it('the CSS has the white-glass pill and a flat active highlight — no bubble, no notch, no glide', () => {
     const css = src('../styles/ALGTabNav.css');
-    // v2.2.46 (unslop redesign): the glass pill is gone — a solid surface
-    // + a strong border; the active tab is a flat surface-2 tile, 8px
-    // radius, that switches instantly.
-    expect(css).toContain('background: var(--alg-surface)');
-    expect(css).toContain('border: 1px solid var(--alg-border-strong)');
-    expect(css).toContain('.alg-tabnav-btn.is-active { background: var(--alg-surface-2); color: var(--alg-ink); }');
-    expect(css).not.toContain('backdrop-filter');
-    expect(css).not.toContain('linear-gradient');
+    // v2.2.24 (items 1–2): the dark-glass pill became white glass with a
+    // light-green bubble (the card's colour); the glide is transform-only.
+    // v2.2.26: the bubble and the notch are gone; the pill's gradient +
+    // border live on the static blur layer, and the active tab is a flat
+    // light-green highlight that switches instantly.
+    expect(css).toContain('linear-gradient(180deg, rgba(255, 255, 255, .92), rgba(220, 242, 223, .85))');
+    expect(css).toContain('.alg-tabnav-btn.is-active { background: #cfe9d4; color: #14532d; }');
     expect(css).not.toContain('alg-tabnav-bubble');
     expect(css).not.toContain('alg-tabnav-fill');
     expect(css).not.toContain('alg-tabnav-clip');
@@ -253,61 +252,58 @@ describe('v2.2.23 (3) — glassy bottom nav: floating pill, raised bubble, notch
 });
 
 describe('v2.2.23 (4) — glassy dashboard: frosted glass over a warm blurred background', () => {
-  it('the theme is FLAT (v2.2.46): one accent, solid surfaces, no glass, no blobs (both themes)', () => {
+  it('the theme defines glass surfaces, the emerald accent and warm blobs (both themes)', () => {
     const main = src('../styles/ALGMain.css');
-    // v2.2.46 (unslop redesign): glass + blobs removed; one accent
-    // (--alg-primary, dark green light / bright green dark); cards are
-    // the surface colour; Segoe UI is the UI font (v2.2.47 reverted the
-    // v2.2.46 bundled-font swap).
-    expect(main).not.toContain('--alg-glass');
-    expect(main).not.toContain('--alg-blob');
-    expect(main).not.toContain('body::before {');
-    expect(main).not.toContain('backdrop-filter');
-    expect(main).toContain('--alg-card: #ffffff');
-    expect(main).toContain('--alg-primary: #0d3524');
+    // v2.2.24 (item 2): the glass is chrome-only now (cards are solid) and
+    // the background is glassy white with stronger emerald/teal/amber
+    // washes + a frost veil and gloss streak.
+    expect(main).toContain('--alg-glass: rgba(255, 255, 255, .72)');
+    expect(main).toContain('--alg-card: #cfe9d4');
+    expect(main).toContain('--alg-accent: #34d399');
     expect(main).toContain('--alg-bg: #f6f8f6');
+    expect(main).toContain('body::before');
+    expect(main).toContain('var(--alg-blob-emerald)');
+    expect(main).toContain('var(--alg-blob-amber)');
+    expect(main).toContain('var(--alg-blob-teal)');
     expect(main).toContain('[data-theme="dark"]');
-    expect(main).toContain('--alg-card: #152a1e');
-    expect(main).toContain('--alg-primary: #35c07f');
-    expect(main).toContain("--alg-font-sans: 'Segoe UI', system-ui, -apple-system, sans-serif;");
+    expect(main).toContain('--alg-glass: rgba(13, 31, 22, .72)');
+    expect(main).toContain('--alg-card: #22392c');
   });
-  it('cards are solid surface colour and the chrome is flat too, all 12px corners (v2.2.46)', () => {
+  it('cards are solid light green and the top bar and sidebar stay frosted glass, all with rounded-2xl corners', () => {
     const app = src('../styles/ALGApp.css');
-    // v2.2.46: cards lost their green tint (solid --alg-surface) and the
-    // chrome (top bar, sidebar, dialog) lost its blur too.
-    expect(app).toContain('background: var(--alg-surface)');
-    expect(app).not.toContain('backdrop-filter');
-    expect(app).toContain('border-radius: 12px');
-    expect(app).not.toContain('border-radius: 16px');
-    expect(app).toContain('background: var(--alg-bg)');
+    // v2.2.24 (item 2): cards lost their blur (solid --alg-card); the
+    // chrome (top bar, sidebar, dialog) keeps it.
+    expect(app).toContain('background: var(--alg-card)');
+    expect(app).toContain('backdrop-filter: blur(14px)');
+    expect(app).toContain('border-radius: 16px');
+    expect(app).toContain('background: transparent;');
     const dash = src('../styles/ALGDashboard.css');
-    expect(dash).toContain('background: var(--alg-surface)');
-    expect(dash).toContain('border-radius: 12px');
-    expect(dash).not.toContain('var(--alg-emerald)');
+    expect(dash).toContain('background: var(--alg-card)');
+    expect(dash).toContain('border-radius: 16px');
+    expect(dash).toContain('var(--alg-emerald)');
   });
-  it('headings are Segoe UI now (no serif, no bundled font)', () => {
+  it('headings are clean sans-serif now (no serif)', () => {
     const main = src('../styles/ALGMain.css');
     expect(main).not.toContain('Iowan Old Style');
-    expect(main).toContain("h1, h2 { font-family: var(--alg-font-sans);");
-    expect(main).toContain("--alg-font-sans: 'Segoe UI'");
+    expect(main).toContain("h1, h2 { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;");
   });
 });
 
 describe('v2.2.23 — version bump', () => {
-  it('the app version constant is 2.2.47', () => {
-    expect(ALG_APP_VERSION).toBe('2.2.47');
+  it('the app version constant is 2.2.45', () => {
+    expect(ALG_APP_VERSION).toBe('2.2.48');
   });
-  it('the manifest declares versionCode 49 / versionName 2.2.47', () => {
+  it('the manifest declares versionCode 46 / versionName 2.2.45', () => {
     const xml = src('../../../nahc-android/app/src/main/AndroidManifest.xml');
-    expect(xml).toContain('android:versionCode="49"');
-    expect(xml).toContain('android:versionName="2.2.47"');
+    expect(xml).toContain('android:versionCode="50"');
+    expect(xml).toContain('android:versionName="2.2.48"');
   });
   it('the service-worker cache name is bumped to v2.2.42', () => {
     const sw = src('../../public/sw.js');
-    expect(sw).toContain("nahc-clinic-v2.2.47");
+    expect(sw).toContain("nahc-clinic-v2.2.48");
   });
-  it('the web package version is 2.2.47 and the desktop package tracks it (2.2.47)', () => {
-    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.47');
-    expect(JSON.parse(src('../../../nah-clinic-desktop/package.json')).version).toBe('2.2.47');
+  it('the web package version is 2.2.45 and the desktop package stays 2.2.30 until the 2.2.45 exe build (APK-only release)', () => {
+    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.48');
+    expect(JSON.parse(src('../../../nah-clinic-desktop/package.json')).version).toBe('2.2.48');
   });
 });

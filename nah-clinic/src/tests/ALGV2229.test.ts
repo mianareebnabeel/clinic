@@ -34,7 +34,7 @@ describe('v2.2.29 — double-sided Rx carries no prices and no fee info at all',
     expect(h).not.toContain('PRICE');
     expect(h).not.toContain('class="tot"');
     expect(h).not.toContain('Total');
-    expect(h).not.toContain('Consultation fee');
+    expect(h).not.toContain('CONSULTATION FEE');
     expect(h).not.toContain('Rs.');
     expect(h).not.toContain('included in total');
     expect(h).not.toContain('Not charged');
@@ -55,9 +55,9 @@ describe('v2.2.29 — double-sided Rx carries no prices and no fee info at all',
   it('a per-Rx override cannot reintroduce the fee line into a double-sided Rx', () => {
     const v = view({ rxPrint: { feeLine: false }, printOverrides: { feeLine: true } });
     // Without the double-sided rule the override WOULD show the fee block.
-    expect(algRxFeeBlock(v)).toContain('Consultation fee');
+    expect(algRxFeeBlock(v)).toContain('CONSULTATION FEE');
     // In double-sided mode it stays hidden.
-    expect(algRxSinglePage(algDoubleSidedRxView(v))).not.toContain('Consultation fee');
+    expect(algRxSinglePage(algDoubleSidedRxView(v))).not.toContain('CONSULTATION FEE');
     expect(algRxSinglePage(algDoubleSidedRxView(v))).not.toContain('Rs.');
   });
   it('the Urdu double-sided Rx carries no money info either', () => {
@@ -65,7 +65,7 @@ describe('v2.2.29 — double-sided Rx carries no prices and no fee info at all',
     expect(h).not.toContain('Rs.');
     expect(h).not.toContain('قیمت'); // PRICE header
     expect(h).not.toContain('class="tot"');
-    expect(h).not.toContain('مشاورت فیس'); // Consultation fee heading
+    expect(h).not.toContain('مشاورت فیس'); // CONSULTATION FEE heading
     expect(h).not.toContain('کل میں شامل ہے'); // (included in total)
     expect(h).not.toContain('نہیں لی گئی'); // Not charged
     expect(h).not.toContain('لی گئی فیس:'); // Fee charged:
@@ -95,16 +95,16 @@ describe('v2.2.29 — double-sided Rx carries no prices and no fee info at all',
     expect(h).toContain('Rs. 1,000.00');
     expect(h).toContain('Rs. 1,450.00');
   });
-  it('everything clinical stays on the double-sided Rx: diagnosis, vitals, instructions, Full dose details', () => {
+  it('everything clinical stays on the double-sided Rx: diagnosis, vitals, instructions, FULL DOSE DETAILS', () => {
     const overlong = rxOf({
       medicines: [{ itemType: 'single' as const, name: 'Nux Vomica', code: 'NAH-134', potency: 'Q', dose: '5 Drops', freq: 'every 6 hours on alternate days for two weeks', timing: '', price: 450 }],
     });
     const h = algRxSinglePage(algDoubleSidedRxView(view({ rx: overlong })));
     expect(h).toContain('Renal colic secondary to distal ureteric calculus');
-    expect(h).toContain('Vitals');
+    expect(h).toContain('VITALS');
     expect(h).toContain('120/80');
     expect(h).toContain('Take in a little water.');
-    expect(h).toContain('Full dose details');
+    expect(h).toContain('FULL DOSE DETAILS');
     expect(h).toContain('every 6 hours on alternate days for two weeks');
   });
 });

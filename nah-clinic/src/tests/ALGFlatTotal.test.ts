@@ -154,7 +154,7 @@ describe('waived-fee row on the prescription and the bill', () => {
 
   it('the prescription shows the fee block with "Not charged" and NO waived-fee row in the table (v2.2.28)', () => {
     const h = algRxSinglePage(rxView(rx));
-    expect(h).toContain('Consultation fee');
+    expect(h).toContain('CONSULTATION FEE');
     expect(h).toContain('Rs. 100.00 — Not charged');
     expect(h).not.toContain(ALG_WAIVED_FEE_LABEL);
     expect(h).not.toContain('- Rs. 100.00');

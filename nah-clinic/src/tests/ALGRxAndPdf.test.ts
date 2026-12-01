@@ -61,7 +61,7 @@ describe('approved A5 prescription template', () => {
   it('prints the clinic and doctor details from data, in the template layout', () => {
     const h = algRxSinglePage(view(false));
     ['Naseem Ashraf Homeopathic Clinic', 'Professor Dr Muhammad Nabeel Ashraf', 'DHMS, R.H.M.P', 'Homeopathic Physician', 'Garrison Garden Paradise Block', '0300-4686692',
-     'MEDICINE', 'POTENCY', 'DOSE', 'FREQUENCY', 'PRICE', 'Total', 'Consultation fee', 'This is a computer generated prescription.', 'No signature required.', 'Rx No:', 'Date:'].forEach(t => expect(h).toContain(t));
+     'MEDICINE', 'POTENCY', 'DOSE', 'FREQUENCY', 'PRICE', 'Total', 'CONSULTATION FEE', 'This is a computer generated prescription.', 'No signature required.', 'Rx No:', 'Date:'].forEach(t => expect(h).toContain(t));
     // No registration number by default — the old NCH-155147 was only a sample and must never print.
     expect(h).not.toContain('Registration No');
   });
@@ -88,7 +88,7 @@ describe('approved A5 prescription template', () => {
   });
   it('hides prices and fee when "show prices" is off, and omits empty sections', () => {
     const h = algRxSinglePage(view(false, { rx: { ...rx, showPrice: false, instructions: '', followup: '' } }));
-    expect(h).not.toContain('PRICE'); expect(h).not.toContain('Consultation fee'); expect(h).not.toContain('Instructions'); expect(h).not.toContain('Follow-up');
+    expect(h).not.toContain('PRICE'); expect(h).not.toContain('CONSULTATION FEE'); expect(h).not.toContain('INSTRUCTIONS'); expect(h).not.toContain('Follow-up');
   });
   it('diagnosis prints only when the Settings toggle is on, above the medicines (v2.2.28 — moved up from under Instructions)', () => {
     expect(algRxSinglePage(view(false))).not.toContain('>Dx<');
@@ -111,7 +111,7 @@ describe('approved A5 prescription template', () => {
   it('prescription print toggles hide their blocks (and the total row spans the visible columns)', () => {
     const h = algRxSinglePage(view(false, { rxPrint: { logo: false, potencyCol: false, doseCol: false, freqCol: false, instructions: false, feeLine: false, patientContact: false, patientAgeGender: false, footer: false, addressLine: false, degreeLine: false } }));
     expect(h).not.toContain('<img'); expect(h).not.toContain('POTENCY'); expect(h).not.toContain('FREQUENCY');
-    expect(h).not.toContain('Instructions'); expect(h).not.toContain('Consultation fee'); expect(h).not.toContain('Contact:');
+    expect(h).not.toContain('INSTRUCTIONS'); expect(h).not.toContain('CONSULTATION FEE'); expect(h).not.toContain('Contact:');
     expect(h).not.toContain('30 yrs'); expect(h).not.toContain('This is a computer generated prescription.');
     expect(h).not.toContain('Garrison Garden'); expect(h).not.toContain('DHMS, R.H.M.P');
     // v2.2.23 (item 7): the total row spans the visible columns with one

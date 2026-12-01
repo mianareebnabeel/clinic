@@ -3,7 +3,7 @@ import { algRxBilled } from './ALGMigration';
 import { algFormatPatientCode, algNextPatientNumber } from './ALGPatientCodes';
 import { algGenId, algNum, algToday } from '../utils/ALGUtils';
 
-export type ALGPatientInput = Pick<ALGPatient, 'name' | 'age' | 'gender' | 'contact' | 'address' | 'dob' | 'notes' | 'heightCm'>;
+export type ALGPatientInput = Pick<ALGPatient, 'name' | 'age' | 'gender' | 'contact' | 'address' | 'dob' | 'notes' | 'heightCm' | 'allergies'>;
 
 export function algValidatePatient(v: ALGPatientInput): Record<string, string> {
   const e: Record<string, string> = {};

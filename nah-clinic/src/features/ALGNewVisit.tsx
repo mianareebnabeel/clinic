@@ -13,6 +13,7 @@ import { algHapticSuccess } from '../services/ALGHaptics';
 import { algCompareName, algMoney, algNum } from '../utils/ALGUtils';
 import ALGRxActions from './ALGRxActions';
 import ALGCombo from '../components/ALGCombo';
+import ALGCdsPanel from '../components/ALGCdsPanel';
 import '../styles/ALGPatients.css';
 import '../styles/ALGVisit.css';
 
@@ -134,7 +135,7 @@ export default function ALGNewVisit({ db, onChange, patientId, editRxId, onClose
             {db.patients.map(p => <option key={p.id} value={p.id}>{p.patientCode} · {p.name}</option>)}
             <option value="__new__">+ Register new patient</option>
           </select>{errors.patientId && <em className="alg-err">{errors.patientId}</em>}</label>
-        <label>Visit date<input type="date" lang="en-GB" value={f.date} onChange={e => set('date', e.target.value)} />{errors.date && <em className="alg-err">{errors.date}</em>}</label>
+        <label>Visit date<input type="date" value={f.date} onChange={e => set('date', e.target.value)} />{errors.date && <em className="alg-err">{errors.date}</em>}</label>
         <label>Visit type
           <select value={f.visitType} onChange={e => set('visitType', e.target.value as 'physical' | 'online')}>
             <option value="physical">Physical — at the clinic</option><option value="online">Online</option>
@@ -159,6 +160,9 @@ export default function ALGNewVisit({ db, onChange, patientId, editRxId, onClose
         </div>
       )}
 
+      <ALGCdsPanel db={db} patient={patient} text={[f.complaint, f.symptoms, f.diagnosis].filter(Boolean).join(' ')} items={f.items}
+        onAddLine={item => { set('items', [...f.items, item]); if (!f.instructions.trim() && f.items.length === 0) set('instructions', algDefaultInstructions()); }} />
+
       <ALGTemplateBar db={db} items={f.items} instructions={f.instructions} onApply={items => set('items', [...f.items, ...items])} onChange={onChange} />
       <ALGItemBuilder db={db} items={f.items} onItems={items => set('items', items)}
         onAddForm={() => { if (!f.instructions.trim() && f.items.length === 0) set('instructions', algDefaultInstructions()); }} />
@@ -173,7 +177,7 @@ export default function ALGNewVisit({ db, onChange, patientId, editRxId, onClose
             <option value="flat">Flat (Rs)</option><option value="percent">Percent (%)</option>
           </select></label>
         <label>Discount value<input inputMode="numeric" value={f.discount.value || ''} placeholder={f.discount.type === 'percent' ? 'e.g. 10 for 10%' : 'e.g. 200'} onChange={e => set('discount', { ...f.discount, value: algNum(e.target.value) })} />{errors.discount && <em className="alg-err">{errors.discount}</em>}</label>
-        <label>Follow-up date<input type="date" lang="en-GB" value={f.followup} onChange={e => set('followup', e.target.value)} /></label>
+        <label>Follow-up date<input type="date" value={f.followup} onChange={e => set('followup', e.target.value)} /></label>
         <label>{editing ? 'Total paid (Rs)' : 'Paid now (Rs)'}<input inputMode="numeric" value={f.paidNow || ''} onChange={e => set('paidNow', algNum(e.target.value))} />{errors.paidNow && <em className="alg-err">{errors.paidNow}</em>}</label>
         <label>Payment method<select value={f.paymentMethod} onChange={e => set('paymentMethod', e.target.value)}><option>Cash</option><option>Bank transfer</option><option>Easypaisa / JazzCash</option><option>Other</option></select></label>
         <label className="alg-check alg-wide"><input type="checkbox" checked={f.hideNames} onChange={e => set('hideNames', e.target.checked)} /> Patient privacy</label>
