@@ -455,7 +455,10 @@ describe('v2.2.20 (8) — form-aware dose in the builder', () => {
     const src = readFileSync('src/features/ALGNewVisit.tsx', 'utf8');
     expect(src).toContain('doseForForm');
     expect(src).toContain('algDoseDefaultForForm(doseForm)');
-    expect(src).toContain('alg-dose-opts');
+    // v2.2.50 (item 5): the datalist became the full-list suggestion
+    // dropdown fed by algDoseSuggest(doseForm).
+    expect(src).toContain('algDoseSuggest(doseForm)');
+    expect(src).not.toContain('alg-dose-opts');
   });
 });
 

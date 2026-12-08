@@ -157,7 +157,10 @@ describe('v2.2.27 (P1) — the medicine picker dropdown is capped at 50', () => 
   it('the cap is 50 and the dropdown renders the capped slice with a footer', () => {
     expect(ALG_COMBO_MAX_SHOWN).toBe(50);
     const combo = src('../components/ALGCombo.tsx');
-    expect(combo).toContain('const shown = filtered.slice(0, ALG_COMBO_MAX_SHOWN);');
+    // v2.2.50: the cap is the default first page; the patient picker
+    // passes its own pageSize (5) + See more instead.
+    expect(combo).toContain('const firstShown = pageSize ?? ALG_COMBO_MAX_SHOWN;');
+    expect(combo).toContain('const shown = filtered.slice(0, seeMoreStep ? shownCount : firstShown);');
     expect(combo).toContain('filtered.length > shown.length');
     expect(combo).toContain('Showing {shown.length} of {filtered.length} — type to narrow down');
     expect(combo).toContain('alg-combo-more');
@@ -165,7 +168,7 @@ describe('v2.2.27 (P1) — the medicine picker dropdown is capped at 50', () => 
   it('the full filtered list is kept for matching — the cap never hides a searched match', () => {
     const combo = src('../components/ALGCombo.tsx');
     expect(combo).toContain('const filtered = useMemo(() => {');
-    expect(combo).toContain('options.filter(o => o.label.toLowerCase().includes(t))');
+    expect(combo).toContain('options.filter(o => (o.searchText ?? o.label).toLowerCase().includes(t))');
   });
 });
 
@@ -374,18 +377,18 @@ describe('v2.2.27 (P3) — file inputs have accessible labels', () => {
 
 describe('v2.2.27 — version bump', () => {
   it('the app version constant is 2.2.45', () => {
-    expect(ALG_APP_VERSION).toBe('2.2.48');
+    expect(ALG_APP_VERSION).toBe('2.2.50');
   });
   it('the manifest declares versionCode 46 / versionName 2.2.45', () => {
     const xml = src('../../../nahc-android/app/src/main/AndroidManifest.xml');
-    expect(xml).toContain('android:versionCode="50"');
-    expect(xml).toContain('android:versionName="2.2.48"');
+    expect(xml).toContain('android:versionCode="52"');
+    expect(xml).toContain('android:versionName="2.2.50"');
   });
   it('the web package version is 2.2.45 and the desktop package stays 2.2.30 until the 2.2.45 exe build (APK-only release)', () => {
-    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.48');
-    expect(JSON.parse(src('../../../nah-clinic-desktop/package.json')).version).toBe('2.2.48');
+    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.50');
+    expect(JSON.parse(src('../../../nah-clinic-desktop/package.json')).version).toBe('2.2.50');
   });
   it('the service-worker cache name is bumped to v2.2.42', () => {
-    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.48');
+    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.50');
   });
 });

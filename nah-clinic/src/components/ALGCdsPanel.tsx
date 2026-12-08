@@ -11,7 +11,8 @@ import { algBuildCdsRxItem, algCheckCdsAllergies, algCheckCdsInteractions, algCh
  * - Remedy suggestions: reference only — nothing is added to the
  *   prescription unless the doctor taps Add on a row.
  * - Interaction + allergy alerts: shown whenever prescription lines exist.
- * Renders nothing at all when there is no text and no prescription lines.
+ * Always renders so the doctor can find it; with no text typed yet it
+ * shows a hint instead of suggestions.
  */
 export default function ALGCdsPanel({ db, patient, text, items, onAddLine }: {
   db: ALGDb; patient: ALGPatient | undefined; text: string; items: ALGRxItem[]; onAddLine: (item: ALGRxItem) => void;
@@ -26,8 +27,6 @@ export default function ALGCdsPanel({ db, patient, text, items, onAddLine }: {
   const [acked, setAcked] = useState<Set<string>>(new Set());
   const ack = (key: string) => setAcked(prev => new Set(prev).add(key));
   const unack = (key: string) => setAcked(prev => { const next = new Set(prev); next.delete(key); return next; });
-
-  if (!hasText && items.length === 0) return null;
 
   return (
     <div className="alg-card alg-cds-panel">

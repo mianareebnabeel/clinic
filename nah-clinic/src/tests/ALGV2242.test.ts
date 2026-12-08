@@ -293,15 +293,15 @@ describe('v2.2.42 — the duplicate-patient guard', () => {
 });
 
 describe('v2.2.42 — version pins', () => {
-  it('the app version constant is 2.2.45', () => { expect(ALG_APP_VERSION).toBe('2.2.48'); });
+  it('the app version constant is 2.2.45', () => { expect(ALG_APP_VERSION).toBe('2.2.50'); });
   it('package.json and the manifest agree on 2.2.45 / versionCode 46', () => {
-    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.48');
+    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.50');
     const xml = src('../../../nahc-android/app/src/main/AndroidManifest.xml');
-    expect(xml).toContain('android:versionCode="50"');
-    expect(xml).toContain('android:versionName="2.2.48"');
+    expect(xml).toContain('android:versionCode="52"');
+    expect(xml).toContain('android:versionName="2.2.50"');
   });
   it('the service-worker cache name is bumped to v2.2.42', () => {
-    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.48');
+    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.50');
   });
 });
 

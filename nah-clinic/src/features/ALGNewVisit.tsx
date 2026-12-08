@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ALGDb, ALGPrescription, ALGRxItem } from '../types/ALGTypes';
-import { ALG_DEFAULT_CONSULT_FEE, ALG_VITALS, algBlankRx, algDivideTotal, algEditRxItem, algInputSubtotal, algInputTotal, algMoveRxItem, algRxToInput, algSaveRx, algValidateRx, ALG_FREQ_CUSTOM, ALG_FREQUENCIES, type ALGRxInput, type ALGRxItemPatch } from '../services/ALGPrescriptionService';
-import { algAddPatient } from '../services/ALGPatientService';
+import { ALG_DEFAULT_CONSULT_FEE, ALG_VITALS, algBlankRx, algDivideTotal, algEditRxItem, algInputSubtotal, algInputTotal, algMoveRxItem, algResetLinePrices, algRxToInput, algSaveRx, algTimingOptions, algValidateRx, ALG_FREQ_CUSTOM, ALG_FREQUENCIES, type ALGRxInput, type ALGRxItemPatch } from '../services/ALGPrescriptionService';
+import { algAddPatient, algPatientPickerMatches, ALG_PATIENT_PICKER_FIRST, ALG_PATIENT_PICKER_STEP } from '../services/ALGPatientService';
 import { algClearPendingPatientFill, algLoadPendingPatientFill, algPendingFillMatches } from '../services/ALGSmartFillService';
 import ALGPatientForm from './ALGPatientForm';
 import { algDiscountAmount, algWaivedFeeAmount } from '../services/ALGDiscount';
-import { ALG_DEFAULT_TABLET_QTY, ALG_POTENCIES, ALG_SYRUP_SIZES, algBuilderDoseForm, algDefaultInstructions, algDoseDefaultForForm, algDoseSuggestionsForForm, algFilterMedicinesByForm, algLineTotal, algMedicineForms, algMedicinePickerLabel, algPerTabletPrice, algPrescribableCompounds, algRxLineSize, algTabletLineTotal } from '../services/ALGMedicineService';
+import { ALG_DEFAULT_TABLET_QTY, ALG_POTENCIES, ALG_SYRUP_SIZES, algBuilderDoseForm, algDefaultInstructions, algDoseDefaultForForm, algDoseSuggestionsForForm, algFilterMedicinesByForm, algLineSizeOptions, algLineTotal, algMedicineForms, algMedicinePickerLabel, algPerTabletPrice, algPrescribableCompounds, algRxLineSize, algTabletLineTotal } from '../services/ALGMedicineService';
+import { algAutocompleteSuggestions, type ALGSuggestion } from '../services/ALGAutocomplete';
+import { ALG_MEDICAL_WORDLIST } from '../services/ALGMedicalWords';
 import { algMasoodPerTabletOptions, algMasoodPriceOptions } from '../services/ALGMasoodPrices';
 import { algApplyRxTemplate, algSaveRxTemplate } from '../services/ALGRxTemplateService';
 import { algClearRxDraft, algDraftMatches, algLoadRxDraft, algSaveRxDraft } from '../services/ALGRxDraft';
@@ -13,13 +15,23 @@ import { algHapticSuccess } from '../services/ALGHaptics';
 import { algCompareName, algMoney, algNum } from '../utils/ALGUtils';
 import ALGRxActions from './ALGRxActions';
 import ALGCombo from '../components/ALGCombo';
+import ALGSuggestInput from '../components/ALGSuggestInput';
 import ALGCdsPanel from '../components/ALGCdsPanel';
 import '../styles/ALGPatients.css';
 import '../styles/ALGVisit.css';
 
 interface Props { db: ALGDb; onChange: (d: ALGDb) => void; patientId?: string; editRxId?: string; onClose: (patientId?: string) => void }
 
-const TIMING = ['', 'Before meal', 'After meal', 'Empty stomach', 'With water'];
+/** Dose suggestions for ALGSuggestInput (v2.2.50, item 5): the FULL list on focus (the old datalist filtered itself down to the typed text), substring-filtered while typing. Accepting replaces the whole dose. */
+function algDoseSuggest(form: string | undefined) {
+  return (text: string, _cursor: number, justFocused: boolean): ALGSuggestion[] => {
+    const opts = algDoseSuggestionsForForm(form);
+    const t = text.trim().toLowerCase();
+    const list = justFocused || !t ? opts : opts.filter(o => o.toLowerCase().includes(t));
+    return list.map(o => ({ text: o, replaceFrom: 0, replaceTo: text.length }));
+  };
+}
+const algApplyDose = (_text: string, s: ALGSuggestion) => ({ text: s.text, cursor: s.text.length });
 
 export default function ALGNewVisit({ db, onChange, patientId, editRxId, onClose }: Props) {
   const editing = editRxId ? db.prescriptions.find(r => r.id === editRxId) : undefined;
@@ -112,6 +124,20 @@ export default function ALGNewVisit({ db, onChange, patientId, editRxId, onClose
   const userDiscountAmt = algDiscountAmount(f.discount, subtotal, waivedAmt);
   const patient = db.patients.find(p => p.id === f.patientId);
 
+  // v2.2.50 (item 1): typing suggestions for the clinical fields — the
+  // built-in medical wordlist plus the current remedy/combination names.
+  const wordlist = useMemo(() => [...ALG_MEDICAL_WORDLIST,
+    ...db.medicines.filter(m => m.active).map(m => m.name),
+    ...db.compounds.map(c => c.name)], [db.medicines, db.compounds]);
+  const clinicalSuggestions = (text: string, cursor: number) => algAutocompleteSuggestions(text, cursor, wordlist);
+
+  // v2.2.50 (item 6): the searchable patient picker — code · name with the
+  // phone on the right, register order kept, matched by name/code/phone.
+  const patientById = useMemo(() => new Map(db.patients.map(p => [p.id, p])), [db.patients]);
+  const patientOptions = useMemo(() => db.patients.map(p => ({
+    value: p.id, label: `${p.patientCode} · ${p.name}`, sub: p.contact || undefined,
+  })), [db.patients]);
+
   return (
     <section>
       <button className="alg-link" onClick={() => onClose(patient?.id)}>{patient ? 'Back to patient' : 'Cancel'}</button>
@@ -130,20 +156,31 @@ export default function ALGNewVisit({ db, onChange, patientId, editRxId, onClose
           from the condition typed there. */}
       <div className="alg-card alg-form">
         <label>Patient
-          <select value={f.patientId} disabled={!!editing || !!savedId.current} onChange={e => { const val = e.target.value; if (val === '__new__') { setShowRegister(true); return; } set('patientId', val); }}>
-            <option value="">Choose a patient</option>
-            {db.patients.map(p => <option key={p.id} value={p.id}>{p.patientCode} · {p.name}</option>)}
-            <option value="__new__">+ Register new patient</option>
-          </select>{errors.patientId && <em className="alg-err">{errors.patientId}</em>}</label>
+          {/* v2.2.50 (item 6): searchable patient picker — name, phone or
+              code; first 5 matches, then "See more" (the old native select
+              opened the whole register at once). Register-new and the
+              disabled-while-editing behaviour are unchanged. */}
+          <ALGCombo ariaLabel="Patient" placeholder="Search patient by name, phone or code…"
+            options={patientOptions} value={f.patientId} disabled={!!editing || !!savedId.current}
+            onChange={v => set('patientId', v)}
+            pageSize={ALG_PATIENT_PICKER_FIRST} seeMoreStep={ALG_PATIENT_PICKER_STEP} keepOrder
+            filterFn={(o, q) => { const p = patientById.get(o.value); return p ? algPatientPickerMatches(p, q) : false; }}
+            countText={(shown, total) => total > 0 ? `${total} patient${total === 1 ? '' : 's'} · showing ${shown}` : ''}
+            noneText={q => `No patient matches “${q}” — check the name, phone or code, or register a new patient.`}
+            footer={{ label: '+ Register new patient', onClick: () => setShowRegister(true) }} />
+          {errors.patientId && <em className="alg-err">{errors.patientId}</em>}</label>
         <label>Visit date<input type="date" value={f.date} onChange={e => set('date', e.target.value)} />{errors.date && <em className="alg-err">{errors.date}</em>}</label>
         <label>Visit type
           <select value={f.visitType} onChange={e => set('visitType', e.target.value as 'physical' | 'online')}>
             <option value="physical">Physical — at the clinic</option><option value="online">Online</option>
           </select></label>
-        <label className="alg-wide">Complaint<input value={f.complaint} onChange={e => set('complaint', e.target.value)} /></label>
-        <label className="alg-wide">Symptoms<textarea rows={2} value={f.symptoms} onChange={e => set('symptoms', e.target.value)} /></label>
+        {/* v2.2.50 (item 1): medical word completions while typing — the
+            spellcheck underline and PC right-click suggestions work
+            alongside (spellcheck stays on). */}
+        <label className="alg-wide">Complaint<ALGSuggestInput value={f.complaint} onChange={v => set('complaint', v)} getSuggestions={clinicalSuggestions} ariaLabel="Complaint" /></label>
+        <label className="alg-wide">Symptoms<ALGSuggestInput multiline rows={2} value={f.symptoms} onChange={v => set('symptoms', v)} getSuggestions={clinicalSuggestions} ariaLabel="Symptoms" /></label>
         <label className="alg-wide">History<textarea rows={2} value={f.history} onChange={e => set('history', e.target.value)} /></label>
-        <label className="alg-wide">Diagnosis<input value={f.diagnosis} onChange={e => set('diagnosis', e.target.value)} /></label>
+        <label className="alg-wide">Diagnosis<ALGSuggestInput value={f.diagnosis} onChange={v => set('diagnosis', v)} getSuggestions={clinicalSuggestions} ariaLabel="Diagnosis" /></label>
         <div className="alg-wide alg-vitals">
           {/* v2.2.28 (items 3–4): every vital shows its unit in the label, and Sugar (mg/dL) joins the row — the same list the prescription's vitals box prints from. */}
           {ALG_VITALS.map(vt => (
@@ -276,11 +313,16 @@ function ALGItemBuilder({ db, items, onItems, onAddForm }: { db: ALGDb; items: A
   const [edQty, setEdQty] = useState('1');
   const [edPotency, setEdPotency] = useState('');
   const [edSize, setEdSize] = useState('');
+  // v2.2.50 (item 4): the size variant picked in Edit (drops/compounds) —
+  // changing it re-prices the line to that variant's price on save.
+  const [edVariantId, setEdVariantId] = useState('');
   const editing = editingIdx !== null ? items[editingIdx] : undefined;
   const edForm = editing ? String(editing.form ?? '') : '';
   const edIsCompound = editing?.itemType === 'compound';
   const edIsSyrup = edForm === 'Syrup';
   const edIsDrops = edForm === 'Drops';
+  const edSizeOptions = editing ? algLineSizeOptions(db, editing) : [];
+  const edSizeOption = edSizeOptions.find(o => o.variantId === edVariantId);
   const edPotencyOptions = edPotency && !ALG_POTENCIES.includes(edPotency) ? [edPotency, ...ALG_POTENCIES] : ALG_POTENCIES;
   // Closes on Escape, like the print-size picker (ALGRxActions).
   useEffect(() => {
@@ -298,13 +340,21 @@ function ALGItemBuilder({ db, items, onItems, onAddForm }: { db: ALGDb; items: A
     setEdQty(String(it.qty ?? 1));
     setEdPotency(String(it.potency ?? ''));
     setEdSize(String(it.size ?? ''));
+    // v2.2.50 (item 4): pre-select the variant the line's size names, so
+    // the Size select opens on the line's current size.
+    const match = algLineSizeOptions(db, it).find(o => o.size === String(it.size ?? ''));
+    setEdVariantId(match?.variantId ?? '');
     setEditingIdx(i);
   }
   function saveEdit() {
     if (editingIdx === null) return;
     const patch: ALGRxItemPatch = { dose: edDose, freq: edFreq, timing: edTiming, qty: algNum(edQty) };
     if (edIsSyrup) patch.size = edSize;
-    else if (!edIsCompound) patch.potency = edPotency;
+    else {
+      if (!edIsCompound) patch.potency = edPotency;
+      // v2.2.50 (item 4): a picked size variant re-prices the line.
+      if (edSizeOption) { patch.size = edSizeOption.size; patch.unitPrice = edSizeOption.price; }
+    }
     onItems(algEditRxItem(items, editingIdx, patch));
     setEditingIdx(null);
   }
@@ -393,12 +443,29 @@ function ALGItemBuilder({ db, items, onItems, onAddForm }: { db: ALGDb; items: A
   }
 
   /** Splits the entered medicines total across the added lines (in proportion to their current prices, rounded amounts — first line to the nearest 100, the rest to the nearest 50). Each line price stays editable afterwards. */
+  // v2.2.50 (item 3): the pre-divide lines are snapshotted so "Undo
+  // divide" can restore them exactly. The snapshot only counts while the
+  // lines still match the divide's result — any later edit retires it,
+  // so undo can never wipe newer work.
+  const [preDivide, setPreDivide] = useState<ALGRxItem[] | null>(null);
+  const [postDivideJson, setPostDivideJson] = useState('');
   function divide() {
     const r = algDivideTotal(items, algNum(flatTotal));
     if (r.error) { setDivErr(r.error); return; }
     setDivErr('');
+    setPreDivide(items.map(it => ({ ...it })));
+    setPostDivideJson(JSON.stringify(r.items));
     onItems(r.items);
   }
+  const canUndoDivide = preDivide !== null && JSON.stringify(items) === postDivideJson;
+  function undoDivide() {
+    if (!preDivide) return;
+    onItems(preDivide);
+    setPreDivide(null);
+    setPostDivideJson('');
+  }
+  /** v2.2.50 (item 3): every line back to its size's price (per-tablet price for tablet lines). */
+  function resetPrices() { onItems(algResetLinePrices(db, items)); }
 
   return (
     <div className="alg-card">
@@ -446,10 +513,11 @@ function ALGItemBuilder({ db, items, onItems, onAddForm }: { db: ALGDb; items: A
         ) : (
           <input placeholder="Potency" value={potency} onChange={e => setPotency(e.target.value)} />
         )}
-        <input placeholder="Dose" value={dose} list="alg-dose-opts" onChange={e => { setDose(e.target.value); doseForForm.current = doseForm; }} />
-        <datalist id="alg-dose-opts">
-          {algDoseSuggestionsForForm(doseForm).map(s => <option key={s} value={s} />)}
-        </datalist>
+        {/* v2.2.50 (item 5): custom dose dropdown — the full list on focus
+            (5/10/15/20…), filtered while typing; the native datalist hid
+            everything but the typed text. Free text still works. */}
+        <ALGSuggestInput value={dose} getSuggestions={algDoseSuggest(doseForm)} applySuggestion={algApplyDose} closeOnAccept selectOnFocus
+          placeholder="Dose" ariaLabel="Dose" onChange={v => { setDose(v); doseForForm.current = doseForm; }} />
         <select value={ALG_FREQUENCIES.includes(freq) ? freq : ALG_FREQ_CUSTOM} onChange={e => setFreq(e.target.value === ALG_FREQ_CUSTOM ? '' : e.target.value)} aria-label="Frequency">
           {ALG_FREQUENCIES.map(x => <option key={x}>{x}</option>)}
           <option value={ALG_FREQ_CUSTOM}>{ALG_FREQ_CUSTOM}</option>
@@ -457,7 +525,7 @@ function ALGItemBuilder({ db, items, onItems, onAddForm }: { db: ALGDb; items: A
         {!ALG_FREQUENCIES.includes(freq) && (
           <input placeholder="Custom frequency (e.g. 1 dose every 5 days)" value={freq} onChange={e => setFreq(e.target.value)} aria-label="Custom frequency" />
         )}
-        <select value={timing} onChange={e => setTiming(e.target.value)} aria-label="Timing">{TIMING.map(x => <option key={x} value={x}>{x || 'Timing'}</option>)}</select>
+        <select value={timing} onChange={e => setTiming(e.target.value)} aria-label="Timing">{algTimingOptions(timing).map(x => <option key={x} value={x}>{x || 'Timing'}</option>)}</select>
         <button className="alg-btn alg-sm" onClick={add}>Add to prescription</button>
       </div>
       {err && <em className="alg-err">{err}</em>}
@@ -520,8 +588,7 @@ function ALGItemBuilder({ db, items, onItems, onAddForm }: { db: ALGDb; items: A
             <h2 id="alg-edit-line-title">Edit medicine</h2>
             <p>{editing.code ? `${editing.code} · ` : ''}{String(editing.name)}</p>
             <div className="alg-edit-fields">
-              <label>Dose<input value={edDose} list="alg-edit-dose-opts" onChange={e => setEdDose(e.target.value)} aria-label="Dose" /></label>
-              <datalist id="alg-edit-dose-opts">{algDoseSuggestionsForForm(edForm || undefined).map(s => <option key={s} value={s} />)}</datalist>
+              <label>Dose<ALGSuggestInput value={edDose} getSuggestions={algDoseSuggest(edForm || undefined)} applySuggestion={algApplyDose} closeOnAccept selectOnFocus onChange={setEdDose} ariaLabel="Dose" /></label>
               <label>Frequency
                 <select value={ALG_FREQUENCIES.includes(edFreq) ? edFreq : ALG_FREQ_CUSTOM} onChange={e => setEdFreq(e.target.value === ALG_FREQ_CUSTOM ? '' : e.target.value)} aria-label="Frequency">
                   {ALG_FREQUENCIES.map(x => <option key={x}>{x}</option>)}
@@ -531,18 +598,36 @@ function ALGItemBuilder({ db, items, onItems, onAddForm }: { db: ALGDb; items: A
               {!ALG_FREQUENCIES.includes(edFreq) && (
                 <label>Custom frequency<input placeholder="Custom frequency (e.g. 1 dose every 5 days)" value={edFreq} onChange={e => setEdFreq(e.target.value)} aria-label="Custom frequency" /></label>
               )}
-              <label>Timing<select value={edTiming} onChange={e => setEdTiming(e.target.value)} aria-label="Timing">{TIMING.map(x => <option key={x} value={x}>{x || 'Timing'}</option>)}</select></label>
+              <label>Timing<select value={edTiming} onChange={e => setEdTiming(e.target.value)} aria-label="Timing">{algTimingOptions(edTiming).map(x => <option key={x} value={x}>{x || 'Timing'}</option>)}</select></label>
               <label>Quantity<input inputMode="numeric" value={edQty} onChange={e => setEdQty(e.target.value)} aria-label="Quantity" /></label>
               {edIsSyrup ? (
                 <label>Size<input placeholder="Size (e.g. 120ml)" value={edSize} list="alg-edit-syrup-size-opts" aria-label="Size" onChange={e => setEdSize(e.target.value)} /></label>
-              ) : edIsCompound ? null : edIsDrops ? (
-                <label>Potency
-                  <select value={edPotency} onChange={e => setEdPotency(e.target.value)} aria-label="Potency">
-                    <option value="">Potency</option>{edPotencyOptions.map(p => <option key={p} value={p}>{p}</option>)}
-                  </select>
-                </label>
               ) : (
-                <label>Potency<input placeholder="Potency" value={edPotency} onChange={e => setEdPotency(e.target.value)} aria-label="Potency" /></label>
+                <>
+                  {!edIsCompound && (edIsDrops ? (
+                    <label>Potency
+                      <select value={edPotency} onChange={e => setEdPotency(e.target.value)} aria-label="Potency">
+                        <option value="">Potency</option>{edPotencyOptions.map(p => <option key={p} value={p}>{p}</option>)}
+                      </select>
+                    </label>
+                  ) : (
+                    <label>Potency<input placeholder="Potency" value={edPotency} onChange={e => setEdPotency(e.target.value)} aria-label="Potency" /></label>
+                  ))}
+                  {/* v2.2.50 (item 4): Size for drops/compounds — changing it
+                      re-prices the line to that variant's price (the hint
+                      shows the result before saving). */}
+                  {edSizeOptions.length > 0 && (
+                    <>
+                      <label>Size
+                        <select value={edVariantId} onChange={e => setEdVariantId(e.target.value)} aria-label="Size">
+                          {!edSizeOption && <option value="">{editing.size ? `${editing.size} (current)` : 'Size'}</option>}
+                          {edSizeOptions.map(o => <option key={o.variantId} value={o.variantId}>{o.size} · Rs {o.price}</option>)}
+                        </select>
+                      </label>
+                      {edSizeOption && <p className="alg-hint">Unit price {algMoney(edSizeOption.price)} · Line total {algMoney(algLineTotal(Math.max(1, Math.round(algNum(edQty) || 1)), edSizeOption.price))}</p>}
+                    </>
+                  )}
+                </>
               )}
               <datalist id="alg-edit-syrup-size-opts">{ALG_SYRUP_SIZES.map(s => <option key={s} value={s} />)}</datalist>
             </div>
@@ -556,8 +641,10 @@ function ALGItemBuilder({ db, items, onItems, onAddForm }: { db: ALGDb; items: A
       <div className="alg-row alg-total-row" style={{ marginTop: 12 }}>
         <label>Total amount (Rs)<input inputMode="numeric" placeholder="e.g. 16000" value={flatTotal} onChange={e => setFlatTotal(e.target.value)} aria-label="Total amount" /></label>
         <button className="alg-btn alg-sm" onClick={divide}>Divide across medicines</button>
+        {canUndoDivide && <button className="alg-btn alg-sm alg-ghost" onClick={undoDivide}>Undo divide</button>}
+        {items.length > 0 && <button className="alg-btn alg-sm alg-ghost" onClick={resetPrices}>Reset prices</button>}
       </div>
-      <p className="alg-sub">Divides the total across the medicines above, in proportion to their current prices, with rounded amounts — first line to the nearest 100, the rest to the nearest 50. Each price stays editable afterwards.</p>
+      <p className="alg-sub">Divides the total across the medicines above, in proportion to their current prices, with rounded amounts — first line to the nearest 100, the rest to the nearest 50. Each price stays editable afterwards. Undo divide brings the old prices back; Reset prices returns every line to its size's price.</p>
       {divErr && <em className="alg-err">{divErr}</em>}
     </div>
   );

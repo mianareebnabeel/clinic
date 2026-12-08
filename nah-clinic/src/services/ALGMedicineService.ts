@@ -1,4 +1,4 @@
-import type { ALGCompound, ALGDb, ALGMedicine, ALGPriceVariant } from '../types/ALGTypes';
+import type { ALGCompound, ALGDb, ALGMedicine, ALGPriceVariant, ALGRxItem } from '../types/ALGTypes';
 import { algNextComboCode, algNextSingleCode } from './ALGMedicineCodes';
 import { algCompareName, algGenId, algNum } from '../utils/ALGUtils';
 
@@ -85,9 +85,9 @@ export function algDoseDefaultForForm(form: string | undefined): string | undefi
   return ALG_DOSE_DEFAULTS[form];
 }
 
-/** Dose suggestions per form for the builder's Dose datalist (v2.2.20). A bottle (combination) suggests drops doses (v2.2.23, item 6). v2.2.31 (item 6): syrup doses are SPOONS, not millilitres — a patient measures a syrup with a spoon, and "5 ml" meant nothing at the bedside. */
+/** Dose suggestions per form for the builder's Dose field (v2.2.20; custom dropdown since v2.2.50). A bottle (combination) suggests drops doses (v2.2.23, item 6). v2.2.31 (item 6): syrup doses are SPOONS, not millilitres — a patient measures a syrup with a spoon, and "5 ml" meant nothing at the bedside. v2.2.50 (item 5): drops list carries 5/10/15/20 first (the clinic's working doses), then 2/3. */
 export function algDoseSuggestionsForForm(form: string | undefined): string[] {
-  if (form === 'Drops' || form === 'Bottle') return ['5 Drops', '10 Drops', '2 Drops', '3 Drops'];
+  if (form === 'Drops' || form === 'Bottle') return ['5 Drops', '10 Drops', '15 Drops', '20 Drops', '2 Drops', '3 Drops'];
   if (form === 'Tablet') return ['1 Tablet', '2 Tablets'];
   if (form === 'Syrup') return ['1 Tea Spoon', '2 Tea Spoons', '1 Table Spoon', '1/2 Tea Spoon'];
   if (form === 'Powder') return ['1 Powder', '1 tsp', '2 tsp'];
@@ -118,6 +118,69 @@ export function algRxLineSize(kind: 'single' | 'compound', isSyrup: boolean, siz
   if (isSyrup) return size.trim() || undefined;
   if (pickedVariant?.form === 'Drops') return `${pickedVariant.qty} ${pickedVariant.unit}`;
   return undefined;
+}
+
+/** Finds the medicine or compound a prescription line came from: by its permanent code first, then by name (old lines may carry no code). */
+function algLineSource(db: ALGDb, item: ALGRxItem): { variants: ALGPriceVariant[]; medicine?: ALGMedicine } | undefined {
+  const code = String(item.code ?? '').trim();
+  const name = String(item.name ?? '').trim().toLowerCase();
+  if (item.itemType === 'compound') {
+    const c = db.compounds.find(x => (code && x.code === code) || x.name.trim().toLowerCase() === name);
+    return c ? { variants: c.priceVariants ?? [] } : undefined;
+  }
+  const m = db.medicines.find(x => (code && x.code === code) || x.name.trim().toLowerCase() === name);
+  return m ? { variants: m.priceVariants ?? [], medicine: m } : undefined;
+}
+
+/** The size label a variant gives a line — the same "10 ml" text algRxLineSize stores. */
+export function algVariantSizeLabel(v: ALGPriceVariant): string { return `${v.qty} ${v.unit}`; }
+
+export interface ALGLineSizeOption { variantId: string; size: string; price: number }
+
+/**
+ * Size choices for editing a line (v2.2.50, item 4): the variants of the
+ * line's own form — Drops variants for a drops single, Bottle variants for
+ * a compound — smallest first, so 10 ml can become 30 ml in Edit instead of
+ * remove-and-re-add. Tablet and powder lines carry no size (the quantity
+ * covers them) and syrups keep their free-text size, so those return [].
+ * A line whose medicine/compound no longer exists also returns [].
+ */
+export function algLineSizeOptions(db: ALGDb, item: ALGRxItem): ALGLineSizeOption[] {
+  const src = algLineSource(db, item);
+  if (!src) return [];
+  const form = item.itemType === 'compound' ? 'Bottle' : item.form;
+  if (form !== 'Drops' && form !== 'Bottle') return [];
+  const seen = new Set<string>();
+  return src.variants
+    .filter(v => v.form === form)
+    .map(v => ({ variantId: v.id, size: algVariantSizeLabel(v), price: Math.max(0, algNum(v.price)), qtyNum: algNum(v.qty) }))
+    .filter(o => (seen.has(o.size) ? false : (seen.add(o.size), true)))
+    .sort((a, b) => a.qtyNum - b.qtyNum)
+    .map(({ variantId, size, price }) => ({ variantId, size, price }));
+}
+
+/**
+ * The default unit price a line resets to (v2.2.50, item 3 — Reset
+ * prices): a tablet line's per-tablet price; otherwise the price of the
+ * variant the line's size names; failing that, the variant priced at the
+ * line's current unit price (the variant it was priced from — reset is a
+ * no-op for an untouched line); failing that, the first variant of the
+ * line's form (for drops that is the clinic's standard 10 ml). Undefined
+ * when the line's medicine/compound or a matching variant cannot be
+ * resolved — the caller keeps the line's current price then.
+ */
+export function algLineDefaultUnitPrice(db: ALGDb, item: ALGRxItem): number | undefined {
+  const src = algLineSource(db, item);
+  if (!src) return undefined;
+  if (item.itemType !== 'compound' && item.form === 'Tablet' && src.medicine) return algPerTabletPrice(src.medicine);
+  const form = item.itemType === 'compound' ? 'Bottle' : item.form;
+  const ofForm = src.variants.filter(v => v.form === form);
+  const size = String(item.size ?? '').trim();
+  const bySize = size ? ofForm.find(v => algVariantSizeLabel(v) === size) : undefined;
+  const unit = item.unitPrice !== undefined && item.unitPrice !== null ? algNum(item.unitPrice) : undefined;
+  const byPrice = unit !== undefined ? ofForm.find(v => algNum(v.price) === unit) : undefined;
+  const v = bySize ?? byPrice ?? ofForm[0];
+  return v ? Math.max(0, algNum(v.price)) : undefined;
 }
 
 /**

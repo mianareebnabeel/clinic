@@ -70,6 +70,36 @@ export function algPatientMatchesQuery(p: ALGPatient, q: string): boolean {
   return p.name.toLowerCase().includes(t) || p.patientCode.toLowerCase().includes(t) || p.contact.includes(t);
 }
 
+/**
+ * New Visit patient-picker match (v2.2.50, item 6): name or patient code by
+ * substring (case-insensitive), phone by DIGITS — "0300111" finds
+ * "0300-1111101" and "0300-111" finds it too, because dashes and spaces in
+ * stored numbers never match what a person types. An empty query matches
+ * everyone (the picker opens on the first patients).
+ */
+export function algPatientPickerMatches(p: ALGPatient, q: string): boolean {
+  const t = q.trim().toLowerCase();
+  if (!t) return true;
+  if (p.name.toLowerCase().includes(t) || p.patientCode.toLowerCase().includes(t)) return true;
+  const digits = t.replace(/\D/g, '');
+  return digits.length > 0 && String(p.contact ?? '').replace(/\D/g, '').includes(digits);
+}
+
+/** Patients matching the picker query, in db order (no silent re-sorting — the doctor's register order stays). */
+export function algPatientPickerFilter(patients: ALGPatient[], q: string): ALGPatient[] {
+  return patients.filter(p => algPatientPickerMatches(p, q));
+}
+
+/** How many patients the picker shows before "See more", and how many each "See more" adds (v2.2.50, item 6). */
+export const ALG_PATIENT_PICKER_FIRST = 5;
+export const ALG_PATIENT_PICKER_STEP = 10;
+
+/** One picker page: the visible slice plus whether more matches wait behind "See more". */
+export function algPatientPickerPage<T>(matches: T[], shown: number): { page: T[]; hasMore: boolean; remaining: number } {
+  const page = matches.slice(0, Math.max(0, shown));
+  return { page, hasMore: matches.length > page.length, remaining: matches.length - page.length };
+}
+
 /** id and patientCode are permanent: they are never changed by an edit. */
 export function algUpdatePatient(db: ALGDb, id: string, v: ALGPatientInput): ALGDb {
   return { ...db, patients: db.patients.map(p => (p.id === id ? { ...p, ...v, name: v.name.trim() } : p)) };

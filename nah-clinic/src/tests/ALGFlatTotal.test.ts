@@ -86,6 +86,64 @@ describe('flat total division — proportional to each line price, with rounded 
   });
 });
 
+describe('flat total division — unit prices stay consistent (v2.2.50, item 2)', () => {
+  // The builder shows "qty × Rs unit = total". Divide used to change only
+  // the total, leaving the ORIGINAL unit price on screen ("1 × Rs 500 =
+  // Rs 800" — the clinic PC screenshot). Every divided line must now
+  // satisfy algLineTotal(qty, unitPrice) === price.
+  const priced = (name: string, qty: number, unitPrice: number): ALGRxItem =>
+    ({ itemType: 'single', name, qty, unitPrice, price: qty * unitPrice });
+  const consistent = (items: ALGRxItem[]) => items.forEach(i => {
+    expect(i.unitPrice).toBeDefined();
+    expect(Math.round((i.qty ?? 1) * Number(i.unitPrice))).toBe(i.price);
+  });
+
+  it('the clinic-PC case: 1 × 500 and 1 × 450 divided over Rs 1500 read 1 × 800 and 1 × 700', () => {
+    const r = algDivideTotal([priced('Rhus Toxicodendron', 1, 500), priced('Carbo Vegetabilis', 1, 450)], 1500);
+    expect(r.items.map(i => i.price)).toEqual([800, 700]);
+    expect(r.items.map(i => i.unitPrice)).toEqual([800, 700]);
+    consistent(r.items);
+  });
+  it('a tablet line (qty 20) gets a per-tablet unit price that reproduces its divided total', () => {
+    const r = algDivideTotal([priced('Tablets', 20, 10), priced('Drops', 1, 450)], 1000);
+    consistent(r.items);
+    expect(r.items.reduce((s, i) => s + Number(i.price), 0)).toBe(1000);
+  });
+  it('the single-medicine branch sets the unit price too', () => {
+    const r = algDivideTotal([priced('A', 2, 450)], 1000);
+    expect(r.items[0].price).toBe(1000);
+    expect(r.items[0].unitPrice).toBe(500);
+    consistent(r.items);
+  });
+  it('the single-active-line branch zeroes the other lines consistently', () => {
+    const r = algDivideTotal([priced('A', 1, 0), priced('B', 1, 450)], 600);
+    expect(r.items.map(i => i.price)).toEqual([0, 600]);
+    expect(r.items.map(i => i.unitPrice)).toEqual([0, 600]);
+    consistent(r.items);
+  });
+  it('an awkward split (Rs 100 over qty 3) still multiplies back exactly', () => {
+    const r = algDivideTotal([priced('A', 3, 30), priced('B', 1, 10)], 100);
+    consistent(r.items);
+    expect(r.items.reduce((s, i) => s + Number(i.price), 0)).toBe(100);
+  });
+  it('every line of every sweep stays consistent, whatever the quantities', () => {
+    const totals = [100, 999, 1000, 1554, 6000];
+    const qtySets = [[1, 1], [20, 1], [3, 2, 1], [1, 20, 5], [2, 2]];
+    for (const t of totals) for (const qs of qtySets) {
+      const lines = qs.map((q, k) => priced(`M${k}`, q, 100 + k * 150));
+      const r = algDivideTotal(lines, t);
+      expect(r.error).toBeUndefined();
+      expect(r.items.reduce((s, i) => s + Number(i.price), 0)).toBe(t);
+      consistent(r.items);
+    }
+  });
+  it('old lines without qty/unit divide as 1 × the new price', () => {
+    const r = algDivideTotal([item('A', 450), item('B', 450)], 1000);
+    expect(r.items.map(i => i.unitPrice)).toEqual([500, 500]);
+    consistent(r.items);
+  });
+});
+
 describe('consultation fee default Rs 500', () => {
   it('every new prescription defaults to Rs 500', () => {
     expect(ALG_DEFAULT_CONSULT_FEE).toBe(500);

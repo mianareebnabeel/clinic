@@ -129,7 +129,7 @@ describe('v2.2.23 (6) — a combination resets the dose to its own form', () => 
   it('Bottle maps to the drops dose (5 Drops), never a tablet dose', () => {
     expect(ALG_DOSE_DEFAULTS.Bottle).toBe('5 Drops');
     expect(algDoseDefaultForForm('Bottle')).toBe('5 Drops');
-    expect(algDoseSuggestionsForForm('Bottle')).toEqual(['5 Drops', '10 Drops', '2 Drops', '3 Drops']);
+    expect(algDoseSuggestionsForForm('Bottle')).toEqual(['5 Drops', '10 Drops', '15 Drops', '20 Drops', '2 Drops', '3 Drops']); // v2.2.50 (item 5): 15/20 added
   });
   it('the builder tracks the dose by the dose form (Bottle → Drops) and hides potency for combinations', () => {
     const nv = src('../features/ALGNewVisit.tsx');
@@ -291,19 +291,19 @@ describe('v2.2.23 (4) — glassy dashboard: frosted glass over a warm blurred ba
 
 describe('v2.2.23 — version bump', () => {
   it('the app version constant is 2.2.45', () => {
-    expect(ALG_APP_VERSION).toBe('2.2.48');
+    expect(ALG_APP_VERSION).toBe('2.2.50');
   });
   it('the manifest declares versionCode 46 / versionName 2.2.45', () => {
     const xml = src('../../../nahc-android/app/src/main/AndroidManifest.xml');
-    expect(xml).toContain('android:versionCode="50"');
-    expect(xml).toContain('android:versionName="2.2.48"');
+    expect(xml).toContain('android:versionCode="52"');
+    expect(xml).toContain('android:versionName="2.2.50"');
   });
   it('the service-worker cache name is bumped to v2.2.42', () => {
     const sw = src('../../public/sw.js');
-    expect(sw).toContain("nahc-clinic-v2.2.48");
+    expect(sw).toContain("nahc-clinic-v2.2.50");
   });
   it('the web package version is 2.2.45 and the desktop package stays 2.2.30 until the 2.2.45 exe build (APK-only release)', () => {
-    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.48');
-    expect(JSON.parse(src('../../../nah-clinic-desktop/package.json')).version).toBe('2.2.48');
+    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.50');
+    expect(JSON.parse(src('../../../nah-clinic-desktop/package.json')).version).toBe('2.2.50');
   });
 });

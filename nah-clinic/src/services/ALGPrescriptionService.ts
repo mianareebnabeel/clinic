@@ -1,7 +1,7 @@
 import type { ALGDb, ALGDiscount, ALGPrescription, ALGRxItem, ALGVisitType } from '../types/ALGTypes';
 import { algGenId, algNum, algToday } from '../utils/ALGUtils';
 import { algGrandTotal, algResolveDiscount, algWaivedFeeAmount } from './ALGDiscount';
-import { algLineTotal } from './ALGMedicineService';
+import { algLineDefaultUnitPrice, algLineTotal } from './ALGMedicineService';
 import { algParseRxNumber } from './ALGMigration';
 
 /** The clinic's fixed consultation fee: pre-filled on every new prescription (still editable per visit). Kept as the fallback when no default is saved in Settings (v2.2.19, m31). */
@@ -21,6 +21,19 @@ export const ALG_FREQUENCIES = [
 ];
 /** The picker entry that switches to a free-text frequency input. Never stored as a frequency itself. */
 export const ALG_FREQ_CUSTOM = 'Custom…';
+
+/** Dose timings offered in the builder and the line editor (the empty entry is the "Timing" placeholder — no timing recorded). */
+export const ALG_TIMINGS = ['', 'Before meal', 'After meal', 'Empty stomach', 'With water'];
+
+/**
+ * Timing options for a select holding `current` (v2.2.50, item 4): a stored
+ * timing outside the standard list (typed by hand, or filled by the
+ * assistant with different casing) is prepended so the select always SHOWS
+ * the line's real timing instead of falling back to the placeholder.
+ */
+export function algTimingOptions(current: string): string[] {
+  return current && !ALG_TIMINGS.includes(current) ? [current, ...ALG_TIMINGS] : ALG_TIMINGS;
+}
 
 /** Old records have no visit type — they are physical visits. */
 export function algVisitType(r: { visitType?: string | null }): ALGVisitType {
@@ -87,7 +100,7 @@ export function algMoveRxItem(items: ALGRxItem[], index: number, dir: -1 | 1): A
  * builder table displays them. An out-of-range index returns the list
  * unchanged.
  */
-export interface ALGRxItemPatch { dose?: string; freq?: string; timing?: string; qty?: number; potency?: string; size?: string }
+export interface ALGRxItemPatch { dose?: string; freq?: string; timing?: string; qty?: number; potency?: string; size?: string; unitPrice?: number }
 export function algEditRxItem(items: ALGRxItem[], index: number, patch: ALGRxItemPatch): ALGRxItem[] {
   if (index < 0 || index >= items.length) return items;
   return items.map((it, k) => {
@@ -101,9 +114,13 @@ export function algEditRxItem(items: ALGRxItem[], index: number, patch: ALGRxIte
       if (patch.size) next.size = patch.size;
       else delete next.size;
     }
-    if (patch.qty !== undefined) {
-      const q = Math.max(1, Math.round(algNum(patch.qty) || 1));
-      const unit = it.unitPrice ?? algNum(it.price);
+    // v2.2.50 (item 4): a size change carries the new variant's unit price,
+    // so qty and unit price re-price together (qty × unit = total, as the
+    // builder table shows). A qty-only patch keeps the old behaviour (the
+    // current unit price, old lines reading as 1 × the line price).
+    if (patch.qty !== undefined || patch.unitPrice !== undefined) {
+      const q = Math.max(1, Math.round(algNum(patch.qty !== undefined ? patch.qty : it.qty) || 1));
+      const unit = patch.unitPrice !== undefined ? Math.max(0, algNum(patch.unitPrice)) : (it.unitPrice ?? algNum(it.price));
       next.qty = q;
       next.unitPrice = unit;
       next.price = algLineTotal(q, unit);
@@ -148,19 +165,28 @@ export function algDivideTotal(items: ALGRxItem[], total: number): { items: ALGR
   const t = Math.round(algNum(total));
   if (t <= 0) return { items, error: 'Enter a total amount above zero.' };
   if (items.length === 0) return { items, error: 'Add medicines first.' };
-  if (items.length === 1) return { items: [{ ...items[0], price: t }] };
+  // v2.2.50 (item 2): a divided price must carry its unit price with it —
+  // the builder shows "qty × Rs unit = total", and divide used to change
+  // only the total, leaving the ORIGINAL unit price on screen ("1 × Rs 500
+  // = Rs 800"). The unit price is the divided price ÷ qty (4 decimals max,
+  // so algLineTotal(qty, unit) still reproduces the price exactly).
+  const withPrice = (it: ALGRxItem, price: number): ALGRxItem => {
+    const q = Math.max(1, Math.round(algNum(it.qty) || 1));
+    return { ...it, price, unitPrice: Math.round((price / q) * 10000) / 10000 };
+  };
+  if (items.length === 1) return { items: [withPrice(items[0], t)] };
   const weights = items.map(i => Math.max(0, algNum(i.price)));
   const sum = weights.reduce((s, w) => s + w, 0);
   // The lines the total actually splits over: positive-weight lines when any
   // exist, otherwise all lines equally (the all-zero case).
   const active = sum > 0 ? weights.map((w, k) => (w > 0 ? k : -1)).filter(k => k >= 0) : items.map((_, k) => k);
-  if (active.length === 1) return { items: items.map((it, k) => ({ ...it, price: k === active[0] ? t : 0 })) };
+  if (active.length === 1) return { items: items.map((it, k) => withPrice(it, k === active[0] ? t : 0)) };
   const shares = sum > 0 ? active.map(k => (t * weights[k]) / sum) : active.map(() => t / active.length);
   const exact = algDivideExact(shares, t);
   const assign = (vals: number[]) => {
     const prices = new Array(items.length).fill(0);
     vals.forEach((v, j) => { prices[active[j]] = v; });
-    return { items: items.map((it, k) => ({ ...it, price: prices[k] })) };
+    return { items: items.map((it, k) => withPrice(it, prices[k])) };
   };
   if (t < 100) return assign(exact);
   const n = shares.length;
@@ -177,6 +203,22 @@ export function algDivideTotal(items: ALGRxItem[], total: number): { items: ALGR
   if (last < 50) return assign(exact);
   prices[n - 1] = last;
   return assign(prices);
+}
+
+/**
+ * Resets every line to its default price (v2.2.50, item 3): each line's
+ * unit price goes back to its variant's price (per-tablet price for tablet
+ * lines) and the line total follows (qty × unit). A line whose medicine or
+ * variant cannot be resolved keeps its current price untouched. Returns a
+ * NEW array; the input is untouched. Pure — unit-tested without a DOM.
+ */
+export function algResetLinePrices(db: ALGDb, items: ALGRxItem[]): ALGRxItem[] {
+  return items.map(it => {
+    const unit = algLineDefaultUnitPrice(db, it);
+    if (unit === undefined) return it;
+    const q = Math.max(1, Math.round(algNum(it.qty) || 1));
+    return { ...it, qty: q, unitPrice: unit, price: algLineTotal(q, unit) };
+  });
 }
 
 export function algRxToInput(db: ALGDb, rx: ALGPrescription): ALGRxInput {

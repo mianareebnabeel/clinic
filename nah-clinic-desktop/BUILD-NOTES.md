@@ -45,12 +45,13 @@ Android APK had (fixed there with a localhost server).
 `main.js` therefore registers a privileged custom scheme before the app is
 ready — `protocol.registerSchemesAsPrivileged([{ scheme: 'app',
 privileges: { standard: true, secure: true, supportFetch: true,
-corsEnabled: true } }])` — and serves the bundled files with
-`protocol.handle('app', ...)` from the `app/` directory, loading
-`app://index.html`. The handler resolves the request path safely (no `..`
-escapes, `/` defaults to `index.html`, 404 for missing files) and serves
-via `net.fetch('file://...')` so MIME types come from the extension, with
-an `fs.readFileSync` + MIME-map fallback. `webSecurity` is NOT disabled.
+corsEnabled: true } }])` — and serves the bundled files from the `app/`
+directory, loading `app://index.html`. Since the Windows 8 rebuild
+(2026-12-07, see below) the handler is `protocol.registerFileProtocol`
+(Electron 22 has no `protocol.handle`); it resolves the request path safely
+(no `..` escapes, `/` defaults to `index.html`, not-found for missing files)
+and serves via Chromium's file fetcher (MIME from extension, asar-aware).
+`webSecurity` is NOT disabled.
 The web app's service-worker registration only runs on http/https, so it
 stays inert on `app://` — fine, the assets are local anyway.
 
@@ -82,6 +83,54 @@ Two workarounds were needed to build the NSIS installer on this Linux VM:
 Without the patch the Windows build fails after ~4 min with
 `wine process failed ERR_ELECTRON_BUILDER_CANNOT_EXECUTE` (exit code null);
 without wine it fails immediately with `spawn wine ENOENT`.
+
+## Verified 2026-12-07 (v2.2.49 Win8 rebuild — Electron 22.3.27)
+
+- WHY: the clinic PC is Windows 8 (6.2.9200, 64-bit). The v2.2.49 installer
+  built on Electron 45.3.1 installed fine but the app showed "This app
+  can't run on your PC" (Electron 23+ dropped Windows 7/8/8.1). Rebuilt the
+  SAME v2.2.49 web app (bundle `index-By9HrCgQ.js`, hash `fff88496…`,
+  unchanged) on **Electron 22.3.27** (last 22.x; supports Win7/8/8.1),
+  pinned exact in package.json. electron-builder stayed 26.18.0 (packages
+  Electron 22 fine; NsisTarget.js LOCAL PATCH survived the npm install —
+  back it up before any future `npm install` and re-check after).
+- main.js: `protocol.handle`/`net.fetch` (Electron 25+) replaced with
+  `protocol.registerFileProtocol('app', …)` (callback form), behaviour
+  preserved (traversal guard → ERR_ACCESS_DENIED, missing → ERR_FILE_NOT_FOUND,
+  Chromium file fetcher serves MIME-by-extension, asar-aware).
+  `registerSchemesAsPrivileged` unchanged; nodeIntegration OFF,
+  contextIsolation ON, no preload, no file:// load. Verification marker
+  from now on: `registerFileProtocol('app', …)` + `loadURL('app://index.html')`
+  (older sections below say `protocol.handle` — that was the Electron 45 era).
+- Launch-tested the PACKAGED Linux app (Electron 22.3.27) under Xvfb + CDP:
+  `app://index.html/`, `__nahcBooted === true`, login screen, zero console
+  errors, no Node leak (`window.require`/`process` undefined); userAgent
+  `naseem-ashraf-clinic/2.2.49 Chrome/108.0.5359.215 Electron/22.3.27`.
+- Windows NSIS installer: exit 0 (wine 11.21 + LOCAL PATCH);
+  `dist/builder-debug.yml` line 97 `!include "…/build/installer.nsh"`;
+  `v2230/nsis-verify.py` firstheader PASS (stub 58,368 + following
+  81,988,259 = 82,046,627), all 5 `NAHC:` pre-clean markers FOUND in the
+  compiled header. Asar verified (fresh extract `.verify-tmp/v2249-win8`):
+  main.js identical to source, package.json 2.2.49, bundle hash `fff88496…`,
+  CDS markers present, no `sw.js`, Nastaleeq only. Windows exe Electron
+  version proven by `strings` (`Electron v22.3.27`,
+  `Chrome/108.0.5359.215 Electron/22.3.27`) + build log + Linux userAgent.
+  Windows .exe verified at file level only — real Win8 run is the user's PC.
+- Security: Electron 22 is END-OF-LIFE (Chromium 108, no patches) — accepted
+  for Win8 compatibility; mitigations: local-only `app://` content,
+  nodeIntegration OFF, contextIsolation ON, no preload, bundle secrets scan
+  clean (only Supabase publishable key). npm audit still 403-blocked
+  (Unverified). If the clinic PC moves to Win10/11, rebuild on current
+  Electron (restore protocol.handle handler from git history / v2.2.49
+  Electron 45 build).
+- Deliverables (`~/workspace/your_files/`): `NAHC-Clinic-Setup-2.2.49-Win8.exe`
+  82,046,627 B, SHA-256
+  `07034a66e8ea2a116bfba48aa5e6ea004056730ec3e9265adae57232cf80d059`;
+  `window 8.zip` 82,033,365 B, SHA-256
+  `775336c333f73b84ffde4cfcd49a75bdaca9d053676671cee348ba444f818f18`
+  (contains the Win8 exe). Installs over the broken Electron 45 install
+  (same appId/productName/folder; pre-clean replaces it; %APPDATA% data
+  untouched).
 
 ## Verified 2026-11-16 (v2.2.30-Fixed, installer-only rebuild — tolerates a damaged old uninstaller)
 

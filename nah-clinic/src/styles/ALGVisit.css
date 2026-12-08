@@ -68,6 +68,22 @@ table.alg-compact-rows th.alg-c-num, table.alg-compact-rows td.alg-c-num { width
 /* v2.2.27 (P1): the dropdown cap footer — "Showing 50 of 1,027 — type to
    narrow down". Not an option (no pointer, not selectable). */
 .alg-combo-more { color: var(--alg-soft); font-size: .85rem; cursor: default !important; border-top: 1px solid var(--alg-line-soft); }
+/* v2.2.50: patient picker rows (phone on the right), the match-count line,
+   the "See more" pager and the footer action row. */
+.alg-combo-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.alg-combo-sub { margin-left: auto; padding-left: .8rem; color: var(--alg-soft); font-size: .85rem; white-space: nowrap; }
+.alg-combo-count { color: var(--alg-soft); font-size: .85rem; cursor: default !important; border-bottom: 1px solid var(--alg-line-soft); min-height: 0 !important; }
+.alg-combo-seemore, .alg-combo-footer { padding: 0 !important; min-height: 0 !important; }
+.alg-combo-seemore { border-top: 1px solid var(--alg-line-soft); }
+.alg-combo-footer { border-top: 1px solid var(--alg-line-soft); }
+.alg-combo-seemore button, .alg-combo-footer button { width: 100%; text-align: left; background: none; border: 0; font: inherit; padding: .6rem .7rem; min-height: 40px; cursor: pointer; color: var(--alg-ink); border-radius: var(--alg-radius-sm); }
+.alg-combo-footer button { color: var(--alg-primary); font-weight: 700; }
+.alg-combo-seemore button:hover, .alg-combo-footer button:hover { background: var(--alg-primary-soft); }
+/* v2.2.50: free-text suggestion fields (dose + clinical autocomplete) —
+   the wrapper anchors the shared dropdown list; the input itself keeps
+   the surrounding form/builder styling. */
+.alg-suggest { position: relative; min-width: 0; }
+.alg-suggest input, .alg-suggest textarea { width: 100%; box-sizing: border-box; }
 @media (max-width: 860px) { .alg-b-med { grid-column: 1 / -1; } .alg-b-variant { grid-column: 1 / -1; } .alg-combo input { font-size: 16px; } }
 
 .alg-form .alg-check input, .alg-check input[type=checkbox], .alg-langs input[type=radio] { width: auto; min-width: 0; }
