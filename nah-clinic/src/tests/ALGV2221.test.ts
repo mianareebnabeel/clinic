@@ -148,6 +148,6 @@ describe('v2.2.21 — system back button: wiring', () => {
   });
 
   it('the app version constant is 2.2.45', () => {
-    expect(ALG_APP_VERSION).toBe('2.2.52');
+    expect(ALG_APP_VERSION).toBe('2.2.53');
   });
 });

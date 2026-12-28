@@ -5,6 +5,8 @@ import { algRangeDays } from '../services/ALGMonitoringService';
 import { ALG_EXPENSE_CATEGORIES, algDeleteExpense, algExpenseByCategory, algExpensesIn, algSaveExpense, algValidateExpense, type ALGExpenseInput } from '../services/ALGExpenseService';
 import { algCsv } from '../services/ALGReportService';
 import { algDownloadText, algMoney, algToday } from '../utils/ALGUtils';
+import ALGPageFooter from '../components/ALGPageFooter';
+import { algUsePagedList } from '../utils/ALGListPage';
 import '../styles/ALGPatients.css';
 import '../styles/ALGMonitoring.css';
 
@@ -17,6 +19,7 @@ export default function ALGExpenses({ db, onChange, startAdding }: { db: ALGDb; 
   const list = useMemo(() => algExpensesIn(db, range), [db, range]);
   const total = list.reduce((s, e) => s + e.amount, 0); const byCat = algExpenseByCategory(list);
   const cats = [...new Set([...ALG_EXPENSE_CATEGORIES, ...db.expenses.map(e => e.category)])];
+  const listPage = algUsePagedList(list, `${range.from}|${range.to}`, 15);
 
   function save() {
     const e = algValidateExpense(f); if (Object.keys(e).length) { setErr(Object.values(e)[0]); return; }
@@ -43,10 +46,11 @@ export default function ALGExpenses({ db, onChange, startAdding }: { db: ALGDb; 
         {byCat.slice(0, 3).map(c => <div key={c.category}><span>{c.category}</span><b>{algMoney(c.amount)}</b><small>{c.count} entries</small></div>)}</div>
       {list.length === 0 ? <p className="alg-empty">No expenses in this period.</p> : (
         <table className="alg-table alg-cardrows"><thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Paid by</th><th>Amount</th><th /></tr></thead>
-          <tbody>{list.map(e => (
+          <tbody>{listPage.shown.map(e => (
             <tr key={e.id}><td data-label="Date">{e.date}</td><td data-label="Category">{e.category}</td><td data-label="Description">{e.description || '—'}</td><td data-label="Paid by">{e.method}</td><td data-label="Amount">{algMoney(e.amount)}</td>
               <td className="alg-nowrap"><button className="alg-link" onClick={() => { setEditId(e.id); setF({ date: e.date, category: e.category, description: e.description, amount: String(e.amount), method: e.method }); setOpen(true); }}>Edit</button>{' '}
                 <button className="alg-link" onClick={() => { if (window.confirm('Delete this expense?')) onChange(algDeleteExpense(db, e.id)); }}>Delete</button></td></tr>))}</tbody></table>)}
+      {list.length > 0 && <ALGPageFooter paged={listPage} noun="expenses" />}
     </section>
   );
 }

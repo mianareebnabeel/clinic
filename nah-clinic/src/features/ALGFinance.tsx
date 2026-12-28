@@ -8,6 +8,8 @@ import { algBuildFinancePdf } from '../services/ALGFinancePdf';
 import { algLoadLogo, algPrintPdf, algSavePdf } from '../services/ALGPdfService';
 import { algOpenPrintTab } from '../services/ALGPrintService';
 import { algDownloadText, algMoney, algToday } from '../utils/ALGUtils';
+import ALGPageFooter from '../components/ALGPageFooter';
+import { algUsePagedList } from '../utils/ALGListPage';
 import '../styles/ALGPatients.css';
 import '../styles/ALGMonitoring.css';
 
@@ -28,6 +30,9 @@ export default function ALGFinance({ db, onOpen }: { db: ALGDb; onOpen: (patient
   const methods = useMemo(() => algByMethod(db, range), [db, range]);
   const due = useMemo(() => algOutstanding(db), [db]);
   const ledger = useMemo(() => algLedger(db, range, patientId).reverse(), [db, range, patientId]);
+  const daysPage = algUsePagedList(days, `${range.from}|${range.to}`, 14);
+  const ledgerPage = algUsePagedList(ledger, `${range.from}|${range.to}|${patientId}`, 15);
+  const duePage = algUsePagedList(due, 'due', 15);
 
   async function pdf(kind: 'download' | 'print') {
     const tab = kind === 'print' ? algOpenPrintTab() : null;
@@ -62,8 +67,9 @@ export default function ALGFinance({ db, onOpen }: { db: ALGDb; onOpen: (patient
           <>
             {days.length === 0 ? <p className="alg-empty">Nothing recorded in this period.</p> : (
               <table className="alg-table"><thead><tr><th>Date</th><th>Visits</th><th>Billed</th><th>Collected</th></tr></thead>
-                <tbody>{days.map(d => <tr key={d.date}><td>{d.date}</td><td>{d.visits}</td><td>{algMoney(d.billed)}</td><td>{algMoney(d.collected)}</td></tr>)}</tbody></table>
+                <tbody>{daysPage.shown.map(d => <tr key={d.date}><td>{d.date}</td><td>{d.visits}</td><td>{algMoney(d.billed)}</td><td>{algMoney(d.collected)}</td></tr>)}</tbody></table>
             )}
+            <ALGPageFooter paged={daysPage} noun="days" />
             {methods.length > 0 && (<><h2 className="alg-sub">Collected by payment method</h2>
               <table className="alg-table"><thead><tr><th>Method</th><th>Payments</th><th>Amount</th></tr></thead>
                 <tbody>{methods.map(m => <tr key={m.method}><td>{m.method}</td><td>{m.count}</td><td>{algMoney(m.amount)}</td></tr>)}</tbody></table></>)}
@@ -79,17 +85,19 @@ export default function ALGFinance({ db, onOpen }: { db: ALGDb; onOpen: (patient
             </div>
             {ledger.length === 0 ? <p className="alg-empty">No entries in this period.</p> : (
               <table className="alg-table alg-cardrows"><thead><tr><th>Date</th><th>Patient</th><th>Rx</th><th>Entry</th><th>Charge</th><th>Payment</th>{patientId && <th>Balance</th>}</tr></thead>
-                <tbody>{ledger.map((r, i) => (
+                <tbody>{ledgerPage.shown.map((r, i) => (
                   <tr key={i}><td data-label="Date">{r.date}</td><td data-label="Patient">{r.patientName}</td><td data-label="Rx">{r.rxNumber}</td><td data-label="Entry">{r.kind === 'charge' ? 'Bill' : `Payment · ${r.method}`}{r.note && <small className="alg-hint"> {r.note}</small>}</td>
                     <td data-label="Charge">{r.charge ? algMoney(r.charge) : ''}</td><td data-label="Payment">{r.payment ? algMoney(r.payment) : ''}</td>{patientId && <td data-label="Balance" className={(r.balance ?? 0) > 0 ? 'alg-bad' : ''}>{algMoney(r.balance ?? 0)}</td>}</tr>))}</tbody></table>
             )}
+            <ALGPageFooter paged={ledgerPage} noun="entries" />
           </>
         )}
-        {tab === 'due' && (due.length === 0 ? <p className="alg-empty">Nobody owes anything.</p> : (
+        {tab === 'due' && (due.length === 0 ? <p className="alg-empty">Nobody owes anything.</p> : (<>
           <table className="alg-table alg-cardrows"><thead><tr><th>ID</th><th>Patient</th><th>Phone</th><th>Visits with balance</th><th>Oldest</th><th>Owes</th></tr></thead>
-            <tbody>{due.map(d => (
+            <tbody>{duePage.shown.map(d => (
               <tr key={d.patientId} className="alg-click" tabIndex={0} onClick={() => onOpen(d.patientId)} onKeyDown={e => e.key === 'Enter' && onOpen(d.patientId)}>
                 <td data-label="ID">{d.patientCode}</td><td data-label="Patient">{d.patientName}</td><td data-label="Phone">{d.contact || '—'}</td><td data-label="Visits with balance">{d.visits}</td><td data-label="Oldest">{d.oldest}</td><td data-label="Owes" className="alg-bad">{algMoney(d.due)}</td></tr>))}</tbody></table>
+          <ALGPageFooter paged={duePage} noun="patients" /></>
         ))}
       </div>
     </section>

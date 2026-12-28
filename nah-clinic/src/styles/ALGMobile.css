@@ -152,3 +152,83 @@
   table.alg-cardrows.alg-compact-rows td.alg-c-name { color: var(--alg-forest); }
   table.alg-cardrows.alg-compact-rows td.alg-c-num { color: var(--alg-soft); }
 }
+
+/* =====================================================================
+   v2.2.53 real-testing audit layer (2026-12-28). Fixes found by
+   screenshot testing at 390 / 945 / 1440 px on Areeb's complaint
+   "UI ni thk h bht sary issues hn". Loaded last (ALGMobile) so these
+   rules win over the older layers at equal specificity.
+   ===================================================================== */
+/* Tables use the FULL card width at every width. The old rule turned
+   .alg-mini-t into display:block at <=1024px, so at 861-1024px (his
+   phone in desktop-site mode) the table shrank to its content and sat
+   in the left two-thirds with empty space on the right. */
+.alg-mini-t, .alg-table { width: 100%; }
+@media (min-width: 861px) and (max-width: 1024px) {
+  table.alg-mini-t { display: table; width: 100%; }
+}
+@media (max-width: 860px) { table.alg-cardrows { display: block; } }
+/* Stat cards: compact, no tall empty boxes. Icon left, number and
+   label right on phones; four across from 701px so a 945px screen
+   matches the approved preview instead of 2x2 tall cards. */
+.alg-kpi { padding: .85rem .95rem; }
+.alg-kpi-chip { width: 34px; height: 34px; margin-bottom: .4rem; }
+@media (min-width: 701px) and (max-width: 1100px) {
+  .alg-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .alg-kpis-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .alg-kpis .alg-kpi:last-child, .alg-kpis-5 .alg-kpi:last-child { grid-column: auto; }
+}
+@media (max-width: 700px) {
+  .alg-kpis, .alg-kpis-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+  .alg-kpi { display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: .6rem; align-items: center; padding: .65rem .75rem; }
+  .alg-kpi-chip { grid-row: 1 / span 2; margin-bottom: 0; }
+  .alg-kpi b { font-size: 1.18rem; }
+  .alg-kpi-label { font-size: .78rem; }
+  .alg-kpis-5 .alg-kpi:last-child { grid-column: 1 / -1; }
+}
+/* Collection chart: readable bars with the amount on top, a faint
+   track for empty days, today in navy (gold only for a different
+   best day), shorter so the card is not mostly empty air. */
+.alg-weekbars { height: 104px; }
+.alg-weekbar { position: relative; }
+.alg-weekbar::before { content: ''; position: absolute; left: 50%; transform: translateX(-50%); bottom: 22px; width: 100%; max-width: 38px; height: calc(100% - 40px); background: var(--alg-surface-2); border-radius: 6px 6px 3px 3px; }
+.alg-weekbar-fill { position: relative; z-index: 1; min-height: 7px; background: var(--alg-surface-3); }
+.alg-weekbar-fill.is-max { background: var(--alg-gold); }
+.alg-weekbar-fill.is-today { background: var(--alg-navy); }
+.alg-weekbar-amt { position: relative; z-index: 1; font-size: .68rem; font-weight: 700; color: var(--alg-soft); white-space: nowrap; min-height: .85rem; }
+[data-theme="dark"] .alg-weekbar-fill.is-today { background: var(--alg-teal); }
+/* Phone card rows: label left, value right on ONE line each instead
+   of a tall stacked label-over-value card per record. */
+@media (max-width: 860px) {
+  table.alg-cardrows tr { padding: .5rem .85rem; margin-bottom: .5rem; }
+  table.alg-cardrows td { display: flex; align-items: baseline; gap: .7rem; padding: .28rem 0; }
+  table.alg-cardrows td[data-label]::before { flex: 0 0 88px; margin-bottom: 0; }
+  table.alg-cardrows td.alg-nowrap, table.alg-cardrows td.alg-cell-act { justify-content: flex-end; }
+  table.alg-cardrows.alg-compact-rows td { display: inline; }
+  table.alg-cardrows.alg-compact-rows td[data-label]::before { flex: none; }
+}
+/* Patient rows: phone number never breaks mid-number; due chip and
+   chevron keep their space. */
+.alg-prow { min-width: 0; }
+.alg-pmain { min-width: 0; }
+.alg-psub, .alg-pmeta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.alg-prow .alg-pill, .alg-pchev { flex: none; }
+@media (max-width: 480px) { .alg-pmeta { display: none; } }
+/* Tabs scroll sideways cleanly instead of clipping the last tab. */
+.alg-tabs { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.alg-tabs::-webkit-scrollbar { display: none; }
+.alg-tabs button { flex: none; white-space: nowrap; }
+/* Aria button: smaller, so it covers less of the content under it. */
+.alg-assistant-fab { width: 46px; height: 46px; }
+/* Range picker From/To on one row on phones. */
+@media (max-width: 640px) {
+  .alg-range { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+  .alg-range label { flex: 1 1 150px; display: flex; align-items: center; gap: .45rem; min-width: 0; }
+  .alg-range input[type="date"] { flex: 1; min-width: 0; }
+}
+/* Long words/numbers never push a card wider than the screen. */
+.alg-w, .alg-card, .alg-pane { min-width: 0; overflow-wrap: break-word; }
+img { max-width: 100%; }
+
+/* Inventory item detail on its own line, not squeezed beside the name. */
+@media (max-width: 860px) { table.alg-cardrows td[data-label="Item"] { flex-wrap: wrap; } table.alg-cardrows td[data-label="Item"] small { flex: 1 1 100%; margin-left: 98px; } }

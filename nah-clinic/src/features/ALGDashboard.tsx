@@ -246,7 +246,8 @@ function CollectionWidget({ week }: { week: ReturnType<typeof algWeeklyCollectio
       <div className="alg-weekbars" role="img" aria-label={`Collected ${algMoney(week.total)} this week`}>
         {week.days.map(d => (
           <div key={d.date} className="alg-weekbar" title={`${d.date}: ${algMoney(d.amount)}`}>
-            <span className={`alg-weekbar-fill${d.amount === max && d.amount > 0 ? ' is-max' : ''}${d.isToday ? ' is-today' : ''}`}
+            <small className="alg-weekbar-amt">{d.amount > 0 ? algMoney(d.amount).replace('Rs ', '') : ''}</small>
+            <span className={`alg-weekbar-fill${d.amount === max && d.amount > 0 && !d.isToday ? ' is-max' : ''}${d.isToday ? ' is-today' : ''}`}
               style={{ height: `${Math.max(6, Math.round((d.amount / max) * 100))}%` }} />
             <small>{d.label}</small>
           </div>))}

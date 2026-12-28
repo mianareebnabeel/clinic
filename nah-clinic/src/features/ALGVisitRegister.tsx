@@ -4,6 +4,8 @@ import ALGRangePicker from './ALGRangePicker';
 import { algRangeDays } from '../services/ALGMonitoringService';
 import { algCsv, algRegisterRows, algRegisterSummary } from '../services/ALGReportService';
 import { algDownloadText, algMoney, algToday } from '../utils/ALGUtils';
+import ALGPageFooter from '../components/ALGPageFooter';
+import { algUsePagedList } from '../utils/ALGListPage';
 import '../styles/ALGPatients.css';
 import '../styles/ALGMonitoring.css';
 
@@ -12,6 +14,7 @@ export default function ALGVisitRegister({ db, onOpen }: { db: ALGDb; onOpen: (p
   const [q, setQ] = useState('');
   const rows = useMemo(() => algRegisterRows(db, range, q), [db, range, q]);
   const s = algRegisterSummary(rows);
+  const rowsPage = algUsePagedList(rows, `${range.from}|${range.to}|${q}`, 15);
 
   function exportCsv() {
     const csv = algCsv(['Date', 'Rx no.', 'Patient ID', 'Patient', 'Phone', 'Visit type', 'Diagnosis / complaint', 'Medicines', 'Billed', 'Paid', 'Due', 'First visit'],
@@ -31,13 +34,14 @@ export default function ALGVisitRegister({ db, onOpen }: { db: ALGDb; onOpen: (p
       {rows.length === 0 ? <p className="alg-empty">No visits in this period{q ? ` matching “${q}”` : ''}.</p> : (
         <table className="alg-table alg-cardrows">
           <thead><tr><th>Date</th><th>Rx</th><th>Patient</th><th>Type</th><th>Diagnosis / complaint</th><th>Meds</th><th>Billed</th><th>Paid</th><th>Due</th></tr></thead>
-          <tbody>{rows.map(r => (
+          <tbody>{rowsPage.shown.map(r => (
             <tr key={r.visitId} className="alg-click" tabIndex={0} onClick={() => onOpen(r.patientId)} onKeyDown={e => e.key === 'Enter' && onOpen(r.patientId)}>
               <td data-label="Date">{r.date}</td><td data-label="Rx">{r.rxNumber}</td><td data-label="Patient">{r.patientName} <small>{r.patientCode}</small>{r.firstVisit && <span className="alg-tag" style={{ marginLeft: '.4rem' }}>New</span>}</td>
               <td data-label="Type">{r.visitType === 'online' ? 'Online' : 'Physical'}</td>
               <td data-label="Diagnosis / complaint">{r.summary || '—'}</td><td data-label="Meds">{r.medCount}</td><td data-label="Billed">{algMoney(r.billed)}</td><td data-label="Paid">{algMoney(r.paid)}</td><td data-label="Due" className={r.due > 0 ? 'alg-bad' : ''}>{r.due > 0 ? algMoney(r.due) : '—'}</td></tr>))}</tbody>
         </table>
       )}
+      {rows.length > 0 && <ALGPageFooter paged={rowsPage} noun="visits" />}
     </section>
   );
 }

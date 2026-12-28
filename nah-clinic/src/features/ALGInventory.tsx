@@ -59,7 +59,7 @@ export default function ALGInventory({ db, onChange }: { db: ALGDb; onChange: (d
   // v2.2.27 (P1): only the first 50 rows render — Inventory was the slowest
   // page (1,129 rows, 13,724 DOM elements). The filter above still runs over
   // the FULL list, so search matches everything; "Show more" reveals the rest.
-  const rowsPage = algUsePagedList(rows, `${debouncedQ}|${type}|${lowOnly}`);
+  const rowsPage = algUsePagedList(rows, `${debouncedQ}|${type}|${lowOnly}`, 15);
 
   // v2.2.45 (item 1): "Select all" selects ALL medicines matching the
   // current search/filter — not just the visible page. A bulk price change

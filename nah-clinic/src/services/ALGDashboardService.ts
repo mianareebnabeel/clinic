@@ -164,25 +164,38 @@ export const ALG_DASHBOARD_HIDDEN_KEY = 'nahClinicDashboardHidden_v1';
  * simple default dashboard (Areeb's instruction, 2026-12-28); after
  * that, their checklist choices persist on this device.
  */
-export const ALG_DASHBOARD_SHOWN_KEY = 'nahClinicDashboardShown_v2';
+export const ALG_DASHBOARD_SHOWN_KEY = 'nahClinicDashboardShown_v3';
+/** Pre-v3 dashboard keys: read never, removed on the one-time simple reset. */
+export const ALG_DASHBOARD_LEGACY_KEYS = ['nahClinicDashboardHidden_v1', 'nahClinicDashboardShown_v2'];
 
-/** Widgets shown on this device; the simple default until the user changes the checklist. */
+/** Widgets shown on this device; the simple default until the user changes the checklist.
+ *  v2.2.53: the stored value is versioned ({ v: 3, shown }). ANY older
+ *  state — the pre-v2.2.52 hidden list, or a v2 shown list a device
+ *  picked up before the simple default existed — is ignored exactly
+ *  once: the device lands on the simple dashboard, the old keys are
+ *  removed, and from then on checklist choices persist. (Real-testing
+ *  audit 2026-12-28: Areeb's phone still showed Year selector, New
+ *  items card and Today's visits after the v2.2.52 fix.) */
 export function algLoadDashboardShown(storage: Storage | undefined): string[] {
   if (!storage) return [...ALG_DEFAULT_WIDGETS];
   try {
     const raw = storage.getItem(ALG_DASHBOARD_SHOWN_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) return parsed.filter(x => typeof x === 'string' && ALG_WIDGETS.some(w => w.id === x));
+      if (parsed && parsed.v === 3 && Array.isArray(parsed.shown)) {
+        return parsed.shown.filter((x: unknown) => typeof x === 'string' && ALG_WIDGETS.some(w => w.id === x));
+      }
     }
-  } catch { /* fall through to the simple default */ }
+  } catch { /* fall through to the one-time simple reset */ }
+  algSaveDashboardShown(storage, [...ALG_DEFAULT_WIDGETS]);
+  try { ALG_DASHBOARD_LEGACY_KEYS.forEach(k => storage.removeItem(k)); } catch { /* ignore */ }
   return [...ALG_DEFAULT_WIDGETS];
 }
 
-/** Persists the shown widget ids on this device. Never throws. */
+/** Persists the shown widget ids on this device, versioned. Never throws. */
 export function algSaveDashboardShown(storage: Storage | undefined, shown: string[]): void {
   if (!storage) return;
-  try { storage.setItem(ALG_DASHBOARD_SHOWN_KEY, JSON.stringify(shown)); } catch { /* keep in-memory state */ }
+  try { storage.setItem(ALG_DASHBOARD_SHOWN_KEY, JSON.stringify({ v: 3, shown })); } catch { /* keep in-memory state */ }
 }
 
 /** Toggles one widget id in a shown list (pure, unit-testable). */

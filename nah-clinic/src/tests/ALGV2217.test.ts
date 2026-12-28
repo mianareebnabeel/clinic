@@ -94,7 +94,7 @@ describe('dashboard compact stat grid (v2.2.17)', () => {
   }));
   it('renders the stat cards in one grid, with no long subtitle footers', () => {
     expect(html).toContain('alg-kpis');
-    // v2.2.52 simple dashboard: four stat cards by default; the fifth
+    // v2.2.53 simple dashboard: four stat cards by default; the fifth
     // (New items required) is a Customize checklist item, hidden until ticked.
     expect(html.match(/class="alg-kpi"/g)).toHaveLength(4);
     expect(html).not.toContain('New items required');
@@ -102,7 +102,7 @@ describe('dashboard compact stat grid (v2.2.17)', () => {
     expect(html).not.toContain('Patients cared for since day one');
     expect(html).not.toContain('Keep a record of balance payments');
   });
-  it("today's summary is hidden until ticked in Customize (v2.2.52 simple dashboard)", () => {
+  it("today's summary is hidden until ticked in Customize (v2.2.53 simple dashboard)", () => {
     expect(html).not.toContain('alg-summary-strip');
     expect(html).toContain("Today&#x27;s appointments");
     expect(html).toContain('Collection this week');

@@ -62,7 +62,7 @@ describe('dashboard numbers', () => {
     algSaveDashboardHidden(storage, ['growth', 'notes']);
     expect(algLoadDashboardHidden(storage, [])).toEqual(['growth', 'notes']); // the saved local list wins over the seed
   });
-  it('simple dashboard default and checklist persistence (v2.2.52)', () => {
+  it('simple dashboard default and checklist persistence (v2.2.53)', () => {
     const mem = new Map<string, string>();
     const storage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => { mem.set(k, v); }, removeItem: (k: string) => { mem.delete(k); }, clear: () => mem.clear(), key: () => null, length: 0 } as Storage;
     expect(ALG_DEFAULT_WIDGETS).toEqual(['appointments', 'collection', 'notes']);
@@ -74,6 +74,24 @@ describe('dashboard numbers', () => {
     expect(algToggleShown(next, 'waiting')).toEqual(ALG_DEFAULT_WIDGETS);
     algSaveDashboardShown(storage, ['waiting', 'not-a-widget']);
     expect(algLoadDashboardShown(storage)).toEqual(['waiting']); // unknown ids dropped
+  });
+  it('old dashboard state resets once to simple, then choices persist (v2.2.53)', () => {
+    // Areeb's phone, 2026-12-28: pre-fix hidden list + a cluttered v2
+    // shown list must NOT keep Year/New-items/Today's-visits on screen.
+    const mem = new Map<string, string>([
+      ['nahClinicDashboardHidden_v1', JSON.stringify([])],
+      ['nahClinicDashboardShown_v2', JSON.stringify(['appointments', 'collection', 'notes', 'lowStock', 'today', 'payments', 'waiting'])],
+    ]);
+    const storage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => { mem.set(k, v); }, removeItem: (k: string) => { mem.delete(k); }, clear: () => mem.clear(), key: () => null, length: 0 } as Storage;
+    expect(algLoadDashboardShown(storage)).toEqual(ALG_DEFAULT_WIDGETS);
+    expect(mem.has('nahClinicDashboardHidden_v1')).toBe(false);
+    expect(mem.has('nahClinicDashboardShown_v2')).toBe(false);
+    // After the one-time reset, a ticked feature persists across loads.
+    algSaveDashboardShown(storage, [...ALG_DEFAULT_WIDGETS, 'waiting']);
+    expect(algLoadDashboardShown(storage)).toEqual([...ALG_DEFAULT_WIDGETS, 'waiting']);
+    // Corrupt v3 value also falls back to simple instead of clutter.
+    mem.set('nahClinicDashboardShown_v3', 'not json');
+    expect(algLoadDashboardShown(storage)).toEqual(ALG_DEFAULT_WIDGETS);
   });
   it('collection this week totals Monday to Sunday vs last week', () => {
     // 2026-12-28 is a Monday; week = 28 Dec 2026 to 3 Jan 2027.

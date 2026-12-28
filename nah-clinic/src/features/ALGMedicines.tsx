@@ -67,9 +67,9 @@ export default function ALGMedicines({ db, onChange }: { db: ALGDb; onChange: (d
   // same commit). The filters above still run over the FULL list, so search
   // matches everything; "Show more" reveals the rest of the matches. Each
   // tab keeps its own page, and the limit resets on any filter change.
-  const medsPage = algUsePagedList(meds, `${t}|${formFilter}`);
-  const cpdsPage = algUsePagedList(cpds, `${mode}|${t}`);
-  const masoodPage = algUsePagedList(masoodShown, t);
+  const medsPage = algUsePagedList(meds, `${t}|${formFilter}`, 20);
+  const cpdsPage = algUsePagedList(cpds, `${mode}|${t}`, 20);
+  const masoodPage = algUsePagedList(masoodShown, t, 20);
 
   return (
     <section>
