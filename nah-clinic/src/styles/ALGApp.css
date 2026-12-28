@@ -47,7 +47,7 @@
 .alg-stats dt { color: var(--alg-soft); font-size: .85rem; } .alg-stats dd { margin: .2rem 0 0; font-size: 1.5rem; font-weight: 600; color: var(--alg-forest); }
 .alg-table { background: var(--alg-surface); border-color: var(--alg-line); }
 
-@media (max-width: 900px) {
+@media (max-width: 1024px) {
   .alg-app { grid-template-columns: 1fr; }
   .alg-sidebar { position: fixed; z-index: 40; left: 0; top: 0; width: 260px; transform: translateX(-100%); transition: transform .2s; box-shadow: 4px 0 20px rgba(0,0,0,.15); }
   .alg-sidebar.is-open { transform: none; }
@@ -58,7 +58,7 @@
 }
 
 /* wide tables scroll inside the page instead of pushing the whole page sideways on phones */
-@media (max-width: 900px) {
+@media (max-width: 1024px) {
   .alg-table { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
   .alg-table th, .alg-table td { white-space: nowrap; }
   .alg-mini-t { display: block; overflow-x: auto; }
@@ -79,7 +79,7 @@
    Icons only where needed (his rule): navigation + essential actions.
    ===================================================================== */
 .alg-app { background: var(--alg-bg); }
-@media (min-width: 901px) { .alg-app { grid-template-columns: 248px 1fr; } }
+@media (min-width: 1025px) { .alg-app { grid-template-columns: 248px 1fr; } }
 
 /* Sidebar — navy, grouped, gold active edge. */
 .alg-sidebar {
@@ -123,7 +123,7 @@
 }
 .alg-side-doctor button:hover { color: #fff; }
 .alg-nav-logout, .alg-nav-theme { color: #c9d8e6; border-top: 0; margin-top: 2px; padding-top: .62rem; }
-@media (min-width: 901px) { .alg-nav-logout, .alg-nav-theme { display: none; } }
+@media (min-width: 1025px) { .alg-nav-logout, .alg-nav-theme { display: none; } }
 
 /* Top bar — white, hairline, search pill. */
 .alg-top {
@@ -154,7 +154,7 @@
 .alg-theme:hover { background: var(--alg-surface-2); }
 .alg-logout { color: var(--alg-soft); font-weight: 600; min-height: 44px; }
 .alg-main { padding: 1.5rem 1.6rem 6rem; }
-@media (max-width: 900px) {
+@media (max-width: 1024px) {
   .alg-burger { display: flex; }
   .alg-top { padding: .45rem .8rem; }
   .alg-shortcuts { display: none; }
@@ -293,7 +293,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--alg-teal); wid
   box-shadow: 0 10px 26px rgba(11, 42, 74, .35);
 }
 .alg-assistant-fab:active { background: var(--alg-navy-deep); transform: scale(.97); }
-@media (max-width: 900px) {
+@media (max-width: 1024px) {
   .alg-assistant-fab { right: 16px; bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
 }
 

@@ -546,7 +546,7 @@ export default function ALGApp() {
       window.clearTimeout(syncTimerRef.current);
     };
   }, [runSync]);
-  // v2.2.51: pull promptly when this device comes back to the foreground,
+  // v2.2.52: pull promptly when this device comes back to the foreground,
   // and about once a minute while it stays open. runSync itself keeps the
   // existing guards (signed in, online, not already syncing, corrupt-load
   // pause), and the dirty-set/tombstone/last-write-wins merge is unchanged.

@@ -84,7 +84,7 @@
    Before, the search box, Shortcuts select, sync pill and Log out were all
    squeezed onto one row: the search collapsed to a sliver and Log out ran
    off the right edge. */
-@media (max-width: 900px) {
+@media (max-width: 1024px) {
   .alg-top { flex-wrap: wrap; }
   .alg-find { order: 10; flex: 1 1 100%; width: 100%; }
   .alg-shortcuts { flex: 1 1 120px; min-width: 0; }
@@ -94,7 +94,7 @@
 /* ---- Sidebar: hide it fully when closed ------------------------------------
    The off-canvas sidebar kept its box-shadow, which showed as a grey strip
    down the left edge of every screen. */
-@media (max-width: 900px) {
+@media (max-width: 1024px) {
   .alg-sidebar { visibility: hidden; transition: transform .2s, visibility 0s .2s; }
   .alg-sidebar.is-open { visibility: visible; transition: transform .2s, visibility 0s; }
 }

@@ -524,11 +524,11 @@ describe('v2.2.41 — the wiring: nav entry, profile button, thread UI', () => {
     expect(css).toContain('.alg-thread-picker-search');
     expect(css).toContain('.alg-aria-title');
   });
-  it('the app version constant is 2.2.45', () => { expect(ALG_APP_VERSION).toBe('2.2.51'); });
+  it('the app version constant is 2.2.45', () => { expect(ALG_APP_VERSION).toBe('2.2.52'); });
   it('package.json and the manifest agree on 2.2.45 / versionCode 46', () => {
-    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.51');
+    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.52');
     const xml = src('../../../nahc-android/app/src/main/AndroidManifest.xml');
-    expect(xml).toContain('android:versionCode="53"');
-    expect(xml).toContain('android:versionName="2.2.51"');
+    expect(xml).toContain('android:versionCode="54"');
+    expect(xml).toContain('android:versionName="2.2.52"');
   });
 });

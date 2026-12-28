@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { ALGDb, ALGPatient } from '../types/ALGTypes';
 import { algAddPatient, algFindDuplicatePatients, algPatientMatchesQuery, algPatientStats, type ALGPatientInput } from '../services/ALGPatientService';
 import { algMoney, algToday } from '../utils/ALGUtils';
@@ -39,6 +39,11 @@ export default function ALGPatients({ db, onChange, onOpen, startAdding }: Props
       .sort((a, b) => (b.s.lastVisit || '').localeCompare(a.s.lastVisit || '') || a.p.name.localeCompare(b.p.name));
   }, [db, q, filter, today]);
 
+  /* Never dump the complete list (v2.2.52): first 10, then See more in
+     batches of 10. Search and filters still search every patient. */
+  const [visible, setVisible] = useState(10);
+  useEffect(() => { setVisible(10); }, [q, filter]);
+
   return (
     <section>
       <div className="alg-head alg-head-sub">
@@ -75,8 +80,9 @@ export default function ALGPatients({ db, onChange, onOpen, startAdding }: Props
       ) : rows.length === 0 ? (
         <p className="alg-empty">No patient matches the current search and filter.</p>
       ) : (
+        <>
         <div className="alg-plist">
-          {rows.map(({ p, s, followup }) => (
+          {rows.slice(0, visible).map(({ p, s, followup }) => (
             <button key={p.id} className="alg-prow" onClick={() => onOpen(p.id)}>
               <span className="alg-avatar alg-pavatar" aria-hidden="true">{p.name.split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase()}</span>
               <span className="alg-pmain">
@@ -93,6 +99,14 @@ export default function ALGPatients({ db, onChange, onOpen, startAdding }: Props
             </button>
           ))}
         </div>
+        {rows.length > 10 && (
+          <div className="alg-seemore">
+            <span className="alg-hint">Showing {Math.min(visible, rows.length)} of {rows.length} patients</span>
+            {visible < rows.length
+              ? <button className="alg-link" onClick={() => setVisible(v => v + 10)}>See more</button>
+              : <button className="alg-link" onClick={() => setVisible(10)}>Show less</button>}
+          </div>)}
+        </>
       )}
     </section>
   );

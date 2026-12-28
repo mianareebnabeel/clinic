@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { algMigrateLegacy, algNormalizeAny } from '../services/ALGMigration';
 import { algCheckInWalkIn, algDeleteAppt, algSaveAppt, algSetApptStatus, algValidateAppt } from '../services/ALGAppointmentService';
 import { algDeleteExpense, algExpenseByCategory, algSaveExpense, algValidateExpense } from '../services/ALGExpenseService';
-import { algApptSlices, algDashStats, algFollowupSlices, algGenderSlices, algLoadDashboardHidden, algMonthlyCollected, algMonthlyExpenses, algMonthlyNewPatients, algPaymentSlices, algRecentPatients, algSaveDashboardHidden, algSaveNote, algToggleHidden, algWaiting, algYears } from '../services/ALGDashboardService';
+import { ALG_DEFAULT_WIDGETS, algApptSlices, algDashStats, algFollowupSlices, algGenderSlices, algLoadDashboardHidden, algLoadDashboardShown, algMonthlyCollected, algMonthlyExpenses, algMonthlyNewPatients, algPaymentSlices, algRecentPatients, algSaveDashboardHidden, algSaveDashboardShown, algSaveNote, algToggleHidden, algToggleShown, algWaiting, algWeeklyCollection, algYears } from '../services/ALGDashboardService';
 
 const db0 = algMigrateLegacy({
   patients: [{ id: 'p_1', patientCode: 'NHC-101', name: 'Ali', gender: 'Male', contact: '0300111' }, { id: 'p_2', patientCode: 'NHC-102', name: 'Sara', gender: 'Female' }, { id: 'p_3', patientCode: 'NHC-103', name: 'Noor', createdAt: '2025-06-01T00:00:00.000Z' }],
@@ -61,6 +61,32 @@ describe('dashboard numbers', () => {
     expect(algLoadDashboardHidden(storage, ['growth'])).toEqual(['growth']); // seeds once from the old synced setting
     algSaveDashboardHidden(storage, ['growth', 'notes']);
     expect(algLoadDashboardHidden(storage, [])).toEqual(['growth', 'notes']); // the saved local list wins over the seed
+  });
+  it('simple dashboard default and checklist persistence (v2.2.52)', () => {
+    const mem = new Map<string, string>();
+    const storage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => { mem.set(k, v); }, removeItem: (k: string) => { mem.delete(k); }, clear: () => mem.clear(), key: () => null, length: 0 } as Storage;
+    expect(ALG_DEFAULT_WIDGETS).toEqual(['appointments', 'collection', 'notes']);
+    expect(algLoadDashboardShown(storage)).toEqual(ALG_DEFAULT_WIDGETS); // fresh device: simple only
+    expect(algLoadDashboardShown(undefined)).toEqual(ALG_DEFAULT_WIDGETS);
+    const next = algToggleShown(ALG_DEFAULT_WIDGETS, 'waiting');
+    algSaveDashboardShown(storage, next);
+    expect(algLoadDashboardShown(storage)).toEqual(next); // checklist choice persists
+    expect(algToggleShown(next, 'waiting')).toEqual(ALG_DEFAULT_WIDGETS);
+    algSaveDashboardShown(storage, ['waiting', 'not-a-widget']);
+    expect(algLoadDashboardShown(storage)).toEqual(['waiting']); // unknown ids dropped
+  });
+  it('collection this week totals Monday to Sunday vs last week', () => {
+    // 2026-12-28 is a Monday; week = 28 Dec 2026 to 3 Jan 2027.
+    const d = { ...db0, payments: [
+      { id: 'x1', date: '2026-12-28', amount: 1000 }, { id: 'x2', date: '2026-12-30', amount: 500 },
+      { id: 'x3', date: '2027-01-03', amount: 250 }, { id: 'x4', date: '2026-12-22', amount: 1000 },
+      { id: 'x5', date: '2026-12-20', amount: 9999 },
+    ] } as typeof db0;
+    const w = algWeeklyCollection(d, '2026-12-28');
+    expect(w.days.map(x => x.amount)).toEqual([1000, 0, 500, 0, 0, 0, 250]);
+    expect(w.days[0].isToday).toBe(true);
+    expect(w.total).toBe(1750); expect(w.lastWeekTotal).toBe(1000); expect(w.changePct).toBe(75);
+    expect(algWeeklyCollection(db0, '2026-12-28').changePct).toBeNull();
   });
   it('older saved data gets empty appointments and expenses', () => {
     const old = algNormalizeAny({ dbVersion: 4, patients: [], prescriptions: [], medicines: [], compounds: [], visits: [], payments: [], counters: { patient: 0, rx: 0, singleCode: 100, comboCode: 200 } }).db;

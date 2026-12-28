@@ -7,15 +7,34 @@ import { algLowStockItems } from './ALGInventoryService';
 
 export { algInventorySlices } from './ALGInventoryService';
 
+/* Customize checklist (v2.2.52): every dashboard feature that can be
+   ticked on or off, in plain names. The dashboard DEFAULT is the simple
+   set only — today's appointments, collection this week, reminder and
+   notes, and the four stat cards. Everything else stays hidden until
+   the user ticks it here. */
 export const ALG_WIDGETS: { id: string; label: string }[] = [
-  { id: 'today', label: "Today's visits" }, { id: 'appointments', label: "Today's appointments" }, { id: 'notes', label: 'Reminder / notes' },
-  { id: 'waiting', label: 'Waiting list' }, { id: 'payments', label: 'Payment status' }, { id: 'followups', label: 'Follow-up overview' },
-  { id: 'followupList', label: 'Follow-ups due (with WhatsApp reminders)' },
+  { id: 'appointments', label: "Today's appointments" },
+  { id: 'collection', label: 'Collection this week' },
+  { id: 'notes', label: 'Reminder and notes' },
+  { id: 'lowStock', label: 'New items required card' },
+  { id: 'waiting', label: 'Patient waiting list' },
+  { id: 'today', label: "Today's visits" },
+  { id: 'followupList', label: 'Follow-ups due list' },
   { id: 'dailySummary', label: "Today's summary" },
-  { id: 'apptOverview', label: 'Appointment overview' }, { id: 'gender', label: 'Patients by gender' }, { id: 'newpatients', label: 'New patient list' },
-  { id: 'growth', label: 'Patient growth chart' }, { id: 'cashflow', label: 'Cash flow chart' }, { id: 'expenses', label: 'Expense chart' },
-  { id: 'inventory', label: 'Inventory overview' },
+  { id: 'newpatients', label: 'New patient list' },
+  { id: 'payments', label: 'Payment status chart' },
+  { id: 'followups', label: 'Follow-up overview chart' },
+  { id: 'apptOverview', label: 'Appointment overview chart' },
+  { id: 'gender', label: 'Patients by gender chart' },
+  { id: 'inventory', label: 'Inventory overview chart' },
+  { id: 'growth', label: 'Patient growth chart' },
+  { id: 'cashflow', label: 'Cash flow chart' },
+  { id: 'expenses', label: 'Expense chart' },
 ];
+/** The simple default dashboard (approved preview): nothing else shows until ticked. */
+export const ALG_DEFAULT_WIDGETS: string[] = ['appointments', 'collection', 'notes'];
+/** Widgets whose figures depend on the Year selector; the selector only appears when one of these is shown. */
+export const ALG_YEAR_WIDGETS: string[] = ['payments', 'apptOverview', 'growth', 'cashflow', 'expenses'];
 export const ALG_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 export function algDashStats(db: ALGDb, today: string) {
@@ -104,6 +123,33 @@ export function algGenderSlices(db: ALGDb): ALGSlice[] {
 }
 export function algSaveNote(db: ALGDb, text: string): ALGDb { return { ...db, dashNote: { text, updatedAt: new Date().toISOString() } }; }
 
+/* ---------- Collection this week (v2.2.52, simple dashboard) ---------- */
+export interface ALGWeekCollection {
+  days: { label: string; date: string; amount: number; isToday: boolean }[];
+  total: number;
+  lastWeekTotal: number;
+  /** Percent change vs last week; null when last week collected nothing. */
+  changePct: number | null;
+}
+const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+/** Money collected each day of the current week (Monday to Sunday), with the same week before it for comparison. */
+export function algWeeklyCollection(db: ALGDb, today: string): ALGWeekCollection {
+  const base = new Date(`${today}T12:00:00`);
+  const monday = new Date(base); monday.setDate(base.getDate() - ((base.getDay() + 6) % 7));
+  const byDate = new Map<string, number>();
+  db.payments.forEach(p => byDate.set(p.date, (byDate.get(p.date) ?? 0) + p.amount));
+  const labels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  const days = labels.map((label, i) => {
+    const d = new Date(monday); d.setDate(monday.getDate() + i);
+    const date = isoDay(d);
+    return { label, date, amount: byDate.get(date) ?? 0, isToday: date === today };
+  });
+  let lastWeekTotal = 0;
+  for (let i = 0; i < 7; i++) { const d = new Date(monday); d.setDate(monday.getDate() - 7 + i); lastWeekTotal += byDate.get(isoDay(d)) ?? 0; }
+  const total = days.reduce((s, d) => s + d.amount, 0);
+  return { days, total, lastWeekTotal, changePct: lastWeekTotal > 0 ? Math.round(((total - lastWeekTotal) / lastWeekTotal) * 100) : null };
+}
+
 /**
  * Dashboard widget visibility is a PER-DEVICE preference (v2.2.19, m30): it
  * used to live in db.settings, so hiding a widget on the phone hid it on the
@@ -112,6 +158,37 @@ export function algSaveNote(db: ALGDb, text: string): ALGDb { return { ...db, da
  * the shell at boot (ALGApp) after the Dashboard seeds from it once.
  */
 export const ALG_DASHBOARD_HIDDEN_KEY = 'nahClinicDashboardHidden_v1';
+/**
+ * v2.2.52: the checklist now stores which widgets are SHOWN, under a new
+ * key. Devices upgrading from the old hidden-list start once from the
+ * simple default dashboard (Areeb's instruction, 2026-12-28); after
+ * that, their checklist choices persist on this device.
+ */
+export const ALG_DASHBOARD_SHOWN_KEY = 'nahClinicDashboardShown_v2';
+
+/** Widgets shown on this device; the simple default until the user changes the checklist. */
+export function algLoadDashboardShown(storage: Storage | undefined): string[] {
+  if (!storage) return [...ALG_DEFAULT_WIDGETS];
+  try {
+    const raw = storage.getItem(ALG_DASHBOARD_SHOWN_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed.filter(x => typeof x === 'string' && ALG_WIDGETS.some(w => w.id === x));
+    }
+  } catch { /* fall through to the simple default */ }
+  return [...ALG_DEFAULT_WIDGETS];
+}
+
+/** Persists the shown widget ids on this device. Never throws. */
+export function algSaveDashboardShown(storage: Storage | undefined, shown: string[]): void {
+  if (!storage) return;
+  try { storage.setItem(ALG_DASHBOARD_SHOWN_KEY, JSON.stringify(shown)); } catch { /* keep in-memory state */ }
+}
+
+/** Toggles one widget id in a shown list (pure, unit-testable). */
+export function algToggleShown(shown: string[], id: string): string[] {
+  return shown.includes(id) ? shown.filter(x => x !== id) : [...shown, id];
+}
 
 /** This device's storage for per-device preferences — undefined outside a browser (node tests, SSR). */
 export function algLocalStorage(): Storage | undefined {

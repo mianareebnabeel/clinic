@@ -17,7 +17,7 @@
 /* Hidden on desktop. */
 .alg-tabnav-wrap { display: none; }
 
-@media (max-width: 900px) {
+@media (max-width: 1024px) {
   /* The wrap is the fixed positioned container; the pill and the buttons
      are siblings inside it. It sits ABOVE the phone's own system
      navigation: on gesture phones (his OPPO) the gesture pill overlays the
@@ -111,7 +111,7 @@
 
 /* Direction 1 bottom nav + More list. FLAT switch stays instant (v2.2.26,
    his instruction) — no glide, no bubble, no transition on tabs. */
-@media (max-width: 900px) {
+@media (max-width: 1024px) {
   .alg-tabnav-blur {
     background: var(--alg-surface);
     -webkit-backdrop-filter: none; backdrop-filter: none;

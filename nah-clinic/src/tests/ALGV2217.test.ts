@@ -94,13 +94,21 @@ describe('dashboard compact stat grid (v2.2.17)', () => {
   }));
   it('renders the stat cards in one grid, with no long subtitle footers', () => {
     expect(html).toContain('alg-kpis');
-    expect(html.match(/class="alg-kpi"/g)).toHaveLength(5);
+    // v2.2.52 simple dashboard: four stat cards by default; the fifth
+    // (New items required) is a Customize checklist item, hidden until ticked.
+    expect(html.match(/class="alg-kpi"/g)).toHaveLength(4);
+    expect(html).not.toContain('New items required');
     expect(html).not.toContain('alg-kpi-foot');
     expect(html).not.toContain('Patients cared for since day one');
     expect(html).not.toContain('Keep a record of balance payments');
   });
-  it("today's summary renders as a compact strip", () => {
-    expect(html).toContain('alg-summary-strip');
+  it("today's summary is hidden until ticked in Customize (v2.2.52 simple dashboard)", () => {
+    expect(html).not.toContain('alg-summary-strip');
+    expect(html).toContain("Today&#x27;s appointments");
+    expect(html).toContain('Collection this week');
+    expect(html).toContain('Reminder and notes');
+    expect(html).not.toContain('Patient waiting list');
+    expect(html).not.toContain("Today&#x27;s visits");
   });
   it('the four stat labels are all present', () => {
     for (const l of ['Total patients', 'Patient visits', 'Follow-ups due', 'Amount receivable']) expect(html).toContain(l);

@@ -1,5 +1,5 @@
 /*
- * v2.2.51 — approved professional UI ported from the Areebix demo to the
+ * v2.2.52 — approved professional UI ported from the Areebix demo to the
  * real clinic app, with clinic branding and real Supabase sign-in, plus
  * foreground/periodic sync pull. Dictated Expenses, Daily records and
  * Patient lists details were still pending and are not guessed here.
@@ -10,19 +10,19 @@ import { ALG_APP_VERSION } from '../services/ALGBackupService';
 
 const src = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
 
-describe('v2.2.51 — version pins', () => {
+describe('v2.2.52 — version pins', () => {
   it('app, package, desktop, Android and service worker agree', () => {
-    expect(ALG_APP_VERSION).toBe('2.2.51');
-    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.51');
-    expect(JSON.parse(src('../../../nah-clinic-desktop/package.json')).version).toBe('2.2.51');
+    expect(ALG_APP_VERSION).toBe('2.2.52');
+    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.52');
+    expect(JSON.parse(src('../../../nah-clinic-desktop/package.json')).version).toBe('2.2.52');
     const xml = src('../../../nahc-android/app/src/main/AndroidManifest.xml');
-    expect(xml).toContain('android:versionCode="53"');
-    expect(xml).toContain('android:versionName="2.2.51"');
-    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.51');
+    expect(xml).toContain('android:versionCode="54"');
+    expect(xml).toContain('android:versionName="2.2.52"');
+    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.52');
   });
 });
 
-describe('v2.2.51 — foreground and periodic sync pull', () => {
+describe('v2.2.52 — foreground and periodic sync pull', () => {
   const app = src('../ALGApp.tsx');
 
   it('syncs on focus, pageshow and visibility return while signed in', () => {
@@ -40,7 +40,7 @@ describe('v2.2.51 — foreground and periodic sync pull', () => {
   });
 });
 
-describe('v2.2.51 — real clinic sign-in, no demo artefacts', () => {
+describe('v2.2.52 — real clinic sign-in, no demo artefacts', () => {
   const login = src('../features/ALGLogin.tsx');
 
   it('uses clinic branding and real Supabase email sign-in', () => {
@@ -62,7 +62,7 @@ describe('v2.2.51 — real clinic sign-in, no demo artefacts', () => {
   });
 });
 
-describe('v2.2.51 — Settings remains available in the real app', () => {
+describe('v2.2.52 — Settings remains available in the real app', () => {
   it('keeps Settings in grouped sidebar and More menu', () => {
     expect(src('../components/ALGLayout.tsx')).toContain("{ id: 'settings', label: 'Settings', icon: 'settings' }");
     expect(src('../features/ALGMore.tsx')).toContain("{ id: 'settings', label: 'Settings', icon: 'settings' }");
