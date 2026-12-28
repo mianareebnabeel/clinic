@@ -1,7 +1,7 @@
 .alg-head { display: flex; justify-content: space-between; align-items: center; gap: .6rem 1rem; margin-bottom: .6rem; flex-wrap: wrap; }
 .alg-head h1 { margin: 0; }
 .alg-search { width: 100%; padding: .65rem .8rem; border: 1px solid var(--alg-line); border-radius: var(--alg-radius-sm); font: inherit; background: var(--alg-paper); color: var(--alg-ink); margin-bottom: .8rem; }
-.alg-table { width: 100%; border-collapse: collapse; background: var(--alg-card); border: 1px solid var(--alg-line); border-radius: 16px; font-size: .93rem; }
+.alg-table { width: 100%; border-collapse: collapse; background: var(--alg-card); border: 1px solid var(--alg-line); border-radius: 14px; font-size: .93rem; }
 .alg-table th { text-align: left; font-weight: 600; color: var(--alg-soft); padding: .6rem .7rem; border-bottom: 1px solid var(--alg-line); }
 .alg-table td { padding: .6rem .7rem; border-bottom: 1px solid var(--alg-line-soft); vertical-align: top; }
 .alg-click { cursor: pointer; } .alg-click:hover td { background: var(--alg-ivory); }
@@ -17,7 +17,7 @@
 .alg-show-more { margin: .8rem 0 1.2rem; text-align: center; }
 .alg-show-more .alg-sub { margin: 0 0 .5rem; }
 .alg-profile { display: grid; grid-template-columns: 280px 1fr; gap: 1.4rem; align-items: start; }
-.alg-pcard { background: var(--alg-card); border: 1px solid var(--alg-line); border-radius: 16px; overflow: hidden; margin-bottom: .7rem; box-shadow: 0 8px 24px rgba(13, 53, 36, .07); }
+.alg-pcard { background: var(--alg-card); border: 1px solid var(--alg-line); border-radius: 14px; overflow: hidden; margin-bottom: .7rem; box-shadow: var(--alg-shadow-sm); }
 .alg-pcard header { background: var(--alg-primary); color: var(--alg-primary-text); padding: 1.2rem 1rem; text-align: center; }
 .alg-pcard header h1 { color: var(--alg-primary-text); font-size: 1.4rem; margin: 0; }
 .alg-pcard header span { color: var(--alg-gold-soft); font-size: .85rem; }
@@ -36,7 +36,7 @@
 .alg-chips button.is-on { background: var(--alg-forest); border-color: var(--alg-forest); color: #fff; font-weight: 600; }
 .alg-badge { background: var(--alg-bad-bg); color: #fff; border-radius: 10px; padding: 0 .4rem; font-size: .72rem; margin-left: .4rem; }
 .alg-pane { padding-top: 1rem; }
-.alg-visit { background: var(--alg-card); border: 1px solid var(--alg-line); border-radius: 16px; margin-bottom: .7rem; box-shadow: 0 8px 24px rgba(13, 53, 36, .07); }
+.alg-visit { background: var(--alg-card); border: 1px solid var(--alg-line); border-radius: 14px; margin-bottom: .7rem; box-shadow: var(--alg-shadow-sm); }
 /* v2.2.31 (item 4): the summary row WRAPS now, and the diagnosis preview
    can shrink to nothing (min-width: 0) instead of forcing the row wider
    than the screen — a flex item's default min-width is its min-content
@@ -103,3 +103,27 @@
 .alg-price-summary p { margin: 0 0 .4rem; }
 .alg-price-summary ul { margin: .4rem 0 0; padding-left: 1.1rem; }
 .alg-price-summary li { margin-bottom: .2rem; }
+
+/* Direction 1 patients list: avatar initials, name first, status chip. */
+.alg-plist {
+  background: var(--alg-surface); border: 1px solid var(--alg-line);
+  border-radius: 14px; box-shadow: var(--alg-shadow-sm); overflow: hidden;
+}
+.alg-prow {
+  display: flex; align-items: center; gap: .9rem; width: 100%;
+  background: none; border: 0; border-bottom: 1px solid var(--alg-line-soft);
+  padding: .8rem 1.1rem; font: inherit; text-align: left; cursor: pointer;
+  color: var(--alg-ink); min-height: 64px;
+}
+.alg-prow:last-child { border-bottom: 0; }
+.alg-prow:hover { background: var(--alg-surface-2); }
+.alg-pavatar { width: 44px; height: 44px; font-size: .85rem; }
+.alg-pmain { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.alg-pmain b { color: var(--alg-forest); font-size: 1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.alg-pmain small { color: var(--alg-soft); font-size: .84rem; overflow-wrap: normal; word-break: keep-all; }
+.alg-pmeta { color: var(--alg-soft); font-size: .85rem; white-space: nowrap; }
+.alg-pill-due { background: var(--alg-bad-soft); color: var(--alg-bad); }
+.alg-pill-paid { background: var(--alg-teal-soft); color: var(--alg-teal-hover); }
+.alg-pill-follow { background: var(--alg-gold-soft); color: var(--alg-warn); }
+.alg-pchev { flex: none; color: var(--alg-faint); display: flex; }
+@media (max-width: 700px) { .alg-pmeta { display: none; } .alg-prow { padding: .75rem .9rem; gap: .65rem; } .alg-pmain b { overflow: visible; text-overflow: clip; white-space: normal; line-height: 1.25; } .alg-pmain small { font-size: .78rem; } .alg-prow .alg-pill { padding: .18rem .5rem; font-size: .76rem; } }

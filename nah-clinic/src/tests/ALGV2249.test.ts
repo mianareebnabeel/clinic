@@ -15,15 +15,15 @@ import { algNormalizeAny } from '../services/ALGMigration';
 const src = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
 
 describe('v2.2.50 — version pins', () => {
-  it('the app version constant is 2.2.50', () => { expect(ALG_APP_VERSION).toBe('2.2.50'); });
+  it('the app version constant is 2.2.50', () => { expect(ALG_APP_VERSION).toBe('2.2.51'); });
   it('package.json and the manifest agree on 2.2.50 / versionCode 51', () => {
-    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.50');
+    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.51');
     const xml = src('../../../nahc-android/app/src/main/AndroidManifest.xml');
-    expect(xml).toContain('android:versionCode="52"');
-    expect(xml).toContain('android:versionName="2.2.50"');
+    expect(xml).toContain('android:versionCode="53"');
+    expect(xml).toContain('android:versionName="2.2.51"');
   });
   it('the service-worker cache name is bumped to v2.2.50', () => {
-    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.50');
+    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.51');
   });
 });
 
@@ -36,7 +36,7 @@ describe('v2.2.50 — CDS panel always visible', () => {
   it('renders the heading and the hint with no text typed and no items', () => {
     const html = renderPanel('');
     expect(html).not.toBe('');
-    expect(html).toContain('Clinical decision support');
+    expect(html).toContain('Medicine suggestions');
     expect(html).toContain('Type symptoms or a diagnosis to see remedy suggestions.');
   });
 

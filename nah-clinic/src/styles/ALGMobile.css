@@ -11,7 +11,7 @@
   table.alg-cardrows { display: block; overflow: visible; border: 0; background: transparent; }
   table.alg-cardrows thead { display: none; }
   table.alg-cardrows tbody { display: block; }
-  table.alg-cardrows tr { display: block; background: var(--alg-card); border: 1px solid var(--alg-line); border-radius: 16px; margin-bottom: .6rem; padding: .55rem .85rem; }
+  table.alg-cardrows tr { display: block; background: var(--alg-card); border: 1px solid var(--alg-line); border-radius: 14px; margin-bottom: .6rem; padding: .55rem .85rem; }
   table.alg-cardrows td { display: block; border: 0; border-bottom: 1px solid var(--alg-line-soft); padding: .35rem 0; white-space: normal; text-align: left; }
   table.alg-cardrows td:last-child { border-bottom: 0; }
   table.alg-cardrows td[data-label]::before { content: attr(data-label); display: block; font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--alg-soft); margin-bottom: .1rem; }
@@ -25,7 +25,7 @@
 /* ---- Compact medicine rows (v2.2.20) ----------------------------------------
    The cardrows pattern (one labelled row per field) made one medicine fill
    ~85% of a phone screen. Compact rows keep every field visible on 2 lines:
-   line 1 = "NAH-250 · Abelmoschus Moschatus", line 2 = "Drops · 4 sizes ·
+   line 1 = "ARX-250 · Abelmoschus Moschatus", line 2 = "Drops · 4 sizes ·
    Potency —" with Edit pinned right. The potency keeps a small inline label
    (a bare "—" or "30" would be cryptic); the other values are self-evident.
    Singles only — combinations keep cardrows (their Contains text needs room). */
@@ -134,8 +134,21 @@
 }
 
 /* ---- Prescription builder numbering (v2.2.31, item 7): the line number
-   leads the compact row — "1 · NAH-306 · Stomach Combination". ---------- */
+   leads the compact row — "1 · ARX-306 · Stomach Combination". ---------- */
 @media (max-width: 860px) {
   table.alg-cardrows.alg-compact-rows td.alg-c-num { order: 0; font-weight: 700; color: var(--alg-forest); }
   table.alg-cardrows.alg-compact-rows td.alg-c-num::after { content: "·"; margin-left: .4rem; color: var(--alg-soft); font-weight: 400; }
+}
+
+/* Direction 1 phone card rows: white rows, hairline, 14px. */
+@media (max-width: 860px) {
+  table.alg-cardrows tr {
+    background: var(--alg-surface); border: 1px solid var(--alg-line);
+    border-radius: 14px; box-shadow: var(--alg-shadow-sm); padding: .65rem .95rem;
+  }
+  table.alg-cardrows tr.alg-click:active { background: var(--alg-surface-2); }
+  table.alg-cardrows td[data-label]::before { color: var(--alg-faint); }
+  table.alg-cardrows.alg-compact-rows td.alg-c-code { color: var(--alg-soft); font-weight: 600; }
+  table.alg-cardrows.alg-compact-rows td.alg-c-name { color: var(--alg-forest); }
+  table.alg-cardrows.alg-compact-rows td.alg-c-num { color: var(--alg-soft); }
 }

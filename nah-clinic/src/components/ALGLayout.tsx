@@ -11,14 +11,19 @@ import '../styles/ALGLogin.css'; // sync indicator + logout styles live with the
 
 export type ALGPageId = 'dashboard' | 'patients' | 'newvisit' | 'register' | 'appointments' | 'medicines' | 'inventory' | 'diets' | 'finance' | 'expenses' | 'settings' | 'backup' | 'more' | 'assistant';
 
-const NAV: { id: ALGPageId; label: string; icon: string }[] = [
-  { id: 'dashboard', label: 'Dashboard', icon: 'dashboard' }, { id: 'patients', label: 'Patients', icon: 'patients' },
-  { id: 'newvisit', label: 'New visit', icon: 'visit' }, { id: 'register', label: 'Daily register', icon: 'register' },
-  { id: 'appointments', label: 'Appointments', icon: 'calendar' }, { id: 'medicines', label: 'Medicines', icon: 'medicines' },
-  { id: 'inventory', label: 'Inventory', icon: 'inventory' },
-  { id: 'diets', label: 'Diet plans', icon: 'diet' }, { id: 'finance', label: 'Finance', icon: 'finance' }, { id: 'expenses', label: 'Expenses', icon: 'expense' },
-  { id: 'assistant', label: 'Aria', icon: 'assistant' },
-  { id: 'settings', label: 'Settings', icon: 'settings' }, { id: 'backup', label: 'Backup & restore', icon: 'backup' },
+/* Direction 1 sidebar: grouped Clinic / Manage, as approved in preview. */
+const NAV_GROUPS: { label: string; items: { id: ALGPageId; label: string; icon: string }[] }[] = [
+  { label: 'Clinic', items: [
+    { id: 'dashboard', label: 'Dashboard', icon: 'dashboard' }, { id: 'patients', label: 'Patients', icon: 'patients' },
+    { id: 'newvisit', label: 'New visit', icon: 'visit' }, { id: 'register', label: 'Daily register', icon: 'register' },
+    { id: 'appointments', label: 'Appointments', icon: 'calendar' },
+  ] },
+  { label: 'Manage', items: [
+    { id: 'medicines', label: 'Medicines', icon: 'medicines' }, { id: 'inventory', label: 'Inventory', icon: 'inventory' },
+    { id: 'diets', label: 'Diet plans', icon: 'diet' }, { id: 'finance', label: 'Finance', icon: 'finance' },
+    { id: 'expenses', label: 'Expenses', icon: 'expense' }, { id: 'assistant', label: 'Aria', icon: 'assistant' },
+    { id: 'settings', label: 'Settings', icon: 'settings' }, { id: 'backup', label: 'Backup & restore', icon: 'backup' },
+  ] },
 ];
 export type ALGShortcut = 'newpatient' | 'newvisit' | 'newappt' | 'newexpense' | 'backup';
 const SHORTCUTS: [ALGShortcut, string][] = [['newpatient', 'Add patient'], ['newvisit', 'New visit'], ['newappt', 'New appointment'], ['newexpense', 'Add expense'], ['backup', 'Backup']];
@@ -106,18 +111,27 @@ export default function ALGLayout({ page, onNavigate, notice, onDismissNotice, p
   return (
     <div className="alg-app">
       <aside className={open ? 'alg-sidebar is-open' : 'alg-sidebar'} aria-label="Main">
-        <div className="alg-brand"><img src="./ALGLogoIcon.png" alt="" /><span>{ALG_CLINIC.name}</span></div>
+        <div className="alg-brand"><img src="./ALGLogoIcon.png" alt="" /><span><b>{ALG_CLINIC.name}</b><small>{ALG_CLINIC.doctor}</small></span></div>
         <div className="alg-sidesearch" />
         <nav>
-          {NAV.map(n => (
-            <button key={n.id} className={n.id === page ? 'alg-nav is-active' : 'alg-nav'} aria-current={n.id === page ? 'page' : undefined} onClick={() => { onNavigate(n.id); setOpen(false); }}>
-              <ALGIcon name={n.icon} /><span>{n.label}</span></button>))}
-          {onLogout && (
-            <button className="alg-nav alg-nav-logout" onClick={() => { setOpen(false); onLogout(); }}>
-              <ALGIcon name="logout" /><span>Log out</span></button>)}
+          {NAV_GROUPS.map(g => (
+            <div key={g.label}>
+              <p className="alg-nav-group">{g.label}</p>
+              {g.items.map(n => (
+                <button key={n.id} className={n.id === page ? 'alg-nav is-active' : 'alg-nav'} aria-current={n.id === page ? 'page' : undefined} onClick={() => { onNavigate(n.id); setOpen(false); }}>
+                  <ALGIcon name={n.icon} size={20} /><span>{n.label}</span></button>))}
+            </div>))}
           <button className="alg-nav alg-nav-theme" onClick={onToggleTheme}>
-            <ALGIcon name={theme === 'dark' ? 'sun' : 'moon'} /><span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span></button>
+            <ALGIcon name={theme === 'dark' ? 'sun' : 'moon'} size={20} /><span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span></button>
         </nav>
+        <div className="alg-side-foot">
+          <div className="alg-side-doctor">
+            <span className="alg-avatar" aria-hidden="true">{ALG_CLINIC.doctor.replace(/^(Professor\s+)?Dr\s+/i, '').split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase()}</span>
+            <span><b>{ALG_CLINIC.doctor}</b>
+              {onLogout && <button onClick={() => { setOpen(false); onLogout(); }}>Log out</button>}
+            </span>
+          </div>
+        </div>
       </aside>
       {open && <div className="alg-scrim" onClick={() => setOpen(false)} />}
       <div className={page === 'assistant' ? 'alg-content alg-content-assistant' : 'alg-content'}>
@@ -156,7 +170,6 @@ export default function ALGLayout({ page, onNavigate, notice, onDismissNotice, p
               title={syncTitle} aria-label={`Cloud sync: ${syncLabel}. Tap to see sync details.`} aria-expanded={syncPopOpen}>
               <span className="alg-sync-dot" /><span>{syncLabel}</span>
             </button>)}
-          <div className="alg-who"><ALGIcon name="patients" size={18} /><span>{ALG_CLINIC.doctor}</span></div>
           <button className="alg-theme" onClick={onToggleTheme} aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} title={theme === 'dark' ? 'Light mode' : 'Dark mode'}>
             <ALGIcon name={theme === 'dark' ? 'sun' : 'moon'} size={19} /></button>
           {onLogout && <button className="alg-logout" onClick={onLogout}>Log out</button>}

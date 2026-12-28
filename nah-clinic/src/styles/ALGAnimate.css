@@ -3,7 +3,7 @@
    function; it only makes state changes feel smooth. Respects
    prefers-reduced-motion. */
 
-@keyframes alg-page-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes alg-page-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes alg-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes alg-pop { from { opacity: 0; transform: translateY(-4px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
 
@@ -17,7 +17,7 @@
    long page the dialog's buttons landed below the screen. With
    `backwards` the entrance plays identically and the transform is gone
    the moment it ends. */
-.alg-main > section, .alg-main > div { animation: alg-page-in .28s ease backwards; }
+.alg-main > section, .alg-main > div { animation: alg-page-in .18s ease backwards; }
 
 /* v2.2.22 — smooth scrolling: tab switches and the scroll-to-top on
    navigation glide instead of jumping. (window.scrollTo(0, 0) in ALGApp

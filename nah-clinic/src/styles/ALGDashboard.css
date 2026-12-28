@@ -14,7 +14,7 @@
    phone layout (max-width 1100px below) and the Large-text single column
    are unchanged. */
 .alg-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .7rem; margin-bottom: 1rem; }
-.alg-kpi { text-align: left; font: inherit; background: var(--alg-card); border: 1px solid var(--alg-line); border-radius: 16px; padding: .8rem .95rem; cursor: pointer; overflow: hidden; color: inherit; box-shadow: 0 8px 24px rgba(13, 53, 36, .07); container-type: inline-size; }
+.alg-kpi { text-align: left; font: inherit; background: var(--alg-card); border: 1px solid var(--alg-line); border-radius: 14px; padding: .8rem .95rem; cursor: pointer; overflow: hidden; color: inherit; box-shadow: var(--alg-shadow-sm); container-type: inline-size; }
 .alg-kpi:hover { border-color: var(--alg-forest); }
 .alg-kpi-top { display: flex; gap: .7rem; align-items: center; color: var(--alg-emerald); min-width: 0; }
 .alg-kpi-top svg { flex: none; }
@@ -30,7 +30,7 @@
    instead of shrinking to fit a half-width card. */
 html[data-large-text="true"] .alg-kpis { grid-template-columns: 1fr; }
 .alg-widgets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; }
-.alg-w { background: var(--alg-card); border: 1px solid var(--alg-line); border-radius: 16px; min-width: 0; box-shadow: 0 8px 24px rgba(13, 53, 36, .07); }
+.alg-w { background: var(--alg-card); border: 1px solid var(--alg-line); border-radius: 14px; min-width: 0; box-shadow: var(--alg-shadow-sm); }
 .alg-w > header { display: flex; justify-content: space-between; align-items: center; gap: .6rem; padding: .8rem 1.1rem; border-bottom: 1px solid var(--alg-line); }
 .alg-w h2 { margin: 0; font: 600 .98rem 'Segoe UI', system-ui, sans-serif; color: var(--alg-text-2); display: flex; gap: .45rem; align-items: center; }
 .alg-w-body { padding: .9rem 1.1rem 1.1rem; }
@@ -56,3 +56,81 @@ html[data-large-text="true"] .alg-kpis { grid-template-columns: 1fr; }
 @media (max-width: 1000px) { .alg-widgets { grid-template-columns: 1fr; } }
 @media (max-width: 1100px) { .alg-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 860px) { .alg-summary-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* Direction 1 dashboard. */
+.alg-dash-head { align-items: flex-start; margin-bottom: 1.1rem; }
+.alg-dash-tools { flex-wrap: wrap; }
+.alg-dash-tools label { color: var(--alg-soft); font-weight: 600; font-size: .85rem; }
+.alg-dash-tools select { min-height: 44px; border-radius: 10px; }
+.alg-kpis { gap: .9rem; margin-bottom: 1.1rem; }
+.alg-kpi {
+  background: var(--alg-card); border: 1px solid var(--alg-line); border-radius: 14px;
+  padding: 1rem 1.05rem; box-shadow: var(--alg-shadow-sm);
+  display: flex; flex-direction: column; align-items: flex-start; gap: .15rem;
+}
+.alg-kpi:hover { border-color: var(--alg-border-strong); }
+.alg-kpi-chip {
+  width: 38px; height: 38px; border-radius: 10px; margin-bottom: .55rem;
+  background: var(--alg-teal-soft); color: var(--alg-teal);
+  display: flex; align-items: center; justify-content: center;
+}
+.alg-kpi:nth-child(1) .alg-kpi-chip { background: var(--alg-primary-soft); color: var(--alg-forest); }
+.alg-kpi:nth-child(3) .alg-kpi-chip { background: var(--alg-gold-soft); color: var(--alg-warn); }
+.alg-kpi { container-type: inline-size; }
+.alg-kpi b { font-size: min(1.55rem, 13cqw); line-height: 1.15; color: var(--alg-forest); font-weight: 700; white-space: nowrap; }
+.alg-kpi-label { color: var(--alg-soft); font-size: .86rem; line-height: 1.3; }
+@media (max-width: 1100px) {
+  .alg-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .alg-kpi:last-child { grid-column: 1 / -1; }
+}
+html[data-large-text="true"] .alg-kpi:last-child { grid-column: auto; }
+.alg-widgets { gap: 1.1rem; }
+.alg-w { background: var(--alg-card); border: 1px solid var(--alg-line); border-radius: 14px; box-shadow: var(--alg-shadow-sm); }
+.alg-w > header { padding: 1rem 1.25rem .35rem; border-bottom: 0; }
+.alg-w h2 { font-size: 1rem; color: var(--alg-forest); }
+.alg-w-body { padding: .55rem 1.25rem 1.15rem; }
+.alg-pillbtn {
+  background: var(--alg-teal-soft); color: var(--alg-teal-hover); border: 0;
+  border-radius: 999px; padding: .4rem .9rem; min-height: 36px;
+  font: inherit; font-size: .84rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.alg-pillbtn:hover { background: var(--alg-surface-3); }
+.alg-mini-t { font-size: .92rem; }
+.alg-mini-t th {
+  background: var(--alg-surface-2); color: var(--alg-soft); font-size: .76rem;
+  font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+  padding: .55rem .6rem; border-bottom: 0;
+}
+.alg-mini-t th:first-child { border-radius: 8px 0 0 8px; }
+.alg-mini-t th:last-child { border-radius: 0 8px 8px 0; }
+.alg-mini-t td { padding: .7rem .6rem; border-bottom: 1px solid var(--alg-line-soft); vertical-align: middle; }
+.alg-mini-t tbody tr:last-child td { border-bottom: 0; }
+.alg-cell-strong { font-weight: 700; color: var(--alg-forest); white-space: nowrap; }
+.alg-cell-soft { color: var(--alg-soft); }
+.alg-cell-act { text-align: right; }
+.alg-notes { background: var(--alg-surface); border-radius: 12px; padding: .8rem .9rem; }
+.alg-queue-empty { background: var(--alg-surface-2); border-radius: 12px; }
+.alg-queue li { padding: .65rem 0; }
+.alg-st-scheduled { background: var(--alg-surface-2); color: var(--alg-soft); }
+.alg-st-checked-in { background: var(--alg-teal-soft); color: var(--alg-teal-hover); }
+.alg-st-completed { background: var(--alg-teal-soft); color: var(--alg-teal-hover); }
+.alg-st-cancelled { background: var(--alg-bad-soft); color: var(--alg-bad); }
+.alg-st-no-show { background: var(--alg-surface-2); color: var(--alg-soft); }
+.alg-summary-strip > div { background: var(--alg-surface-2); border: 0; border-radius: 12px; }
+.alg-summary-strip b { color: var(--alg-forest); }
+.alg-donut li i { border-radius: 3px; }
+@media (max-width: 860px) {
+  .alg-dash-tools { width: 100%; }
+  .alg-dash-tools .alg-btn { flex: 1; }
+  .alg-w-body { padding: .5rem 1rem 1rem; }
+  .alg-w > header { padding: .95rem 1rem .3rem; }
+}
+
+@media (min-width: 1001px) { .alg-widgets { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); } }
+.alg-mini-t td b { white-space: nowrap; }
+@media (max-width: 860px) {
+  .alg-dash-tools { display: flex; }
+  .alg-dash-tools label { flex: none; }
+  .alg-dash-tools .alg-ghost { flex: 1; }
+  .alg-dash-tools .alg-btn:not(.alg-ghost) { flex: 1 1 100%; order: 3; white-space: nowrap; }
+}

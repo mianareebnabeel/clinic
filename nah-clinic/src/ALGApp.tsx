@@ -546,6 +546,29 @@ export default function ALGApp() {
       window.clearTimeout(syncTimerRef.current);
     };
   }, [runSync]);
+  // v2.2.51: pull promptly when this device comes back to the foreground,
+  // and about once a minute while it stays open. runSync itself keeps the
+  // existing guards (signed in, online, not already syncing, corrupt-load
+  // pause), and the dirty-set/tombstone/last-write-wins merge is unchanged.
+  // This closes the stale-second-device gap: previously an already-open
+  // device only fetched new records after its own save or Sync now.
+  useEffect(() => {
+    if (!session) return;
+    const pullIfVisible = () => {
+      if (document.visibilityState === 'visible' && navigator.onLine) void runSync();
+    };
+    const onVisibilityChange = () => pullIfVisible();
+    window.addEventListener('focus', pullIfVisible);
+    window.addEventListener('pageshow', pullIfVisible);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    const interval = window.setInterval(pullIfVisible, 60_000);
+    return () => {
+      window.removeEventListener('focus', pullIfVisible);
+      window.removeEventListener('pageshow', pullIfVisible);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.clearInterval(interval);
+    };
+  }, [session, runSync]);
 
   const setDb = useCallback((next: ALGDb, fromSync = false) => {
     if (!fromSync) {

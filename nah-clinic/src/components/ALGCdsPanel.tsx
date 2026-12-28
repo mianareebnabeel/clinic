@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { ALGDb, ALGPatient, ALGRxItem } from '../types/ALGTypes';
 import { algBuildCdsRxItem, algCheckCdsAllergies, algCheckCdsInteractions, algCheckCdsRedFlags, algSuggestRemedies } from '../services/ALGCds';
+import ALGIcon from './ALGIcons';
 
 /**
  * Clinical decision support panel (v2.2.48) — sits in New Visit between the
@@ -30,7 +31,13 @@ export default function ALGCdsPanel({ db, patient, text, items, onAddLine }: {
 
   return (
     <div className="alg-card alg-cds-panel">
-      <h2>Clinical decision support</h2>
+      <div className="alg-cds-head">
+        <span className="alg-cds-chip" aria-hidden="true"><ALGIcon name="assistant" size={20} /></span>
+        <div>
+          <h2>Medicine suggestions</h2>
+          <p>Suggestions are reference only — the final choice is the doctor's.</p>
+        </div>
+      </div>
 
       {redFlags.map(a => {
         // Worker 1 formats a red-flag alert as "<label> — <advice>".
@@ -52,15 +59,14 @@ export default function ALGCdsPanel({ db, patient, text, items, onAddLine }: {
 
       {hasText ? (
         <>
-          <p className="alg-hint">Suggestions are reference only — the final choice is the doctor's.</p>
           {suggestions.length === 0 ? (
             <p className="alg-hint">No matching remedies found for the symptoms typed.</p>
           ) : (
             <ul className="alg-cds-sugg">
               {suggestions.map(s => (
                 <li key={`${s.itemType}-${s.id}`}>
-                  <span><b>{s.code ? `${s.code} · ` : ''}{s.name}</b><br /><span className="alg-hint">{s.reason}</span></span>
-                  <button className="alg-btn alg-sm" onClick={() => { const item = algBuildCdsRxItem(db, s); if (item) onAddLine(item); }}>Add</button>
+                  <span className="alg-cds-sugg-main"><b>{s.name}</b><small>{s.code ? `${s.code} · ` : ''}{s.reason}</small></span>
+                  <button className="alg-btn alg-btn-teal alg-sm" onClick={() => { const item = algBuildCdsRxItem(db, s); if (item) onAddLine(item); }}>+ Add</button>
                 </li>
               ))}
             </ul>

@@ -5,7 +5,9 @@
 .alg-app { display: grid; grid-template-columns: 236px 1fr; min-height: 100%; background: transparent; }
 .alg-sidebar { background: var(--alg-glass); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border-right: 1px solid var(--alg-glass-border); padding: .9rem .6rem; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
 .alg-brand { display: flex; align-items: center; gap: .6rem; padding: .3rem .6rem 1rem; color: var(--alg-forest); font-weight: 700; font-size: .98rem; line-height: 1.2; }
-.alg-brand img { width: 38px; height: 38px; object-fit: contain; flex: none; }
+.alg-brand img { width: 42px; height: 42px; object-fit: contain; flex: none; }
+.alg-brand span { display: flex; flex-direction: column; gap: .12rem; }
+.alg-brand small { color: var(--alg-soft); font-size: .68rem; font-weight: 600; line-height: 1.25; }
 .alg-side nav { display: flex; flex-direction: column; }
 .alg-sidebar nav { display: flex; flex-direction: column; gap: 2px; }
 .alg-nav { display: flex; align-items: center; gap: .75rem; text-align: left; background: none; border: 0; border-radius: var(--alg-radius); padding: .62rem .8rem; font: inherit; font-size: .93rem; color: var(--alg-text-2); cursor: pointer; }
@@ -35,13 +37,13 @@
 .alg-scrim { display: none; }
 
 /* shared bits */
-.alg-card { background: var(--alg-card); border: 1px solid var(--alg-line); border-radius: 16px; padding: 1.1rem 1.3rem; margin-bottom: 1rem; box-shadow: 0 8px 24px rgba(13, 53, 36, .07); }
+.alg-card { background: var(--alg-card); border: 1px solid var(--alg-line); border-radius: 14px; padding: 1.1rem 1.3rem; margin-bottom: 1rem; box-shadow: var(--alg-shadow-sm); }
 .alg-btn { background: var(--alg-primary); color: var(--alg-primary-text); border: 0; border-radius: 8px; padding: .58rem 1.1rem; font: inherit; cursor: pointer; box-shadow: var(--alg-shadow-sm); }
 .alg-btn:hover { background: var(--alg-primary-hover); }
 .alg-ok { color: var(--alg-ok); } .alg-bad { color: var(--alg-bad); } .alg-warn { color: var(--alg-warn); }
 .alg-notice { display: flex; justify-content: space-between; gap: 1rem; background: var(--alg-notice-bg); border: 1px solid var(--alg-notice-border); color: var(--alg-bad); padding: .7rem 1rem; border-radius: var(--alg-radius-sm); margin-bottom: 1rem; }
 .alg-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 1rem; margin: 0; }
-.alg-stats div { background: var(--alg-card); border: 1px solid var(--alg-line); border-radius: 16px; padding: .9rem 1rem; box-shadow: 0 8px 24px rgba(13, 53, 36, .07); }
+.alg-stats div { background: var(--alg-card); border: 1px solid var(--alg-line); border-radius: 14px; padding: .9rem 1rem; box-shadow: var(--alg-shadow-sm); }
 .alg-stats dt { color: var(--alg-soft); font-size: .85rem; } .alg-stats dd { margin: .2rem 0 0; font-size: 1.5rem; font-weight: 600; color: var(--alg-forest); }
 .alg-table { background: var(--alg-surface); border-color: var(--alg-line); }
 
@@ -64,8 +66,243 @@
 
 /* v2.2.18 (C3): logout confirmation dialog. */
 .alg-dialog-backdrop { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgba(0, 0, 0, .45); }
-.alg-dialog { width: min(480px, 100%); max-height: calc(100dvh - 2rem); overflow-y: auto; background: var(--alg-glass); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border: 1px solid var(--alg-glass-border); border-radius: 16px; padding: 1.4rem 1.5rem; box-shadow: var(--alg-shadow-md); }
+.alg-dialog { width: min(480px, 100%); max-height: calc(100dvh - 2rem); overflow-y: auto; background: var(--alg-glass); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border: 1px solid var(--alg-glass-border); border-radius: 14px; padding: 1.4rem 1.5rem; box-shadow: var(--alg-shadow-md); }
 .alg-dialog h2 { margin: 0 0 .6rem; font-size: 1.15rem; color: var(--alg-forest); }
 .alg-dialog p { margin: 0 0 .9rem; color: var(--alg-text-2); }
 /* v2.2.18 (A3): cross-tab warning banner — another tab changed the data. */
 .alg-tabwarn { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: space-between; background: var(--alg-warn-soft); border-bottom: 1px solid var(--alg-warn-border); color: var(--alg-warn); padding: .6rem 1.4rem; font-size: .9rem; }
+
+/* =====================================================================
+   Direction 1 — Navy Clinical Pro (approved 2026-12-27, demo first).
+   Shell + shared components. Loaded after feature CSS, so these rules
+   carry the theme; ALGMobile.css phone rules still apply after this.
+   Icons only where needed (his rule): navigation + essential actions.
+   ===================================================================== */
+.alg-app { background: var(--alg-bg); }
+@media (min-width: 901px) { .alg-app { grid-template-columns: 248px 1fr; } }
+
+/* Sidebar — navy, grouped, gold active edge. */
+.alg-sidebar {
+  background: var(--alg-navy); border-right: 0; color: #d7e3ef;
+  padding: 1rem .75rem; display: flex; flex-direction: column;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+.alg-brand { color: #fff; padding: .25rem .5rem 1.1rem; gap: .7rem; }
+.alg-brand img { width: 40px; height: 40px; background: #fff; border-radius: 10px; padding: 5px; }
+.alg-brand b { font-size: .98rem; }
+.alg-brand small { color: #9db4c9; font-weight: 500; }
+.alg-nav-group {
+  margin: 1rem .6rem .35rem; font-size: .68rem; font-weight: 700;
+  letter-spacing: .12em; text-transform: uppercase; color: #7e97ad;
+}
+.alg-nav-group:first-of-type { margin-top: .2rem; }
+.alg-sidebar nav { gap: 2px; }
+.alg-nav {
+  width: 100%; color: #c9d8e6; border-radius: 10px; padding: .62rem .7rem;
+  font-size: .92rem; min-height: 44px; position: relative;
+}
+.alg-nav svg { flex: none; }
+.alg-nav:hover { background: rgba(255, 255, 255, .07); color: #fff; }
+.alg-nav.is-active { background: rgba(255, 255, 255, .12); color: #fff; font-weight: 600; }
+.alg-nav.is-active::before {
+  content: ''; position: absolute; left: -.75rem; top: 8px; bottom: 8px;
+  width: 3px; border-radius: 2px; background: var(--alg-gold);
+}
+.alg-side-foot { margin-top: auto; padding: .9rem .5rem .2rem; border-top: 1px solid rgba(255, 255, 255, .12); }
+.alg-side-doctor { display: flex; align-items: center; gap: .65rem; }
+.alg-avatar {
+  flex: none; width: 38px; height: 38px; border-radius: 50%;
+  background: var(--alg-surface-3); color: var(--alg-forest);
+  display: flex; align-items: center; justify-content: center;
+  font-size: .8rem; font-weight: 700;
+}
+.alg-side-doctor b { display: block; color: #fff; font-size: .9rem; line-height: 1.25; }
+.alg-side-doctor button {
+  background: none; border: 0; padding: 0; font: inherit; font-size: .82rem;
+  color: #9db4c9; cursor: pointer; text-align: left;
+}
+.alg-side-doctor button:hover { color: #fff; }
+.alg-nav-logout, .alg-nav-theme { color: #c9d8e6; border-top: 0; margin-top: 2px; padding-top: .62rem; }
+@media (min-width: 901px) { .alg-nav-logout, .alg-nav-theme { display: none; } }
+
+/* Top bar — white, hairline, search pill. */
+.alg-top {
+  background: var(--alg-surface); border-bottom: 1px solid var(--alg-line);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  box-shadow: none; padding: .55rem 1.4rem; gap: .7rem;
+}
+.alg-burger { color: var(--alg-forest); width: 44px; height: 44px; align-items: center; justify-content: center; }
+.alg-back { color: var(--alg-forest); }
+.alg-back:hover, .alg-burger:hover { background: var(--alg-surface-2); border-radius: 10px; }
+.alg-find {
+  border: 1px solid transparent; background: var(--alg-surface-2);
+  border-radius: 12px; padding: .15rem .8rem; color: var(--alg-faint);
+  width: min(420px, 100%);
+}
+.alg-find input { padding: .55rem 0; }
+.alg-find input::placeholder { color: var(--alg-faint); }
+.alg-find:focus-within { border-color: var(--alg-teal); background: var(--alg-surface); box-shadow: var(--alg-focus-ring); }
+.alg-hits { border-color: var(--alg-line); border-radius: 12px; padding: 6px; }
+.alg-hits button { border-radius: 8px; min-height: 44px; }
+.alg-hits small { color: var(--alg-soft); }
+.alg-shortcuts {
+  border: 1px solid var(--alg-line); border-radius: 10px; background: var(--alg-surface);
+  color: var(--alg-text-2); min-height: 44px; padding: .45rem .7rem; font-weight: 600; font-size: .88rem;
+}
+.alg-who { display: none; }
+.alg-theme { border-color: var(--alg-line); color: var(--alg-forest); width: 44px; height: 44px; margin-left: auto; }
+.alg-theme:hover { background: var(--alg-surface-2); }
+.alg-logout { color: var(--alg-soft); font-weight: 600; min-height: 44px; }
+.alg-main { padding: 1.5rem 1.6rem 6rem; }
+@media (max-width: 900px) {
+  .alg-burger { display: flex; }
+  .alg-top { padding: .45rem .8rem; }
+  .alg-shortcuts { display: none; }
+  .alg-logout { display: none; }
+  .alg-top .alg-theme { display: none; }
+  .alg-main { padding: 1.1rem 1rem calc(9rem + env(safe-area-inset-bottom, 0px)); }
+  .alg-sidebar { width: 272px; box-shadow: 8px 0 32px rgba(8, 31, 56, .35); }
+}
+
+/* Buttons — one filled primary (navy), teal for in-flow actions. */
+.alg-btn {
+  background: var(--alg-primary); color: #fff; border: 1px solid transparent;
+  border-radius: 10px; padding: .65rem 1.15rem; min-height: 44px;
+  font-weight: 600; font-size: .93rem; box-shadow: none;
+  display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
+}
+.alg-btn:hover { background: var(--alg-primary-hover); }
+.alg-btn:disabled { opacity: .55; cursor: not-allowed; }
+.alg-btn-teal { background: var(--alg-teal); }
+.alg-btn-teal:hover { background: var(--alg-teal-hover); }
+.alg-btn.alg-ghost { background: var(--alg-surface); color: var(--alg-forest); border-color: var(--alg-border-strong); }
+.alg-btn.alg-ghost:hover { background: var(--alg-surface-2); }
+.alg-sm { min-height: 40px; padding: .45rem .9rem; font-size: .88rem; }
+.alg-link {
+  color: var(--alg-teal); text-decoration: none; font-weight: 600;
+  padding: .5rem .3rem; margin-bottom: 0; min-height: 44px;
+  display: inline-flex; align-items: center;
+}
+.alg-link:hover { color: var(--alg-teal-hover); text-decoration: underline; }
+.alg-rowbtn {
+  background: var(--alg-surface); color: var(--alg-forest);
+  border: 1px solid var(--alg-border-strong); border-radius: 10px;
+}
+.alg-rowbtn:hover { background: var(--alg-surface-2); }
+
+/* Cards, stats, notices, dialogs. */
+.alg-card { background: var(--alg-card); border: 1px solid var(--alg-line); border-radius: 14px; padding: 1.1rem 1.25rem; box-shadow: var(--alg-shadow-sm); }
+.alg-stats div { background: var(--alg-card); border: 1px solid var(--alg-line); border-radius: 14px; box-shadow: var(--alg-shadow-sm); }
+.alg-stats dt { color: var(--alg-soft); font-size: .84rem; }
+.alg-stats dd { color: var(--alg-forest); font-weight: 700; }
+.alg-notice { background: var(--alg-bad-soft); border-color: var(--alg-notice-border); border-radius: 12px; align-items: center; }
+.alg-notice button { background: none; border: 0; font: inherit; font-weight: 600; color: var(--alg-bad); cursor: pointer; min-height: 44px; }
+.alg-dialog {
+  background: var(--alg-surface); border: 1px solid var(--alg-line); border-radius: 16px;
+  -webkit-backdrop-filter: none; backdrop-filter: none; padding: 1.4rem 1.5rem;
+}
+.alg-dialog h2 { color: var(--alg-forest); }
+.alg-sync { border-color: var(--alg-line); color: var(--alg-text-2); min-height: 40px; }
+.alg-sync-pop { border-color: var(--alg-line); border-radius: 14px; }
+.alg-sync-pop-head b { color: var(--alg-forest); }
+
+/* Inputs — stronger border, 10px radius, teal focus ring. */
+input, select, textarea { border-radius: 10px; }
+.alg-form input, .alg-form select, .alg-form textarea,
+.alg-builder input, .alg-builder select,
+.alg-vrow input, .alg-vrow select,
+.alg-edit-fields input, .alg-edit-fields select,
+.alg-pair input, .alg-time, .alg-daynav input[type="date"],
+.alg-range input, .alg-check select, .alg-notes,
+.alg-cds-row input, .alg-cds-row select,
+.alg-total-row label input, .alg-walkin select, .alg-dash-tools select,
+.alg-viewbar select, .alg-search, .alg-combo input {
+  border: 1px solid var(--alg-border-strong); border-radius: 10px;
+  background: var(--alg-surface); min-height: 44px;
+}
+.alg-form input:focus, .alg-form select:focus, .alg-form textarea:focus,
+.alg-builder input:focus, .alg-builder select:focus,
+.alg-vrow input:focus, .alg-vrow select:focus,
+.alg-edit-fields input:focus, .alg-edit-fields select:focus,
+.alg-pair input:focus, .alg-time:focus, .alg-notes:focus,
+.alg-search:focus, .alg-combo input:focus, .alg-total-row label input:focus {
+  outline: 0; border-color: var(--alg-teal); box-shadow: var(--alg-focus-ring);
+}
+.alg-search { padding: .7rem .9rem; margin-bottom: .8rem; }
+.alg-form label { color: var(--alg-text-2); font-size: .86rem; }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--alg-teal); width: 18px; height: 18px; }
+
+/* Tables — white, quiet header, hairline rows, right-aligned money. */
+.alg-table { background: var(--alg-surface); border: 1px solid var(--alg-line); border-radius: 14px; box-shadow: var(--alg-shadow-sm); overflow: hidden; }
+.alg-table th {
+  background: var(--alg-surface-2); color: var(--alg-soft); font-size: .78rem;
+  font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+  padding: .65rem .8rem; border-bottom: 1px solid var(--alg-line);
+}
+.alg-table td { padding: .65rem .8rem; border-bottom: 1px solid var(--alg-line-soft); vertical-align: middle; }
+.alg-table tbody tr:last-child td { border-bottom: 0; }
+.alg-click:hover td { background: var(--alg-surface-2); }
+.alg-c-price, .alg-num { text-align: right; }
+.alg-empty { color: var(--alg-soft); padding: 1.1rem .2rem; text-align: center; }
+
+/* Chips + pills — semantic, one shape. */
+.alg-pill { padding: .22rem .7rem; border-radius: 999px; font-size: .78rem; font-weight: 600; white-space: nowrap; }
+.alg-chips button { background: var(--alg-surface-2); border: 1px solid transparent; color: var(--alg-text-2); min-height: 40px; padding: .45rem .95rem; font-weight: 600; }
+.alg-chips button.is-on { background: var(--alg-teal-soft); border-color: transparent; color: var(--alg-teal-hover); }
+.alg-badge { background: var(--alg-bad-bg); border-radius: 999px; padding: .05rem .45rem; font-weight: 700; }
+.alg-tag { background: var(--alg-surface-2); border-color: var(--alg-line); border-radius: 999px; padding: .1rem .6rem; }
+
+/* Tabs + segmented view bar. */
+.alg-tabs { border-bottom: 1px solid var(--alg-line); }
+.alg-tabs button { color: var(--alg-soft); font-weight: 600; min-height: 44px; }
+.alg-tabs button.is-on { color: var(--alg-forest); border-bottom-color: var(--alg-teal); }
+.alg-viewbar { background: var(--alg-surface-2); border-radius: 12px; padding: 4px; width: fit-content; max-width: 100%; }
+.alg-viewbar button { border: 0; background: transparent; border-radius: 9px; color: var(--alg-soft); font-weight: 600; min-height: 40px; padding: .45rem 1rem; }
+.alg-viewbar button.is-on { background: var(--alg-surface); color: var(--alg-forest); box-shadow: var(--alg-shadow-sm); }
+.alg-viewbar select { border: 0; background: transparent; min-height: 40px; font-weight: 600; color: var(--alg-forest); }
+
+/* Totals + profile. */
+.alg-totals { background: var(--alg-surface-2); border-color: var(--alg-line); border-radius: 12px; }
+.alg-totals .alg-tot-total dd { color: var(--alg-forest); }
+.alg-pcard { background: var(--alg-card); border-radius: 14px; box-shadow: var(--alg-shadow-sm); }
+.alg-pcard header { background: var(--alg-navy); color: #fff; }
+.alg-pcard header span { color: #b9cbdd; }
+.alg-visit { background: var(--alg-card); border-radius: 14px; box-shadow: var(--alg-shadow-sm); }
+.alg-head h1, .alg-dash-head h1 { margin: 0; }
+
+/* Thin gold rule under every page title (Direction 1 signature). */
+.alg-head h1::after, .alg-dash-head h1::after, .alg-main > section > h1::after {
+  content: ''; display: block; width: 44px; height: 3px; border-radius: 2px;
+  background: var(--alg-gold); margin-top: .55rem;
+}
+.alg-head { margin-bottom: 1rem; align-items: flex-start; }
+.alg-main > section > h1 { margin-bottom: 1.1rem; }
+
+/* Gold rule sits under the subtitle where a page has one. */
+.alg-dash-head h1::after, .alg-head-sub h1::after { display: none; }
+.alg-gold-rule { margin-top: .55rem; }
+
+/* Aria floating button — styles live here (not in the lazy Aria chunk)
+   so the button is styled on every screen from first paint.
+   Navy circle, gold sparkle, 54px (Direction 1). */
+.alg-assistant-fab {
+  position: fixed; right: 24px; bottom: 24px; z-index: 25;
+  width: 54px; height: 54px; border: 0; border-radius: 50%; cursor: pointer;
+  background: var(--alg-navy); color: var(--alg-gold);
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 10px 26px rgba(11, 42, 74, .35);
+}
+.alg-assistant-fab:active { background: var(--alg-navy-deep); transform: scale(.97); }
+@media (max-width: 900px) {
+  .alg-assistant-fab { right: 16px; bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* Links in body text take the teal accent, never default blue. */
+a { color: var(--alg-teal); font-weight: 600; }
+a:hover { color: var(--alg-teal-hover); }
+/* Rx actions: Print is the one filled primary, Download is ghost. */
+.alg-rx-primary .alg-btn:last-child {
+  background: var(--alg-surface); color: var(--alg-forest);
+  border-color: var(--alg-border-strong);
+}
+.alg-rx-primary .alg-btn:last-child:hover { background: var(--alg-surface-2); }

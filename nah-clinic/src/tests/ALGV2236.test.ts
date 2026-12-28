@@ -361,8 +361,8 @@ describe('v2.2.36 — dialogs stay in the viewport on scrolled pages (item 3)', 
     // the containing block for position:fixed dialogs — on a scrolled
     // long page every dialog centred in the page, not the viewport.
     const css = src('../styles/ALGAnimate.css');
-    expect(css).toContain('alg-page-in .28s ease backwards');
-    expect(css).not.toContain('alg-page-in .28s ease both');
+    expect(css).toContain('alg-page-in .18s ease backwards');
+    expect(css).not.toContain('alg-page-in .18s ease both');
   });
   it('a tall dialog scrolls inside itself instead of clipping its buttons', () => {
     const css = src('../styles/ALGApp.css');
@@ -372,18 +372,18 @@ describe('v2.2.36 — dialogs stay in the viewport on scrolled pages (item 3)', 
 });
 
 describe('v2.2.36 — version pins (bumped to 2.2.41 by v2.2.41)', () => {
-  it('the app version constant is 2.2.45', () => { expect(ALG_APP_VERSION).toBe('2.2.50'); });
+  it('the app version constant is 2.2.45', () => { expect(ALG_APP_VERSION).toBe('2.2.51'); });
   it('the manifest declares versionCode 46 / versionName 2.2.45', () => {
     const xml = src('../../../nahc-android/app/src/main/AndroidManifest.xml');
-    expect(xml).toContain('android:versionCode="52"');
-    expect(xml).toContain('android:versionName="2.2.50"');
+    expect(xml).toContain('android:versionCode="53"');
+    expect(xml).toContain('android:versionName="2.2.51"');
   });
   it('the web package version is 2.2.45 and the desktop package stays 2.2.30 until the 2.2.45 exe build (APK-only release)', () => {
-    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.50');
-    expect(JSON.parse(src('../../../nah-clinic-desktop/package.json')).version).toBe('2.2.50');
+    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.51');
+    expect(JSON.parse(src('../../../nah-clinic-desktop/package.json')).version).toBe('2.2.51');
   });
   it('the service-worker cache name is bumped to v2.2.42', () => {
-    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.50');
+    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.51');
   });
 });
 

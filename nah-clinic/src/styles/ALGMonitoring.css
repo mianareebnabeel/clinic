@@ -26,3 +26,14 @@ p.alg-hint { margin: 0 0 .8rem; }
 .alg-viewbar button.is-on { background: var(--alg-primary); color: var(--alg-primary-text); border-color: var(--alg-primary); }
 .alg-viewbar select { font: inherit; padding: .35rem .5rem; border: 1px solid var(--alg-line); border-radius: var(--alg-radius-sm); background: var(--alg-surface); color: var(--alg-ink); }
 .alg-dot { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; margin-right: .4rem; }
+
+/* Direction 1 monitoring + range controls. */
+.alg-chart { background: var(--alg-surface); border-radius: 14px; padding: .9rem; box-shadow: var(--alg-shadow-sm); }
+.alg-cards > div { background: var(--alg-surface); border-radius: 14px; box-shadow: var(--alg-shadow-sm); padding: .8rem .95rem; }
+.alg-cards b { color: var(--alg-forest); }
+.alg-good { background: var(--alg-teal-soft); color: var(--alg-teal-hover); }
+.alg-watch { background: var(--alg-gold-soft); color: var(--alg-warn); }
+.alg-high { background: var(--alg-bad-soft); color: var(--alg-bad); }
+.alg-low { background: var(--alg-primary-soft); color: var(--alg-info); }
+.alg-slot { padding: .55rem 0; }
+.alg-range label { color: var(--alg-soft); font-weight: 600; }

@@ -252,58 +252,58 @@ describe('v2.2.23 (3) — glassy bottom nav: floating pill, raised bubble, notch
 });
 
 describe('v2.2.23 (4) — glassy dashboard: frosted glass over a warm blurred background', () => {
-  it('the theme defines glass surfaces, the emerald accent and warm blobs (both themes)', () => {
+  it('the theme defines Direction 1 navy, teal, gold and white cards (both themes)', () => {
     const main = src('../styles/ALGMain.css');
     // v2.2.24 (item 2): the glass is chrome-only now (cards are solid) and
     // the background is glassy white with stronger emerald/teal/amber
     // washes + a frost veil and gloss streak.
-    expect(main).toContain('--alg-glass: rgba(255, 255, 255, .72)');
-    expect(main).toContain('--alg-card: #cfe9d4');
-    expect(main).toContain('--alg-accent: #34d399');
-    expect(main).toContain('--alg-bg: #f6f8f6');
-    expect(main).toContain('body::before');
-    expect(main).toContain('var(--alg-blob-emerald)');
-    expect(main).toContain('var(--alg-blob-amber)');
-    expect(main).toContain('var(--alg-blob-teal)');
+    expect(main).toContain('--alg-navy: #0b2a4a');
+    expect(main).toContain('--alg-card: #ffffff');
+    expect(main).toContain('--alg-accent: #0e7c7b');
+    expect(main).toContain('--alg-bg: #f5f7fa');
+    expect(main).toContain('--alg-gold: #c9a227');
+    expect(main).not.toContain('var(--alg-blob-emerald)');
+    expect(main).not.toContain('var(--alg-blob-amber)');
+    expect(main).not.toContain('var(--alg-blob-teal)');
     expect(main).toContain('[data-theme="dark"]');
-    expect(main).toContain('--alg-glass: rgba(13, 31, 22, .72)');
-    expect(main).toContain('--alg-card: #22392c');
+    expect(main).toContain('--alg-card: #10263e');
+    expect(main).toContain('--alg-bg: #081a2e');
   });
-  it('cards are solid light green and the top bar and sidebar stay frosted glass, all with rounded-2xl corners', () => {
+  it('cards are solid white with hairline borders and 14px corners', () => {
     const app = src('../styles/ALGApp.css');
     // v2.2.24 (item 2): cards lost their blur (solid --alg-card); the
     // chrome (top bar, sidebar, dialog) keeps it.
     expect(app).toContain('background: var(--alg-card)');
-    expect(app).toContain('backdrop-filter: blur(14px)');
-    expect(app).toContain('border-radius: 16px');
+    expect(app).toContain('border: 1px solid var(--alg-line)');
+    expect(app).toContain('border-radius: 14px');
     expect(app).toContain('background: transparent;');
     const dash = src('../styles/ALGDashboard.css');
     expect(dash).toContain('background: var(--alg-card)');
-    expect(dash).toContain('border-radius: 16px');
+    expect(dash).toContain('border-radius: 14px');
     expect(dash).toContain('var(--alg-emerald)');
   });
   it('headings are clean sans-serif now (no serif)', () => {
     const main = src('../styles/ALGMain.css');
     expect(main).not.toContain('Iowan Old Style');
-    expect(main).toContain("h1, h2 { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;");
+    expect(main).toContain("h1, h2, h3 { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;");
   });
 });
 
 describe('v2.2.23 — version bump', () => {
   it('the app version constant is 2.2.45', () => {
-    expect(ALG_APP_VERSION).toBe('2.2.50');
+    expect(ALG_APP_VERSION).toBe('2.2.51');
   });
   it('the manifest declares versionCode 46 / versionName 2.2.45', () => {
     const xml = src('../../../nahc-android/app/src/main/AndroidManifest.xml');
-    expect(xml).toContain('android:versionCode="52"');
-    expect(xml).toContain('android:versionName="2.2.50"');
+    expect(xml).toContain('android:versionCode="53"');
+    expect(xml).toContain('android:versionName="2.2.51"');
   });
   it('the service-worker cache name is bumped to v2.2.42', () => {
     const sw = src('../../public/sw.js');
-    expect(sw).toContain("nahc-clinic-v2.2.50");
+    expect(sw).toContain("nahc-clinic-v2.2.51");
   });
   it('the web package version is 2.2.45 and the desktop package stays 2.2.30 until the 2.2.45 exe build (APK-only release)', () => {
-    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.50');
-    expect(JSON.parse(src('../../../nah-clinic-desktop/package.json')).version).toBe('2.2.50');
+    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.51');
+    expect(JSON.parse(src('../../../nah-clinic-desktop/package.json')).version).toBe('2.2.51');
   });
 });

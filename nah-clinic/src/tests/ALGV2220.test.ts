@@ -463,14 +463,14 @@ describe('v2.2.20 (8) — form-aware dose in the builder', () => {
 });
 
 describe('v2.2.20 (9) — compact patients list + compact builder items', () => {
-  it('patients render one line per patient: code · name · phone', () => {
+  it('patients render professional rows: name first, code and phone secondary', () => {
     const src = readFileSync('src/features/ALGPatients.tsx', 'utf8');
-    expect(src).toContain('alg-compact-rows alg-compact-oneline');
-    expect(src).toContain('alg-c-code');
-    expect(src).toContain('alg-c-name');
-    expect(src).toContain('alg-c-sub');
+    expect(src).toContain('alg-plist');
+    expect(src).toContain('alg-prow');
+    expect(src).toContain('alg-pmain');
+    expect(src).toContain('{p.patientCode}');
     // Visits / last visit / due move to the profile (tap to open).
-    expect(src).toContain('alg-c-hide');
+    expect(src).toContain('alg-pmeta');
     expect(src).toContain('onOpen(p.id)');
   });
   it('one-line rows never wrap and the name ellipsises', () => {

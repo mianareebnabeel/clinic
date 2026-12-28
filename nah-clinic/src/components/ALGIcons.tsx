@@ -1,15 +1,15 @@
 const P: Record<string, string> = {
-  dashboard: 'M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z',
-  patients: 'M16 11a4 4 0 1 0-8 0 4 4 0 0 0 8 0zM4 21c0-4 3.6-6 8-6s8 2 8 6',
+  dashboard: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+  patients: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',
   visit: 'M12 5v14M5 12h14',
-  register: 'M5 3h14v18H5zM8 8h8M8 12h8M8 16h5',
+  register: 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5v15zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5',
   calendar: 'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4',
-  medicines: 'M10.5 20.5l-7-7a4.9 4.9 0 0 1 7-7l7 7a4.9 4.9 0 0 1-7 7zM8 8l8 8',
-  diet: 'M12 21c-5 0-8-3-8-8 0-4 3-8 8-9 5 1 8 5 8 9 0 5-3 8-8 8zM12 4v6',
-  finance: 'M3 7h18v12H3zM3 11h18M7 15h3',
+  medicines: 'M10.5 20.5a4.95 4.95 0 0 1-7-7l7-7a4.95 4.95 0 1 1 7 7l-7 7zM8.5 8.5l7 7',
+  diet: 'M11 20A7 7 0 0 1 4 13c0-4 3-8 8-9 4-.8 8 0 8 0s.8 4 0 8c-1 5-5 8-9 8zM4 21c4-6 8-9 12-11',
+  finance: 'M21 12V7H5a2 2 0 0 1 0-4h14v4M3 5v14a2 2 0 0 0 2 2h16v-5M18 12a2 2 0 0 0 0 4h4v-4z',
   expense: 'M12 3v18M16 7H10a3 3 0 0 0 0 6h4a3 3 0 0 1 0 6H8',
   settings: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12l2-1-2-4-2 1-2-1V5h-4v2l-2 1-2-1-2 4 2 1v2l-2 1 2 4 2-1 2 1v2h4v-2l2-1 2 1 2-4-2-1z',
-  backup: 'M12 3v12M7 10l5 5 5-5M4 19h16',
+  backup: 'M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10zM9 11.5l2 2 4-4',
   search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4',
   menu: 'M4 6h16M4 12h16M4 18h16',
   back: 'M19 12H5M11 6l-6 6 6 6',
@@ -24,7 +24,7 @@ const P: Record<string, string> = {
   logout: 'M15 3h4v18h-4M10 17l5-5-5-5M15 12H3',
   // v2.2.35: the AI assistant (chat bubble with a spark), the attach
   // paperclip and the send arrow for the assistant's chat input.
-  assistant: 'M4 6h16v9H9l-5 4V6zM12 9.5l.9 1.8 1.8.9-1.8.9-.9 1.8-.9-1.8-1.8-.9 1.8-.9z',
+  assistant: 'M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z',
   attach: 'M8 12.5l7-7a3.5 3.5 0 0 1 5 5l-8.5 8.5a5 5 0 0 1-7-7l7.5-7.5',
   send: 'M21 3L10 14M21 3l-7 18-4-7-7-4z',
   // v2.2.37: the floating assistant button's sparkle — a four-point
@@ -35,6 +35,13 @@ const P: Record<string, string> = {
   // v2.2.41: delete (trash) and close (X) for the Aria thread list.
   delete: 'M4 7h16M9 7V5h6v2M6 7l1 14h10l1-14M10 11v6M14 11v6',
   close: 'M6 6l12 12M18 6L6 18',
+  eye: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  eyeOff: 'M9.9 4.2A9.5 9.5 0 0 1 12 4c6.5 0 10 8 10 8a13.2 13.2 0 0 1-2.2 3M6.6 6.6A13.3 13.3 0 0 0 2 12s3.5 8 10 8a9.7 9.7 0 0 0 5.4-1.6M3 3l18 18M9.9 9.9a3 3 0 1 0 4.2 4.2',
+  chevronRight: 'M9 6l6 6-6 6',
+  shield: 'M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10zM9 11.5l2 2 4-4',
+  user: 'M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+  mail: 'M4 5h16v14H4zM4 7l8 6 8-6',
+  lock: 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4M12 15v2',
 };
 /**
  * `filled` renders the path solid (no stroke) — for icons that must

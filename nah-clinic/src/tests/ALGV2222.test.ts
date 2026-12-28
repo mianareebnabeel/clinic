@@ -269,8 +269,8 @@ describe('v2.2.22 (3) — haptics: preference + vibrate', () => {
       '../../../nahc-android/app/src/main/AndroidManifest.xml', import.meta.url,
     ), 'utf8');
     expect(xml).toContain('android.permission.VIBRATE');
-    expect(xml).toContain('android:versionCode="52"');
-    expect(xml).toContain('android:versionName="2.2.50"');
+    expect(xml).toContain('android:versionCode="53"');
+    expect(xml).toContain('android:versionName="2.2.51"');
   });
 
   it('Settings carries the Haptic feedback toggle (per-device, instant)', () => {
@@ -299,10 +299,12 @@ describe('v2.2.22 (2/4) — smoothness + premium feel: wiring', () => {
     expect(css).toContain('prefers-reduced-motion');
   });
 
-  it('the palette and layout are untouched — only polish changed', () => {
+  it('the approved Direction 1 palette is in place', () => {
     const main = readFileSync(new URL('../styles/ALGMain.css', import.meta.url), 'utf8');
     // v2.2.24 (items 2–3) redefined --alg-forest as the heading/text colour
     // (pure black in light mode); the primary button colour is unchanged.
-    expect(main).toContain('--alg-primary: #0d3524');
+    expect(main).toContain('--alg-primary: #0b2a4a');
+    expect(main).toContain('--alg-teal: #0e7c7b');
+    expect(main).toContain('--alg-gold: #c9a227');
   });
 });

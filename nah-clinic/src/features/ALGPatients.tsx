@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import type { ALGDb, ALGPatient } from '../types/ALGTypes';
 import { algAddPatient, algFindDuplicatePatients, algPatientMatchesQuery, algPatientStats, type ALGPatientInput } from '../services/ALGPatientService';
-import { algMoney } from '../utils/ALGUtils';
+import { algMoney, algToday } from '../utils/ALGUtils';
+import ALGIcon from '../components/ALGIcons';
 import { algHapticSuccess } from '../services/ALGHaptics';
 import ALGPatientForm from './ALGPatientForm';
 import '../styles/ALGPatients.css';
@@ -10,6 +11,7 @@ interface Props { db: ALGDb; onChange: (d: ALGDb) => void; onOpen: (patientId: s
 
 export default function ALGPatients({ db, onChange, onOpen, startAdding }: Props) {
   const [q, setQ] = useState('');
+  const [filter, setFilter] = useState<'all' | 'due' | 'followup'>('all');
   const [adding, setAdding] = useState(!!startAdding);
   /** Same name + phone already on file: warn and ask, never block. */
   const [dup, setDup] = useState<{ v: ALGPatientInput; matches: ALGPatient[] }>();
@@ -23,16 +25,30 @@ export default function ALGPatients({ db, onChange, onOpen, startAdding }: Props
     const r = algAddPatient(db, v); onChange(r.db); algHapticSuccess(); setAdding(false); setDup(undefined); onOpen(r.patient.id);
   }
 
+  const today = algToday();
   const rows = useMemo(() => {
     return db.patients
       .filter(p => algPatientMatchesQuery(p, q))
-      .map(p => ({ p, s: algPatientStats(db, p.id) }))
+      .map(p => {
+        const followup = db.prescriptions
+          .filter(r => r.patientId === p.id && r.followup && r.followupStatus !== 'Completed' && r.followup <= today)
+          .map(r => r.followup as string).sort()[0];
+        return { p, s: algPatientStats(db, p.id), followup };
+      })
+      .filter(r => filter === 'all' || (filter === 'due' ? r.s.outstanding > 0 : !!r.followup))
       .sort((a, b) => (b.s.lastVisit || '').localeCompare(a.s.lastVisit || '') || a.p.name.localeCompare(b.p.name));
-  }, [db, q]);
+  }, [db, q, filter, today]);
 
   return (
     <section>
-      <div className="alg-head"><h1>Patients</h1><button className="alg-btn" onClick={() => setAdding(true)}>Add patient</button></div>
+      <div className="alg-head alg-head-sub">
+        <div>
+          <h1>Patients</h1>
+          <p className="alg-page-sub">{db.patients.length} registered patient{db.patients.length === 1 ? '' : 's'}</p>
+          <div className="alg-gold-rule" aria-hidden="true" />
+        </div>
+        <button className="alg-btn" onClick={() => setAdding(true)}>+ Register</button>
+      </div>
       {adding && (
         <ALGPatientForm submitLabel="Save patient" onCancel={() => { setAdding(false); setDup(undefined); }}
           onSubmit={submit} />
@@ -48,22 +64,35 @@ export default function ALGPatients({ db, onChange, onOpen, startAdding }: Props
           </div>
         </div>
       )}
-      <input className="alg-search" placeholder="Search by name, phone or patient ID" value={q} onChange={e => setQ(e.target.value)} />
+      <input className="alg-search" placeholder="Search name, phone or code" value={q} onChange={e => setQ(e.target.value)} aria-label="Search patients" />
+      <div className="alg-chips" role="tablist" aria-label="Patient filter">
+        {([['all', 'All'], ['due', 'Due balance'], ['followup', 'Follow-up due']] as const).map(([id, label]) => (
+          <button key={id} role="tab" aria-selected={filter === id} className={filter === id ? 'is-on' : ''} onClick={() => setFilter(id)}>{label}</button>
+        ))}
+      </div>
       {db.patients.length === 0 ? (
         <p className="alg-empty">No patients yet. Add one, or restore a backup from Backup &amp; restore.</p>
+      ) : rows.length === 0 ? (
+        <p className="alg-empty">No patient matches the current search and filter.</p>
       ) : (
-        <table className="alg-table alg-cardrows alg-compact-rows alg-compact-oneline">
-          <thead><tr><th>ID</th><th>Name</th><th>Phone</th><th>Visits</th><th>Last visit</th><th>Due</th></tr></thead>
-          <tbody>
-            {rows.map(({ p, s }) => (
-              <tr key={p.id} onClick={() => onOpen(p.id)} className="alg-click" tabIndex={0} onKeyDown={e => e.key === 'Enter' && onOpen(p.id)}>
-                <td data-label="ID" className="alg-c-code">{p.patientCode}</td><td data-label="Name" className="alg-c-name">{p.name}</td><td data-label="Phone" className="alg-c-sub">{p.contact || '—'}</td><td data-label="Visits" className="alg-c-hide">{s.visits}</td><td data-label="Last visit" className="alg-c-hide">{s.lastVisit || '—'}</td>
-                <td data-label="Due" className={`alg-c-hide ${s.outstanding > 0 ? 'alg-bad' : ''}`}>{s.outstanding > 0 ? algMoney(s.outstanding) : '—'}</td>
-              </tr>
-            ))}
-            {rows.length === 0 && <tr><td colSpan={6} className="alg-empty">No patient matches “{q}”.</td></tr>}
-          </tbody>
-        </table>
+        <div className="alg-plist">
+          {rows.map(({ p, s, followup }) => (
+            <button key={p.id} className="alg-prow" onClick={() => onOpen(p.id)}>
+              <span className="alg-avatar alg-pavatar" aria-hidden="true">{p.name.split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase()}</span>
+              <span className="alg-pmain">
+                <b>{p.name}</b>
+                <small>{p.patientCode}{p.contact ? ` · ${p.contact}` : ''}</small>
+              </span>
+              <span className="alg-pmeta">{s.visits} visit{s.visits === 1 ? '' : 's'}{s.lastVisit ? ` · ${s.lastVisit}` : ''}</span>
+              {s.outstanding > 0
+                ? <span className="alg-pill alg-pill-due">{algMoney(s.outstanding)} due</span>
+                : followup
+                  ? <span className="alg-pill alg-pill-follow">{followup === today ? 'Follow-up today' : 'Follow-up due'}</span>
+                  : <span className="alg-pill alg-pill-paid">Paid</span>}
+              <span className="alg-pchev" aria-hidden="true"><ALGIcon name="chevronRight" size={18} /></span>
+            </button>
+          ))}
+        </div>
       )}
     </section>
   );

@@ -112,21 +112,21 @@ describe('v2.2.24 (1) — the glide is compositor-only: transform, never left/ma
   });
 });
 
-describe('v2.2.24 (2) — the new colour scheme: glassy white background, solid cards', () => {
+describe('v2.2.51 — Direction 1 colour scheme: pale background, white solid cards', () => {
   const main = src('../styles/ALGMain.css');
-  it('cards are solid light green (light) / solid dark green (dark)', () => {
-    expect(main).toContain('--alg-card: #cfe9d4');
-    expect(main).toContain('--alg-card: #22392c');
+  it('cards are solid white (light) / solid deep navy (dark)', () => {
+    expect(main).toContain('--alg-card: #ffffff');
+    expect(main).toContain('--alg-card: #10263e');
   });
-  it('the background is glassy white (light) / glassy dark green (dark), with frost + gloss', () => {
-    expect(main).toContain('--alg-bg: #f6f8f6');
-    expect(main).toContain('--alg-bg: #0d1f16');
-    expect(main).toContain('var(--alg-blob-emerald)');
-    expect(main).toContain('var(--alg-blob-amber)');
-    expect(main).toContain('var(--alg-blob-mint)');
-    expect(main).toContain('--alg-frost: rgba(255, 255, 255, .38)');
-    expect(main).toContain('linear-gradient(115deg, transparent 30%, var(--alg-gloss) 45%, transparent 62%)');
-    expect(main).toContain('body::after');
+  it('the background is pale blue-grey (light) / deep navy (dark), with no colour washes', () => {
+    expect(main).toContain('--alg-bg: #f5f7fa');
+    expect(main).toContain('--alg-bg: #081a2e');
+    expect(main).not.toContain('var(--alg-blob-emerald)');
+    expect(main).not.toContain('var(--alg-blob-amber)');
+    expect(main).not.toContain('var(--alg-blob-mint)');
+    expect(main).toContain('--alg-line: #e2e9f2');
+    expect(main).not.toContain('var(--alg-gloss)');
+    expect(main).not.toContain('body::after');
   });
   it('cards are solid: --alg-card with no backdrop-filter', () => {
     const app = src('../styles/ALGApp.css');
@@ -168,17 +168,19 @@ describe('v2.2.24 (2) — the new colour scheme: glassy white background, solid 
   });
 });
 
-describe('v2.2.24 (3) — text: pure black in light mode, pure white in dark mode', () => {
+describe('v2.2.51 — text: navy ink scale in light mode, pale scale in dark mode', () => {
   const main = src('../styles/ALGMain.css');
-  it('all four text tones + headings are pure black (light) / pure white (dark)', () => {
+  it('text tones use the Direction 1 navy scale (light) and pale scale (dark)', () => {
     // The header comment mentions [data-theme="dark"] too — split on the
     // actual rule (with its brace), not the first mention.
     const darkAt = main.indexOf('[data-theme="dark"] {');
     const light = main.slice(0, darkAt);
     const dark = main.slice(darkAt);
-    for (const v of ['--alg-ink', '--alg-text-2', '--alg-soft', '--alg-faint', '--alg-forest', '--alg-c-grey', '--alg-c-grey2', '--alg-c-forest']) {
-      expect(light).toContain(`${v}: #000000`);
-      expect(dark).toContain(`${v}: #ffffff`);
+    for (const v of ['--alg-ink: #12283f', '--alg-text-2: #33475e', '--alg-soft: #5d7186', '--alg-faint: #8496a9', '--alg-forest: #0b2a4a']) {
+      expect(light).toContain(v);
+    }
+    for (const v of ['--alg-ink: #eef3f8', '--alg-text-2: #c3d2e0', '--alg-soft: #93a9bd', '--alg-faint: #6d8499', '--alg-forest: #e8eef5']) {
+      expect(dark).toContain(v);
     }
   });
   it('the old grey/green-tinted text colours are gone', () => {
@@ -188,14 +190,14 @@ describe('v2.2.24 (3) — text: pure black in light mode, pure white in dark mod
     expect(main).not.toContain('--alg-ink: #e8ede9');
   });
   it('status colours still carry meaning (they are not text tones)', () => {
-    expect(main).toContain('--alg-ok: #1f6b45');
-    expect(main).toContain('--alg-bad: #9b2c2c');
-    expect(main).toContain('--alg-warn: #8a5a00');
+    expect(main).toContain('--alg-ok: #0e7c7b');
+    expect(main).toContain('--alg-bad: #b3261e');
+    expect(main).toContain('--alg-warn: #8a6414');
     expect(main).toContain('--alg-info: #1e5aa0');
   });
   it('buttons keep readable text on their coloured backgrounds', () => {
     expect(main).toContain('--alg-primary-text: #ffffff');
-    expect(main).toContain('--alg-primary-text: #04160d');
+    expect(main).toContain('--alg-primary: #1d5f8a');
   });
 });
 
@@ -471,19 +473,19 @@ describe('v2.2.24 (5) — Urdu Rx: wired into the print paths and Settings', () 
 
 describe('v2.2.24 — version bump', () => {
   it('the app version constant is 2.2.45', () => {
-    expect(ALG_APP_VERSION).toBe('2.2.50');
+    expect(ALG_APP_VERSION).toBe('2.2.51');
   });
   it('the manifest declares versionCode 46 / versionName 2.2.45', () => {
     const xml = src('../../../nahc-android/app/src/main/AndroidManifest.xml');
-    expect(xml).toContain('android:versionCode="52"');
-    expect(xml).toContain('android:versionName="2.2.50"');
+    expect(xml).toContain('android:versionCode="53"');
+    expect(xml).toContain('android:versionName="2.2.51"');
   });
   it('the web package version is 2.2.45 and the desktop package stays 2.2.30 until the 2.2.45 exe build (APK-only release)', () => {
-    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.50');
-    expect(JSON.parse(src('../../../nah-clinic-desktop/package.json')).version).toBe('2.2.50');
+    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.51');
+    expect(JSON.parse(src('../../../nah-clinic-desktop/package.json')).version).toBe('2.2.51');
   });
   it('the service-worker cache name is bumped to v2.2.42', () => {
-    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.50');
+    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.51');
   });
   it('the English Rx CSS is untouched by the Urdu work', () => {
     expect(ALG_RX_CSS).toContain('.med tr.tot td { border-bottom: 1.5px solid #14432c;');

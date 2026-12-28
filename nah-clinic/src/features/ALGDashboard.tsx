@@ -18,13 +18,31 @@ import '../styles/ALGDashboard.css';
 
 interface Props { db: ALGDb; onChange: (d: ALGDb) => void; migration?: ALGMigrationReport; onOpenPatient: (id: string) => void; onStartVisit: (patientId: string) => void; onNavigate: (p: ALGPageId) => void }
 
-function Widget({ title, icon, action, children, wide, id }: { title: string; icon: string; action?: ReactNode; children: ReactNode; wide?: boolean; id?: string }) {
+function Widget({ title, action, children, wide, id }: { title: string; icon?: string; action?: ReactNode; children: ReactNode; wide?: boolean; id?: string }) {
   return (
     <section className={wide ? 'alg-w alg-w-wide' : 'alg-w'} id={id}>
-      <header><h2><ALGIcon name={icon} size={17} />{title}</h2>{action}</header>
+      <header><h2>{title}</h2>{action}</header>
       <div className="alg-w-body">{children}</div>
     </section>
   );
+}
+
+/* KPI number count-up (Motion Dev pattern, CSS/JS only). Respects
+   prefers-reduced-motion: the final value shows immediately. */
+function KpiValue({ value, money }: { value: number; money?: boolean }) {
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setShown(value); return; }
+    let raf = 0; const start = performance.now(); const dur = 650;
+    const tick = (t: number) => {
+      const k = Math.min(1, (t - start) / dur);
+      setShown(Math.round(value * (1 - Math.pow(1 - k, 3))));
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [value]);
+  return <b>{money ? algMoney(shown) : shown.toLocaleString('en-US')}</b>;
 }
 const pill = (s: string) => <span className={`alg-pill alg-st-${s}`}>{ALG_APPT_STATUS.find(x => x.id === s)?.label ?? s}</span>;
 
@@ -59,21 +77,27 @@ export default function ALGDashboard({ db, onChange, migration, onOpenPatient, o
   const spend = useMemo(() => algMonthlyExpenses(db, year), [db, year]);
   const recent = useMemo(() => algRecentPatients(db), [db]);
 
-  const cards: [string, number | string, string, () => void][] = [
+  const cards: [string, number, string, () => void, boolean?][] = [
     ['patients', stats.patients, 'Total patients', () => onNavigate('patients')],
     ['visits', stats.visits, 'Patient visits', () => onNavigate('register')],
     ['clock', stats.followUpsDue, 'Follow-ups due', goFollowups],
-    ['finance', algMoney(stats.receivables), 'Amount receivable', () => onNavigate('finance')],
+    ['finance', stats.receivables, 'Amount receivable', () => onNavigate('finance'), true],
     ['inventory', stats.lowStock, 'New items required', () => onNavigate('inventory')],
   ];
+  const dateLine = new Date(`${today}T00:00:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
   return (
     <section>
       <div className="alg-dash-head">
-        <h1>Dashboard</h1>
+        <div>
+          <h1>Dashboard</h1>
+          <p className="alg-page-sub">{dateLine} · {appts.length} appointment{appts.length === 1 ? '' : 's'} today</p>
+          <div className="alg-gold-rule" aria-hidden="true" />
+        </div>
         <div className="alg-dash-tools">
           <label>Year <select value={year} onChange={e => setYear(Number(e.target.value))}>{years.map(y => <option key={y}>{y}</option>)}</select></label>
           <button className="alg-btn alg-sm alg-ghost" onClick={() => setCustom(!custom)}>{custom ? 'Done' : 'Customize'}</button>
+          <button className="alg-btn" onClick={() => onNavigate('newvisit')}>+ New visit</button>
         </div>
       </div>
       {migration && (<p className={migration.ok ? 'alg-ok' : 'alg-bad'}>{migration.ok
@@ -84,22 +108,24 @@ export default function ALGDashboard({ db, onChange, migration, onOpenPatient, o
           {ALG_WIDGETS.map(w => <label key={w.id}><input type="checkbox" checked={show(w.id)} onChange={() => toggleWidget(w.id)} /> {w.label}</label>)}</div>)}
 
       <div className="alg-kpis">
-        {cards.map(([icon, v, label, go]) => (
+        {cards.map(([icon, v, label, go, money]) => (
           <button key={label} className="alg-kpi" onClick={go}>
-            <div className="alg-kpi-top"><ALGIcon name={icon} size={26} /><div><b>{v}</b><span>{label}</span></div></div>
+            <span className="alg-kpi-chip"><ALGIcon name={icon} size={20} /></span>
+            <KpiValue value={v} money={money} />
+            <span className="alg-kpi-label">{label}</span>
           </button>))}
       </div>
 
       <div className="alg-widgets">
         {show('appointments') && (
-          <Widget title="Today's appointments" icon="calendar" action={<button className="alg-link" onClick={() => onNavigate('appointments')}>Open calendar</button>}>
+          <Widget title="Today's appointments" icon="calendar" action={<button className="alg-pillbtn" onClick={() => onNavigate('appointments')}>Calendar</button>}>
             {appts.length === 0 ? <p className="alg-empty">You don't have any appointment today.</p> : (
               <table className="alg-mini-t alg-cardrows"><thead><tr><th>Time</th><th>Patient</th><th>Purpose</th><th>Status</th><th /></tr></thead>
                 <tbody>{appts.map(a => (
-                  <tr key={a.id}><td data-label="Time">{a.time}</td><td data-label="Patient">{a.name}</td><td data-label="Purpose">{a.purpose || '—'}</td><td data-label="Status">{pill(a.status)}</td>
-                    <td className="alg-nowrap">
+                  <tr key={a.id}><td data-label="Time" className="alg-cell-strong">{a.time}</td><td data-label="Patient"><b>{a.name}</b></td><td data-label="Purpose" className="alg-cell-soft">{a.purpose || '—'}</td><td data-label="Status">{pill(a.status)}</td>
+                    <td className="alg-nowrap alg-cell-act">
                       {a.status === 'scheduled' && <button className="alg-link" onClick={() => onChange(algSetApptStatus(db, a.id, 'checked-in'))}>Check in</button>}
-                      {a.patientId && (a.status === 'scheduled' || a.status === 'checked-in') && <button className="alg-link" onClick={() => onStartVisit(a.patientId!)}>Start visit</button>}</td></tr>))}</tbody></table>)}
+                      {a.patientId && (a.status === 'scheduled' || a.status === 'checked-in') && <button className="alg-btn alg-btn-teal alg-sm" onClick={() => onStartVisit(a.patientId!)}>Start visit</button>}</td></tr>))}</tbody></table>)}
           </Widget>)}
 
         {show('notes') && <NotesWidget db={db} onChange={onChange} />}
@@ -115,7 +141,7 @@ export default function ALGDashboard({ db, onChange, migration, onOpenPatient, o
           </Widget>)}
 
         {show('today') && (
-          <Widget title="Today's visits" icon="register" action={<button className="alg-link" onClick={() => onNavigate('register')}>Full register</button>}>
+          <Widget title="Today's visits" icon="register" action={<button className="alg-pillbtn" onClick={() => onNavigate('register')}>Full register</button>}>
             {visitsToday.length === 0 ? <p className="alg-empty">No visits recorded today.</p> : (
               <table className="alg-mini-t alg-cardrows"><thead><tr><th>Patient</th><th>Rx</th><th>Billed</th><th>Due</th></tr></thead>
                 <tbody>{visitsToday.slice(0, 8).map(r => (
@@ -129,7 +155,7 @@ export default function ALGDashboard({ db, onChange, migration, onOpenPatient, o
           </Widget>)}
 
         {show('dailySummary') && (
-          <Widget title="Today's summary" icon="finance" action={<button className="alg-link" onClick={() => onNavigate('finance')}>Full report</button>}>
+          <Widget title="Today's summary" icon="finance" action={<button className="alg-pillbtn" onClick={() => onNavigate('finance')}>Full report</button>}>
             <div className="alg-cards alg-summary-strip">
               <div><span>Patients seen</span><b>{summaryToday.patients}</b></div>
               <div><span>Visits</span><b>{summaryToday.visits}</b></div>
@@ -146,22 +172,22 @@ export default function ALGDashboard({ db, onChange, migration, onOpenPatient, o
 
         {show('payments') && <Widget title={`Payment status ${year}`} icon="finance"><ALGDonutChart slices={algPaymentSlices(db, year)} center="Visits" ariaLabel="Payment status of visits" /></Widget>}
         {show('followups') && <Widget title="Follow-up overview" icon="clock"><ALGDonutChart slices={algFollowupSlices(db, today)} center="Follow-ups" ariaLabel="Follow-up status" /></Widget>}
-        {show('apptOverview') && <Widget title={`Appointment overview ${year}`} icon="calendar" action={<button className="alg-link" onClick={() => onNavigate('appointments')}>Open</button>}><ALGDonutChart slices={algApptSlices(db, year)} center="Appointments" ariaLabel="Appointment status" /></Widget>}
+        {show('apptOverview') && <Widget title={`Appointment overview ${year}`} icon="calendar" action={<button className="alg-pillbtn" onClick={() => onNavigate('appointments')}>Open</button>}><ALGDonutChart slices={algApptSlices(db, year)} center="Appointments" ariaLabel="Appointment status" /></Widget>}
         {show('gender') && <Widget title="Patients by gender" icon="patients"><ALGDonutChart slices={algGenderSlices(db)} center="Patients" ariaLabel="Patients by gender" /></Widget>}
-        {show('inventory') && <Widget title="Inventory overview" icon="inventory" action={<button className="alg-link" onClick={() => onNavigate('inventory')}>Open inventory</button>}><ALGDonutChart slices={algInventorySlices(db)} center="Items" ariaLabel="Inventory stock levels" /></Widget>}
+        {show('inventory') && <Widget title="Inventory overview" icon="inventory" action={<button className="alg-pillbtn" onClick={() => onNavigate('inventory')}>Open inventory</button>}><ALGDonutChart slices={algInventorySlices(db)} center="Items" ariaLabel="Inventory stock levels" /></Widget>}
 
         {show('newpatients') && (
-          <Widget title="New patient list" icon="patients" action={<button className="alg-link" onClick={() => onNavigate('patients')}>All patients</button>}>
+          <Widget title="New patient list" icon="patients" action={<button className="alg-pillbtn" onClick={() => onNavigate('patients')}>All patients</button>}>
             {recent.length === 0 ? <p className="alg-empty">No new patient added.</p> : (
               <table className="alg-mini-t"><thead><tr><th>Name</th><th>Phone</th><th>Date</th></tr></thead>
                 <tbody>{recent.map(({ p, date }) => <tr key={p.id} className="alg-click" onClick={() => onOpenPatient(p.id)}><td>{p.name}</td><td>{p.contact || '—'}</td><td>{date}</td></tr>)}</tbody></table>)}
           </Widget>)}
         {show('growth') && <Widget title={`Patient growth chart ${year}`} icon="chart"><ALGMonthChart values={growth} kind="line" color="var(--alg-c-forest)" ariaLabel="New patients per month" /></Widget>}
         {show('cashflow') && (
-          <Widget title={`Cash flow chart ${year}`} icon="chart" action={<button className="alg-link" onClick={() => onNavigate('finance')}>Full report</button>}>
+          <Widget title={`Cash flow chart ${year}`} icon="chart" action={<button className="alg-pillbtn" onClick={() => onNavigate('finance')}>Full report</button>}>
             <ALGMonthChart values={cash} kind="bar" color="var(--alg-c-green)" unit="Rs " ariaLabel="Money collected per month" /><MonthList values={cash} /></Widget>)}
         {show('expenses') && (
-          <Widget title={`Expense chart ${year}`} icon="expense" action={<button className="alg-link" onClick={() => onNavigate('expenses')}>Full report</button>}>
+          <Widget title={`Expense chart ${year}`} icon="expense" action={<button className="alg-pillbtn" onClick={() => onNavigate('expenses')}>Full report</button>}>
             <ALGMonthChart values={spend} kind="bar" color="var(--alg-c-red)" unit="Rs " ariaLabel="Expenses per month" /><MonthList values={spend} />
             <p className="alg-hint">Net for {year}: <b>{algMoney(cash.reduce((a, b) => a + b, 0) - spend.reduce((a, b) => a + b, 0))}</b> (collected minus expenses)</p></Widget>)}
       </div>

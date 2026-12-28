@@ -159,21 +159,23 @@ describe('top bar never wraps (v2.2.17)', () => {
   it('keeps Log out in the top bar on desktop AND inside the sidebar menu for mobile', () => {
     const html = render('light');
     expect(html).toContain('class="alg-logout"');
-    expect(html).toContain('alg-nav-logout');
+    expect(html).toContain('alg-side-foot');
+    expect(html).toContain('Log out');
   });
-  it('the sidebar logout sits inside the nav, after the last nav item', () => {
+  it('the sidebar logout sits in the doctor footer after the grouped nav', () => {
     const html = render('light');
     const navStart = html.indexOf('<nav>');
     const navEnd = html.indexOf('</nav>');
-    const logout = html.indexOf('alg-nav-logout');
+    const logout = html.indexOf('alg-side-foot');
     expect(navStart).toBeGreaterThan(-1);
     expect(logout).toBeGreaterThan(navStart);
-    expect(logout).toBeLessThan(navEnd);
+    expect(logout).toBeGreaterThan(navEnd);
   });
   it('the sign-in screen has its own theme toggle', () => {
     const html = renderToStaticMarkup(createElement(ALGLogin, { theme: 'dark', onToggleTheme: () => undefined }));
     expect(html).toContain('alg-login-theme');
     expect(html).toContain('Switch to light mode');
-    expect(html).toContain('Sign in to open the clinic app');
+    expect(html).toContain('Welcome Back');
+    expect(html).toContain('Naseem Ashraf Homeopathic Clinic');
   });
 });

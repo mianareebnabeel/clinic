@@ -52,7 +52,7 @@
 .alg-aria-header h1 { margin: 0; font-size: 1.35rem; }
 .alg-aria-icon {
   width: 44px; height: 44px; flex: none; border-radius: 50%;
-  background: #14432c; color: #fff;
+  background: var(--alg-navy); color: #fff;
   display: flex; align-items: center; justify-content: center;
 }
 .alg-aria-back {
@@ -75,11 +75,11 @@
 .alg-assistant-fab {
   position: fixed; right: 24px; bottom: 24px; z-index: 25;
   width: 56px; height: 56px; border: 0; border-radius: 50%; cursor: pointer;
-  background: #14432c; color: #fff;
+  background: var(--alg-navy); color: #fff;
   display: flex; align-items: center; justify-content: center;
   box-shadow: 0 8px 24px rgba(13, 53, 36, .35), 0 2px 6px rgba(13, 53, 36, .25);
 }
-.alg-assistant-fab:active { background: #0d3524; }
+.alg-assistant-fab:active { background: var(--alg-navy-deep); }
 @media (max-width: 900px) {
   .alg-assistant-fab { right: 16px; bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
 }
@@ -124,7 +124,7 @@
 .alg-assistant-empty > p { margin: 0; }
 .alg-assistant-empty-icon {
   width: 72px; height: 72px; border-radius: 50%;
-  background: #14432c; color: #fff;
+  background: var(--alg-navy); color: #fff;
   display: flex; align-items: center; justify-content: center;
 }
 .alg-assistant-suggestions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
@@ -141,11 +141,11 @@
 .alg-assistant-row > .alg-assistant-msg { flex: 1 1 auto; min-width: 0; max-width: none; }
 .alg-assistant-msg-icon {
   width: 32px; height: 32px; flex: none; border-radius: 50%; margin-top: 2px;
-  background: #14432c; color: #fff;
+  background: var(--alg-navy); color: #fff;
   display: flex; align-items: center; justify-content: center;
 }
 .alg-assistant-msg {
-  max-width: 85%; padding: 12px 16px; border-radius: 16px;
+  max-width: 85%; padding: 12px 16px; border-radius: 14px;
   font-size: 1rem; line-height: 1.5; white-space: pre-wrap; word-break: break-word;
 }
 .alg-assistant-msg.is-user {
@@ -231,7 +231,7 @@
    name truncated to "M..." and "Clear chat" wrapping (seen in the
    v2.2.41 renders). So on mobile the Chats button keeps its icon
    only, the title shrinks, and the gaps tighten — "Muhammad Uzair"
-   reads as "Muhammad…" + "NHC-104", which still identifies him. */
+   reads as "Muhammad…" + "DEMO-104", which still identifies him. */
 @media (max-width: 900px) {
   .alg-aria-header { gap: 8px; }
   .alg-aria-title h1 { font-size: 1.15rem; }
@@ -253,7 +253,7 @@
   background: var(--alg-card); border: 1px solid var(--alg-line);
   font-size: 1.1rem; font-weight: 700; color: var(--alg-ink);
 }
-.alg-thread-main { background: #14432c; color: #fff; border-color: #14432c; }
+.alg-thread-main { background: var(--alg-navy); color: #fff; border-color: var(--alg-navy); }
 .alg-thread-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .alg-thread-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .alg-thread-top strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -271,3 +271,26 @@
 }
 .alg-thread-picker-search input:focus { outline: none; box-shadow: var(--alg-focus-ring); }
 .alg-thread-empty { text-align: center; color: var(--alg-text-2); padding: 24px 16px; }
+
+/* Direction 1 Aria: navy chrome, gold sparkle, white assistant bubbles. */
+.alg-assistant-fab {
+  background: var(--alg-navy); color: var(--alg-gold);
+  width: 54px; height: 54px;
+  box-shadow: 0 10px 26px rgba(11, 42, 74, .35);
+}
+.alg-assistant-fab:active { background: var(--alg-navy-deep); }
+.alg-aria-icon, .alg-assistant-empty-icon, .alg-assistant-msg-icon, .alg-thread-main {
+  background: var(--alg-navy); color: var(--alg-gold); border-color: var(--alg-navy);
+}
+.alg-aria-header h1 { color: var(--alg-forest); }
+.alg-aria-back { color: var(--alg-forest); }
+.alg-assistant-msg.is-user { background: var(--alg-primary); color: #fff; }
+.alg-assistant-msg.is-assistant { background: var(--alg-surface); border: 1px solid var(--alg-line); }
+.alg-assistant-chip { background: var(--alg-surface); border-color: var(--alg-border-strong); color: var(--alg-forest); font-weight: 600; }
+.alg-assistant-fillchip { background: var(--alg-teal-soft); border-color: transparent; color: var(--alg-teal-hover); }
+.alg-aria-chats { background: var(--alg-surface); border-color: var(--alg-border-strong); color: var(--alg-forest); }
+.alg-thread-icon { background: var(--alg-primary-soft); border-color: transparent; color: var(--alg-forest); }
+.alg-assistant-send { background: var(--alg-teal); color: #fff; }
+.alg-assistant-text { border-radius: 14px; }
+.alg-assistant-iconbtn { border-radius: 14px; color: var(--alg-soft); }
+.alg-assistant-preview li, .alg-assistant-attached { border-radius: 12px; background: var(--alg-surface-2); }

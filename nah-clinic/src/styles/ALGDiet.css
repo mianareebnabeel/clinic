@@ -17,3 +17,10 @@
 .alg-langs label { display: flex; gap: .35rem; align-items: center; font-weight: 400; }
 .alg-warn-box { background: var(--alg-warn-soft); border: 1px solid var(--alg-warn-border); border-radius: var(--alg-radius-sm); padding: .5rem .8rem; color: var(--alg-warn); margin: .5rem 0; }
 @media (max-width: 860px) { .alg-pair { grid-template-columns: 1fr; } .alg-meal-head { grid-template-columns: 1fr; } .alg-line { align-items: flex-start; } }
+
+/* Direction 1 diet cards. */
+.alg-meal { background: var(--alg-surface-2); border-radius: 12px; }
+.alg-dcard { background: var(--alg-surface); border-radius: 14px; box-shadow: var(--alg-shadow-sm); padding: 1rem 1.15rem; }
+.alg-dcard .alg-ur { color: var(--alg-forest); }
+.alg-block h3, .alg-diet-editor > h3 { color: var(--alg-forest); }
+.alg-warn-box { border-radius: 10px; }

@@ -107,3 +107,28 @@ table.alg-compact-rows th.alg-c-num, table.alg-compact-rows td.alg-c-num { width
 .alg-cds-sugg { list-style: none; margin: .4rem 0 0; padding: 0; }
 .alg-cds-sugg li { display: flex; gap: .8rem; align-items: center; justify-content: space-between; padding: .5rem 0; border-top: 1px solid var(--alg-line-soft); }
 .alg-cds-sugg li .alg-btn { flex: none; }
+
+/* Direction 1 CDS panel + visit polish. */
+.alg-cds-panel { padding: 1.1rem 1.25rem; }
+.alg-cds-head { display: flex; gap: .8rem; align-items: flex-start; margin-bottom: .4rem; }
+.alg-cds-chip {
+  flex: none; width: 40px; height: 40px; border-radius: 11px;
+  background: var(--alg-teal-soft); color: var(--alg-teal);
+  display: flex; align-items: center; justify-content: center;
+}
+.alg-cds-head h2 { margin: 0; font-size: 1.05rem; color: var(--alg-forest); }
+.alg-cds-head p { margin: .15rem 0 0; color: var(--alg-soft); font-size: .88rem; }
+.alg-cds-sugg { margin-top: .2rem; }
+.alg-cds-sugg li { padding: .8rem 0; border-top: 1px solid var(--alg-line-soft); align-items: center; }
+.alg-cds-sugg-main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.alg-cds-sugg-main b { color: var(--alg-forest); font-size: 1rem; }
+.alg-cds-sugg-main small { color: var(--alg-soft); font-size: .86rem; line-height: 1.4; }
+.alg-cds-sugg .alg-btn { min-width: 84px; }
+.alg-cds-alert { border-radius: 12px; padding: .8rem 1rem; }
+.alg-cds-info { border-radius: 12px; background: var(--alg-surface-2); }
+.alg-combo-list { border-color: var(--alg-line); border-radius: 12px; padding: 6px; }
+.alg-combo-list li { border-radius: 8px; min-height: 44px; }
+.alg-combo-caret { color: var(--alg-faint); }
+.alg-move { color: var(--alg-forest); border-color: var(--alg-border-strong); }
+.alg-move:active:not(:disabled) { background: var(--alg-surface-2); }
+.alg-saved { border-color: var(--alg-teal); background: var(--alg-teal-soft); }

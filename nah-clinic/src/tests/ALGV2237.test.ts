@@ -263,10 +263,11 @@ describe('v2.2.37 — the inline box is gone, the FAB + chat fill are wired in',
     expect(f).toContain('Leave fill mode');
     expect(f).toContain('Done — the visit form is filled');
   });
-  it('the FAB + chip styles exist (dark green #14432c, above the bottom nav on mobile)', () => {
+  it('the FAB + chip styles exist (navy with gold sparkle, above the bottom nav on mobile)', () => {
     const css = src('../styles/ALGAssistant.css');
     expect(css).toContain('.alg-assistant-fab');
-    expect(css).toContain('background: #14432c');
+    expect(css).toContain('background: var(--alg-navy)');
+    expect(css).toContain('color: var(--alg-gold)');
     expect(css).toContain('bottom: calc(74px + env(safe-area-inset-bottom, 0px))');
     expect(css).toContain('.alg-assistant-fillchip');
     expect(css).toContain('.alg-assistant-back');
@@ -294,17 +295,17 @@ describe('v2.2.37 — the inline box is gone, the FAB + chat fill are wired in',
 });
 
 describe('v2.2.37 — version pins', () => {
-  it('the app version constant is 2.2.45', () => { expect(ALG_APP_VERSION).toBe('2.2.50'); });
+  it('the app version constant is 2.2.45', () => { expect(ALG_APP_VERSION).toBe('2.2.51'); });
   it('the manifest declares versionCode 46 / versionName 2.2.45', () => {
     const xml = src('../../../nahc-android/app/src/main/AndroidManifest.xml');
-    expect(xml).toContain('android:versionCode="52"');
-    expect(xml).toContain('android:versionName="2.2.50"');
+    expect(xml).toContain('android:versionCode="53"');
+    expect(xml).toContain('android:versionName="2.2.51"');
   });
   it('the web package version is 2.2.45 and the desktop package stays 2.2.30 (APK-only release)', () => {
-    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.50');
-    expect(JSON.parse(src('../../../nah-clinic-desktop/package.json')).version).toBe('2.2.50');
+    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.51');
+    expect(JSON.parse(src('../../../nah-clinic-desktop/package.json')).version).toBe('2.2.51');
   });
   it('the service-worker cache name is bumped to v2.2.42', () => {
-    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.50');
+    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.51');
   });
 });

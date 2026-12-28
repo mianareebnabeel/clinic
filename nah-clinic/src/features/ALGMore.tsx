@@ -29,9 +29,9 @@ export default function ALGMore({ onNavigate }: { onNavigate: (p: ALGPageId) => 
       <div className="alg-more-list">
         {MORE_SECTIONS.map(s => (
           <button key={s.id} className="alg-more-row" onClick={() => onNavigate(s.id)}>
-            <span className="alg-more-icon"><ALGIcon name={s.icon} size={22} /></span>
+            <span className="alg-more-icon"><ALGIcon name={s.icon} size={20} /></span>
             <span className="alg-more-text">{s.label}</span>
-            <span className="alg-more-chev" aria-hidden="true">›</span>
+            <span className="alg-more-chev" aria-hidden="true"><ALGIcon name="chevronRight" size={18} /></span>
           </button>
         ))}
       </div>

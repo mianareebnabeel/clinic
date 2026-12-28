@@ -1,24 +1,85 @@
-.alg-login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 1rem; background: var(--alg-bg); position: relative; }
-.alg-login { width: min(380px, 100%); background: var(--alg-surface); border: 1px solid var(--alg-line); border-radius: var(--alg-radius-xl); padding: 2rem 1.8rem; box-shadow: var(--alg-shadow-md); }
-.alg-login-logo { width: 72px; height: 72px; object-fit: contain; display: block; margin: 0 auto .8rem; }
-/* v2.2.17 — the dark-green emblem is invisible on the dark card: give it a light disc in dark mode only. */
-[data-theme="dark"] .alg-login-logo { background: #eef5f1; border-radius: 50%; padding: 6px; }
-.alg-login h1 { text-align: center; font-size: 1.25rem; color: var(--alg-forest); margin: 0 0 .3rem; }
-.alg-login-sub { text-align: center; color: var(--alg-soft); margin: 0 0 1.4rem; }
-.alg-login-offline { background: var(--alg-warn-soft); border: 1px solid var(--alg-warn-border); color: var(--alg-warn); border-radius: var(--alg-radius-sm); padding: .6rem .8rem; font-size: .9rem; }
-/* v2.2.19 (m21/m26): informational banner above the form (slow sign-in check, post-logout confirmation) — same treatment as the offline banner. */
-.alg-login-notice { background: var(--alg-warn-soft); border: 1px solid var(--alg-warn-border); color: var(--alg-warn); border-radius: var(--alg-radius-sm); padding: .6rem .8rem; font-size: .9rem; }
-/* v2.2.19 (m25): show-password toggle sits beside the password field. */
-.alg-login-pw { display: flex; gap: .5rem; align-items: center; }
-.alg-login-pw input { flex: 1; width: auto; min-width: 0; }
-.alg-login-pw .alg-link { flex: none; }
-.alg-login label { display: block; font-weight: 600; color: var(--alg-text-2); margin-bottom: 1rem; }
-.alg-login input { display: block; width: 100%; margin-top: .35rem; font: inherit; padding: .6rem .7rem; border: 1px solid var(--alg-border-strong); border-radius: var(--alg-radius); background: var(--alg-surface); color: var(--alg-ink); }
-.alg-login input:focus { outline: 0; border-color: var(--alg-forest); box-shadow: var(--alg-focus-ring); }
-.alg-login .alg-err { color: var(--alg-bad); margin: 0 0 1rem; }
-.alg-login-btn { width: 100%; padding: .7rem; font-size: 1rem; }
+/* Sign-in exactly as Areeb's reference video (27 Dec 2026, "Blkl as it
+   is bnao har chz"): solid blue splash with clinic logo reveal,
+   layered navy/blue/purple/pink wave header, logo top-left, Welcome
+   Back, white sheet, underline Email/Password fields, big blue Log in. Desktop: card + heading perfectly centre-aligned. */
+.alg-login-wrap { min-height: 100dvh; position: relative; background: #fff; overflow-x: clip; display: flex; flex-direction: column; }
+.alg-login-splash {
+  position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
+  background: #2e2ee6; pointer-events: none; animation: alg-splash-out .5s ease 1.05s forwards;
+}
+.alg-login-splash-chip {
+  background: #fff; border-radius: 22px; padding: 1.1rem 1.6rem; box-shadow: 0 24px 60px rgba(0,0,60,.35);
+  animation: alg-splash-in .7s cubic-bezier(.2,.9,.3,1.15) both;
+}
+.alg-login-splash-chip img { width: min(280px, 70vw); height: auto; display: block; }
+@keyframes alg-splash-in { from { opacity: 0; transform: scale(.8) translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes alg-splash-out { to { opacity: 0; visibility: hidden; } }
+.alg-login-hero { position: relative; background: #080852; overflow: hidden; flex: none; }
+.alg-login-waves { position: absolute; inset: 0; width: 100%; height: 100%; display: block; animation: alg-waves-in 1s ease .55s both; }
+@keyframes alg-waves-in { from { transform: translateY(-26px); opacity: .4; } to { transform: none; opacity: 1; } }
+.alg-login-hero-in {
+  position: relative; z-index: 1; width: min(460px, calc(100% - 3rem)); margin: 0 auto;
+  padding: 2.6rem 0 4.6rem; color: #fff; text-align: center;
+}
+.alg-login-brandrow { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .55rem; margin-bottom: 1.7rem; text-align: center; animation: alg-login-rise .55s ease .8s both; }
+.alg-login-mark { display: inline-flex; background: #fff; border-radius: 50%; padding: .3rem; width: 46px; height: 46px; align-items: center; justify-content: center; overflow: hidden; }
+.alg-login-mark img { width: 34px; height: 34px; object-fit: contain; display: block; }
+.alg-login-wordmark { max-width: 34rem; font-size: clamp(1.35rem, 5vw, 1.7rem); line-height: 1.2; font-weight: 700; letter-spacing: -.01em; text-align: center; }
+.alg-login-hero-in h1 { color: #fff; font-size: 2.3rem; font-weight: 700; letter-spacing: -.015em; margin: 0 0 .45rem; animation: alg-login-rise .55s ease .95s both; }
+.alg-login-hero-in p { margin: 0; color: rgba(255,255,255,.94); font-size: 1rem; text-shadow: 0 1px 10px rgba(8,8,82,.45); animation: alg-login-rise .55s ease 1.05s both; }
+.alg-login-sheet {
+  position: relative; z-index: 2; flex: 1; background: #fff;
+  border-radius: 38px 38px 0 0; margin-top: -38px;
+  padding: 2.3rem 0 2rem; animation: alg-sheet-in .65s cubic-bezier(.2,.9,.3,1) .9s both;
+}
+@keyframes alg-sheet-in { from { transform: translateY(46px); opacity: .5; } to { transform: none; opacity: 1; } }
+@keyframes alg-login-rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+.alg-login { width: min(460px, calc(100% - 3rem)); margin: 0 auto; }
+.alg-login-label { display: block; font-size: .98rem; font-weight: 600; color: #1c1c3a; margin-bottom: 1.5rem; }
+.alg-login-field { position: relative; display: flex; align-items: center; margin-top: .15rem; border-bottom: 1.5px solid #d9d9e8; transition: border-color .2s; }
+.alg-login-field:focus-within { border-bottom-color: #3b3bf0; }
+.alg-login-field > svg { color: #5b5bd6; flex: none; }
+.alg-login input {
+  display: block; width: 100%; font: inherit; font-weight: 400; color: #1c1c3a;
+  padding: .8rem .6rem; min-height: 52px; border: 0; background: transparent;
+}
+.alg-login input::placeholder { color: #9a9ab5; }
+.alg-login input:focus { outline: 0; }
+.alg-login-pw input { padding-right: 3rem; }
+.alg-login-eye {
+  position: absolute; right: 0; top: 50%; transform: translateY(-50%);
+  width: 44px; height: 44px; display: flex; align-items: center; justify-content: center;
+  background: none; border: 0; border-radius: 10px; cursor: pointer; color: #9a9ab5; padding: 0;
+}
+.alg-login-eye:hover { color: #3b3bf0; }
+.alg-login-offline, .alg-login-notice {
+  background: var(--alg-warn-soft); border: 1px solid var(--alg-warn-border); color: var(--alg-warn);
+  border-radius: 12px; padding: .65rem .85rem; font-size: .9rem; margin: 0 0 1rem;
+}
+.alg-login .alg-err { color: var(--alg-bad); margin: 0 0 1rem; font-size: .92rem; }
+.alg-login-btn {
+  width: 100%; min-height: 58px; font: inherit; font-size: 1.05rem; font-weight: 700; color: #fff;
+  border: 0; border-radius: 16px; cursor: pointer; background: #3b3bf0;
+  box-shadow: 0 14px 30px rgba(59,59,240,.32); transition: filter .15s, transform .1s;
+}
+.alg-login-btn:hover { filter: brightness(1.1); }
+.alg-login-btn:active { transform: scale(.985); }
 .alg-login-btn:disabled { opacity: .6; cursor: wait; }
-.alg-login-hint { text-align: center; color: var(--alg-soft); font-size: .85rem; margin: 1.2rem 0 0; }
+.alg-login-hint { text-align: center; color: var(--alg-soft); font-size: .85rem; margin: .8rem 0 0; }
+.alg-login-foot { text-align: center; color: #9a9ab5; font-size: .88rem; line-height: 1.6; margin: 1.3rem auto 0; width: min(460px, calc(100% - 3rem)); }
+.alg-theme.alg-login-theme { position: absolute; top: 1rem; right: 1rem; z-index: 3; background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.3); color: #fff; }
+.alg-theme.alg-login-theme:hover { background: rgba(255,255,255,.22); }
+@media (prefers-reduced-motion: reduce) {
+  .alg-login-splash { display: none; }
+  .alg-login-waves, .alg-login-brandrow, .alg-login-hero-in h1, .alg-login-hero-in p, .alg-login-sheet { animation: none; }
+}
+@media (min-width: 900px) {
+  /* PC: everything centre-aligned — brand, heading, card. */
+  .alg-login-hero-in { text-align: center; padding: 3.2rem 0 5.2rem; }
+  .alg-login-brandrow { justify-content: center; }
+  .alg-login-sheet { width: min(540px, calc(100% - 3rem)); margin: -44px auto 2.5rem; border-radius: 38px; box-shadow: 0 30px 70px rgba(8,8,82,.22); flex: none; }
+  .alg-login, .alg-login-foot { width: min(430px, calc(100% - 3rem)); }
+}
 
 /* v2.2.19 (m22): session-expired overlay — covers the still-mounted app (above the dialog backdrop) so the drafts behind it survive until the user signs in again. */
 .alg-session-expired { position: fixed; inset: 0; z-index: 200; overflow-y: auto; background: var(--alg-bg); }
@@ -39,8 +100,8 @@
 .alg-theme { flex: none; display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; background: none; border: 1px solid var(--alg-border-strong); border-radius: 50%; cursor: pointer; color: var(--alg-forest); padding: 0; }
 .alg-theme:hover { background: var(--alg-surface-2); }
 /* v2.2.17 — theme toggle on the sign-in screen: fixed to the top-right corner. */
-.alg-login-theme { position: absolute; top: 1rem; right: 1rem; }
-@media (max-width: 900px) { .alg-sync span:not(.alg-sync-dot) { display: none; } .alg-sync { padding: .4rem .55rem; } .alg-logout { display: none; } .alg-top .alg-theme { display: none; } }
+.alg-theme.alg-login-theme { position: absolute; top: 1rem; right: 1rem; }
+@media (max-width: 900px) { .alg-sync { padding: .4rem .65rem; font-size: .78rem; } .alg-logout { display: none; } .alg-top .alg-theme { display: none; } }
 
 /* v2.2.18 (A5): sync failures are visible text, not a hover-only tooltip. */
 .alg-sync-err { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: space-between; background: var(--alg-warn-soft); border-bottom: 1px solid var(--alg-warn-border); color: var(--alg-warn); padding: .6rem 1.4rem; font-size: .9rem; }
@@ -62,3 +123,5 @@
 .alg-sync-pop-total { margin: 0 0 .6rem; }
 .alg-sync-pop .alg-hint { margin: 0 0 .4rem; }
 .alg-sync-pop-err { margin: .4rem 0 0; color: var(--alg-bad); font-size: .9rem; }
+
+.alg-login-tagline { text-align: center; color: var(--alg-forest); font-weight: 700; margin: 0 0 .35rem; }
