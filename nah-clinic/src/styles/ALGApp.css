@@ -312,3 +312,53 @@ a:hover { color: var(--alg-teal-hover); }
   border-color: var(--alg-border-strong);
 }
 .alg-rx-primary .alg-btn:last-child:hover { background: var(--alg-surface-2); }
+
+/* v2.2.55 deep-audit round 2: menus, toast stack, tap targets, focus. */
+.alg-toast-stack {
+  position: fixed; z-index: 90; left: 16px; right: 80px;
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  max-width: 460px; display: flex; flex-direction: column; gap: .5rem;
+}
+.alg-toast-stack .alg-toast { position: static; left: auto; right: auto; bottom: auto; max-width: none; }
+@media (max-width: 1024px) {
+  .alg-toast-stack { left: 12px; right: 76px; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+}
+.alg-toast-action, .alg-toast-close { min-height: 44px; min-width: 44px; }
+.alg-shortcuts-wrap { position: relative; }
+.alg-shortcuts { min-height: 44px; cursor: pointer; }
+.alg-shortcuts-menu, .alg-status-menu {
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: 40;
+  min-width: 220px; padding: 6px; display: flex; flex-direction: column;
+  background: var(--alg-surface); border: 1px solid var(--alg-border-strong);
+  border-radius: 12px; box-shadow: var(--alg-shadow-md);
+}
+.alg-shortcuts-menu button, .alg-status-menu button {
+  min-height: 44px; text-align: left; background: none; border: 0;
+  padding: .5rem .7rem; border-radius: 8px; font: inherit; cursor: pointer; color: var(--alg-ink);
+}
+.alg-shortcuts-menu button:hover, .alg-shortcuts-menu button:focus-visible,
+.alg-status-menu button:hover, .alg-status-menu button:focus-visible { background: var(--alg-surface-2); }
+.alg-status-wrap { position: relative; display: inline-block; }
+.alg-status-menu { left: 0; right: auto; }
+.alg-hits button.is-active { background: var(--alg-surface-2); outline: 2px solid var(--alg-teal); outline-offset: -2px; }
+.alg-selall-bar {
+  display: flex; align-items: center; gap: .6rem; flex-wrap: wrap;
+  padding: .5rem .8rem; margin: 0 0 .6rem;
+  background: var(--alg-surface-2); border: 1px solid var(--alg-line); border-radius: 10px;
+}
+.alg-selall-bar label { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; cursor: pointer; font-weight: 600; }
+.alg-selall-bar input[type="checkbox"], td input[type="checkbox"], th input[type="checkbox"] {
+  width: 24px; height: 24px; min-width: 24px; accent-color: var(--alg-teal); cursor: pointer;
+}
+.alg-combo-x, .alg-search-x {
+  width: 44px; height: 44px; min-width: 44px;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.alg-combo-caret { display: inline-flex; align-items: center; }
+.alg-login-eye { width: 44px; height: 44px; min-width: 44px; }
+.alg-login-hint .alg-link { min-height: 44px; }
+.alg-rowmenu-btn { width: 44px; height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; }
+.alg-move { width: 44px; height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; }
+:focus-visible { outline: 3px solid var(--alg-teal); outline-offset: 2px; }
+tr[tabindex]:focus-visible { outline: 3px solid var(--alg-teal); outline-offset: -3px; }
+.alg-assistant-attach-name { display: inline-flex; align-items: center; gap: .35rem; }

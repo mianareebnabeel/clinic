@@ -15,6 +15,8 @@ import {
   algVisitFillLabel, type ALGVisitFillContext,
 } from '../services/ALGSmartFillService';
 import ALGIcon from '../components/ALGIcons';
+import { algCurrentDb } from '../utils/ALGUndo';
+import { algPatientSearchMatch } from '../utils/ALGSearch';
 import '../styles/ALGAssistant.css';
 
 /**
@@ -201,10 +203,9 @@ export default function ALGAssistant({ db, onChange, visitContext, patientThread
   const [view, setView] = useState<AssistantView>('chat');
   const [pickerQuery, setPickerQuery] = useState('');
   const pickerPatients = useMemo(() => {
-    const q = pickerQuery.trim().toLowerCase();
     const all = [...db.patients].sort((a, b) => a.name.localeCompare(b.name));
-    if (!q) return all;
-    return all.filter(p => p.name.toLowerCase().includes(q) || p.patientCode.toLowerCase().includes(q) || (p.contact || '').includes(q));
+    if (!pickerQuery.trim()) return all;
+    return all.filter(p => algPatientSearchMatch(p, pickerQuery));
   }, [db.patients, pickerQuery]);
 
   // ---- Chat state (unchanged from v2.2.39) -------------------------------
@@ -285,11 +286,11 @@ export default function ALGAssistant({ db, onChange, visitContext, patientThread
     setSending(true);
     try {
       const fill = await algInvokeSmartFill(algSupabase, trimmed);
-      const { filled, patientId } = algApplyVisitFillToDraft(localStorage, db, visitContext, fill);
+      const { filled, patientId } = algApplyVisitFillToDraft(localStorage, algCurrentDb() ?? db, visitContext, fill);
       const parts = [...filled];
       if (fill.age !== undefined || fill.gender !== undefined) {
         if (patientId) {
-          const r = algApplyPatientFill(db, patientId, fill);
+          const r = algApplyPatientFill(algCurrentDb() ?? db, patientId, fill);
           if (r.applied.length > 0) onChange(r.db);
           parts.push(...r.applied);
           for (const s of r.skipped) parts.push(`${s} — not changed`);
@@ -352,13 +353,13 @@ export default function ALGAssistant({ db, onChange, visitContext, patientThread
         const answer = algDuplicateConfirmation(trimmed);
         setPendingDuplicate(null);
         if (answer === 'new') {
-          setPreviews([algResolveAssistantAction(db, pendingDuplicate.action, { allowDuplicatePatient: true })]);
+          setPreviews([algResolveAssistantAction(algCurrentDb() ?? db, pendingDuplicate.action, { allowDuplicatePatient: true })]);
           return;
         }
       }
       const envelope = await algInvokeAssistant(algSupabase, {
         messages: history,
-        context: algAssistantContext(db, userText, threadPatientId),
+        context: algAssistantContext(algCurrentDb() ?? db, userText, threadPatientId),
         ...(attached ? { file: attached } : {}),
       });
       updateThreadMessages(threadId, m => [...m, { role: 'assistant', text: envelope.reply, ...(envelope.report ? { report: envelope.report } : {}) }]);
@@ -377,7 +378,7 @@ export default function ALGAssistant({ db, onChange, visitContext, patientThread
       if (envelope.actions.length > 0) {
         // Resolved against the LIVE db at this moment — never against a
         // stale copy, and never written until the user confirms.
-        const resolved = envelope.actions.map(a => algResolveAssistantAction(db, a));
+        const resolved = envelope.actions.map(a => algResolveAssistantAction(algCurrentDb() ?? db, a));
         // v2.2.42 — a duplicate-blocked add_patient is NOT a dialog
         // error: the question goes into the chat as Aria's reply, and
         // the action waits for the doctor's answer (see the intercept
@@ -414,6 +415,8 @@ export default function ALGAssistant({ db, onChange, visitContext, patientThread
     setPreparingPhoto(true);
     try {
       setFile(await algReadAssistantFile(f));
+    } catch {
+      updateThreadMessages(activeId, m => [...m, { role: 'assistant', text: 'That file could not be read. Please attach it again.', error: true }]);
     } finally {
       setPreparingPhoto(false);
       if (fileRef.current) fileRef.current.value = '';
@@ -424,7 +427,7 @@ export default function ALGAssistant({ db, onChange, visitContext, patientThread
     if (!previews) return;
     const valid = previews.filter(p => p.valid);
     if (valid.length === 0) { setPreviews(null); return; }
-    const { db: next, results } = algApplyAssistantActions(db, valid);
+    const { db: next, results } = algApplyAssistantActions(algCurrentDb() ?? db, valid);
     setPreviews(null);
     onChange(next);
     updateThreadMessages(activeId, m => [...m, { role: 'assistant', text: results.length > 0 ? `Done:\n${results.map(r => `• ${r}`).join('\n')}` : 'Nothing was changed.' }]);
@@ -436,7 +439,11 @@ export default function ALGAssistant({ db, onChange, visitContext, patientThread
   const threadSubtitle = activeThread.id === ALG_ASSISTANT_MAIN_THREAD_ID ? undefined : (activePatient ? activePatient.patientCode : undefined);
 
   return (
-    <section className="alg-assistant">
+    <section className="alg-assistant" onDragOver={e => e.preventDefault()} onDrop={e => {
+      e.preventDefault();
+      const f = e.dataTransfer.files?.[0];
+      if (f) void onPickFile(f);
+    }}>
       {view === 'list' ? (
         <>
           {/* v2.2.41: the thread list — Main chat on top, then one
@@ -549,7 +556,7 @@ export default function ALGAssistant({ db, onChange, visitContext, patientThread
             <div className="alg-assistant-fillchip">
               <ALGIcon name="sparkle" size={16} filled />
               <span>{algVisitFillLabel(visitContext)}</span>
-              <button className="alg-assistant-fillchip-x" onClick={() => setFillMode(false)} aria-label="Leave fill mode" title="Leave fill mode">×</button>
+              <button className="alg-assistant-fillchip-x" onClick={() => setFillMode(false)} aria-label="Leave fill mode" title="Leave fill mode"><ALGIcon name="close" size={16} /></button>
             </div>
           )}
           {/* v2.2.38: no intro paragraph under the name — the icon and
@@ -596,14 +603,14 @@ export default function ALGAssistant({ db, onChange, visitContext, patientThread
               <div key={i} className="alg-assistant-row">
                 <span className="alg-assistant-msg-icon" aria-hidden="true"><ALGIcon name="sparkle" size={18} filled /></span>
                 <div className={`alg-assistant-msg is-assistant${m.error ? ' is-error' : ''}`}>
-                  {m.fileName && <div className="alg-assistant-attach-name">📎 {m.fileName}</div>}
+                  {m.fileName && <div className="alg-assistant-attach-name"><ALGIcon name="attach" size={14} /> {m.fileName}</div>}
                   <div className="alg-assistant-msg-text">{m.text}</div>
                   {m.report && <ALGAssistantReportView report={m.report} />}
                 </div>
               </div>
             ) : (
               <div key={i} className="alg-assistant-msg is-user">
-                {m.fileName && <div className="alg-assistant-attach-name">📎 {m.fileName}</div>}
+                {m.fileName && <div className="alg-assistant-attach-name"><ALGIcon name="attach" size={14} /> {m.fileName}</div>}
                 <div className="alg-assistant-msg-text">{m.text}</div>
               </div>
             ))}
@@ -626,7 +633,7 @@ export default function ALGAssistant({ db, onChange, visitContext, patientThread
           )}
           {file && (
             <div className="alg-assistant-attached">
-              <span>📎 {file.name}</span>
+              <span><ALGIcon name="attach" size={14} /> {file.name}</span>
               <button className="alg-link" onClick={() => setFile(null)} aria-label="Remove attached file">Remove</button>
             </div>
           )}
@@ -638,7 +645,7 @@ export default function ALGAssistant({ db, onChange, visitContext, patientThread
               v2.2.41: the carried document is per-thread. */}
           {!file && lastFile && !inFillThread && (
             <div className="alg-assistant-attached is-carried">
-              <span>📎 {lastFile.name} <span className="alg-hint">— still attached</span></span>
+              <span><ALGIcon name="attach" size={14} /> {lastFile.name} <span className="alg-hint">— still attached</span></span>
               <button className="alg-link" onClick={() => setThreadFile(activeId, null)} aria-label="Detach the previous document">Remove</button>
             </div>
           )}
@@ -662,7 +669,7 @@ export default function ALGAssistant({ db, onChange, visitContext, patientThread
           {/* The confirm dialog (the existing .alg-dialog pattern): nothing
               Aria proposed is saved until the user taps Save changes. */}
           {previews && (
-            <div className="alg-dialog-backdrop" role="dialog" aria-modal="true" aria-labelledby="alg-assistant-confirm-title">
+            <div className="alg-dialog-backdrop" role="dialog" aria-modal="true" aria-labelledby="alg-assistant-confirm-title" onClick={e => { if (e.target === e.currentTarget) setPreviews(null); }}>
               <div className="alg-dialog alg-assistant-dialog">
                 <h2 id="alg-assistant-confirm-title">Save these changes?</h2>
                 <p>Check everything before saving — this is what Aria will add or change.</p>
@@ -677,7 +684,7 @@ export default function ALGAssistant({ db, onChange, visitContext, patientThread
                   ))}
                 </ul>
                 <div className="alg-row">
-                  <button className="alg-btn alg-ghost" onClick={() => setPreviews(null)}>Cancel</button>
+                  <button className="alg-btn alg-ghost" data-dialog-close onClick={() => setPreviews(null)}>Cancel</button>
                   {validCount > 0 ? (
                     <button className="alg-btn" onClick={confirmChanges}>Save {validCount === 1 ? 'change' : `${validCount} changes`}</button>
                   ) : (

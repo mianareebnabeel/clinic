@@ -3,7 +3,8 @@ import type { ALGDb } from '../types/ALGTypes';
 import ALGRangePicker from './ALGRangePicker';
 import ALGDailySummary from './ALGDailySummary';
 import { algRangeDays } from '../services/ALGMonitoringService';
-import { algByMethod, algCsv, algDailyFinance, algFinanceTotals, algLedger, algOutstanding } from '../services/ALGReportService';
+import { algByMethod, algCreditRows, algCsv, algDailyFinance, algFinanceTotals, algLedger, algOrphanReport, algOutstanding } from '../services/ALGReportService';
+import { algMenuKeyDown } from '../utils/ALGBusyGuard';
 import { algBuildFinancePdf } from '../services/ALGFinancePdf';
 import { algLoadLogo, algPrintPdf, algSavePdf } from '../services/ALGPdfService';
 import { algOpenPrintTab } from '../services/ALGPrintService';
@@ -33,6 +34,9 @@ export default function ALGFinance({ db, onOpen }: { db: ALGDb; onOpen: (patient
   const days = useMemo(() => algDailyFinance(db, range), [db, range]);
   const methods = useMemo(() => algByMethod(db, range), [db, range]);
   const due = useMemo(() => algOutstanding(db), [db]);
+  const credit = useMemo(() => algCreditRows(db), [db]);
+  const orphans = useMemo(() => algOrphanReport(db), [db]);
+  const orphanTotal = orphans.rxWithoutPatient + orphans.paymentsWithoutRx + orphans.visitsWithoutRx + orphans.rxWithoutVisit;
   const ledger = useMemo(() => algLedger(db, range, patientId).reverse(), [db, range, patientId]);
   const daysPage = algUsePagedList(days, `${range.from}|${range.to}`, 14);
   const ledgerPage = algUsePagedList(ledger, `${range.from}|${range.to}|${patientId}`, 15);
@@ -61,8 +65,18 @@ export default function ALGFinance({ db, onOpen }: { db: ALGDb; onOpen: (patient
         <div><span>Visits</span><b>{totals.visits}</b><small>in selected period</small></div><div><span>Billed</span><b>{algMoney(totals.billed)}</b><small>in selected period</small></div>
         <div><span>Collected</span><b>{algMoney(totals.collected)}</b><small>in selected period</small></div><div><span>Owed by all patients</span><b>{algMoney(totals.outstandingAll)}</b><small>all time, ignores the period above · {due.length} patient{due.length === 1 ? '' : 's'}</small></div>
         <div><span>Discounts given</span><b>{algMoney(totals.discounts)}</b><small>in selected period</small></div><div><span>Fees waived</span><b>{algMoney(totals.waived)}</b><small>in selected period</small></div>
+        <div><span>Patient credit held</span><b>{algMoney(totals.creditAll)}</b><small>all time · extra paid by {credit.length} patient{credit.length === 1 ? '' : 's'}</small></div>
       </div>
-      <div className="alg-tabs alg-tabs-wrap" role="tablist" ref={tabsRef} aria-label="Finance views">
+      {orphanTotal > 0 && (
+        <p className="alg-warn-box" role="status">
+          Some records need checking: {[
+            orphans.rxWithoutPatient ? `${orphans.rxWithoutPatient} prescription${orphans.rxWithoutPatient === 1 ? '' : 's'} with no matching patient` : '',
+            orphans.paymentsWithoutRx ? `${orphans.paymentsWithoutRx} payment${orphans.paymentsWithoutRx === 1 ? '' : 's'} with no matching prescription` : '',
+            orphans.visitsWithoutRx ? `${orphans.visitsWithoutRx} visit${orphans.visitsWithoutRx === 1 ? '' : 's'} with no matching prescription` : '',
+            orphans.rxWithoutVisit ? `${orphans.rxWithoutVisit} prescription${orphans.rxWithoutVisit === 1 ? '' : 's'} with no matching visit` : '',
+          ].filter(Boolean).join(', ')}. They are counted in the totals above; please check them before relying on these figures.
+        </p>)}
+      <div className="alg-tabs alg-tabs-wrap" role="tablist" ref={tabsRef} aria-label="Finance views" onKeyDown={algMenuKeyDown}>
         {([['daily', 'Daily summary'], ['summary', 'By day'], ['ledger', 'Ledger'], ['due', `Outstanding (${due.length})`]] as [Tab, string][]).map(([id, l]) => (
           <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'is-on' : ''} onClick={() => setTab(id)}>{l}</button>))}
       </div>
@@ -102,6 +116,13 @@ export default function ALGFinance({ db, onOpen }: { db: ALGDb; onOpen: (patient
         )}
         {tab === 'due' && (<>
           <p className="alg-count-note" role="status">Outstanding is all time: changing the date range above does not change this list or its total ({algMoney(totals.outstandingAll)} owed by {due.length} patient{due.length === 1 ? '' : 's'}).</p>
+          {credit.length > 0 && (<>
+            <h2 className="alg-sub">Patient credit (extra paid)</h2>
+            <table className="alg-table alg-cardrows"><thead><tr><th>ID</th><th>Patient</th><th>Phone</th><th>Visits overpaid</th><th>Oldest</th><th>Credit</th></tr></thead>
+              <tbody>{credit.map(d => (
+                <tr key={d.patientId} className="alg-click" tabIndex={0} onClick={() => onOpen(d.patientId)} onKeyDown={e => e.key === 'Enter' && onOpen(d.patientId)}>
+                  <td data-label="ID">{d.patientCode}</td><td data-label="Patient">{d.patientName}</td><td data-label="Phone">{d.contact || '—'}</td><td data-label="Visits overpaid">{d.visits}</td><td data-label="Oldest">{algFmtDate(d.oldest)}</td><td data-label="Credit">{algMoney(d.due)}</td></tr>))}</tbody></table>
+          </>)}
           {due.length === 0 ? <p className="alg-empty">Nobody owes anything.</p> : (<>
           <table className="alg-table alg-cardrows"><thead><tr><th>ID</th><th>Patient</th><th>Phone</th><th>Visits with balance</th><th>Oldest</th><th>Owes</th></tr></thead>
             <tbody>{duePage.shown.map(d => (

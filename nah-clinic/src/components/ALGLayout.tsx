@@ -5,6 +5,8 @@ import { ALG_CLINIC } from '../services/ALGClinicInfo';
 import type { ALGTheme } from '../services/ALGTheme';
 import { algSyncPopupModel, type ALGSyncPendingCategory } from '../services/ALGSyncService';
 import { ALG_SYSTEM_BACK_DRAWER_PRIORITY, algRegisterSystemBackCloser } from '../utils/ALGSystemBack';
+import { algPatientSearchMatch } from '../utils/ALGSearch';
+import { algMenuKeyDown } from '../utils/ALGBusyGuard';
 import type { ALGTabId } from '../utils/ALGTabNav';
 import '../styles/ALGTabNav.css';
 import '../styles/ALGLogin.css'; // sync indicator + logout styles live with the login styles
@@ -63,17 +65,55 @@ export default function ALGLayout({ page, onNavigate, notice, onDismissNotice, p
     setOpen(false);
     return true;
   }), []);
+  const burgerRef = useRef<HTMLButtonElement>(null);
+  const sidebarRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    sidebarRef.current?.querySelector<HTMLElement>('button')?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { setOpen(false); burgerRef.current?.focus(); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open ]);
   const [q, setQ] = useState('');
+  const [debouncedQ, setDebouncedQ] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [activeHit, setActiveHit] = useState(-1);
+  const findRef = useRef<HTMLDivElement>(null);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const shortcutsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const t = window.setTimeout(() => setDebouncedQ(q), 150);
+    return () => window.clearTimeout(t);
+  }, [q]);
+  useEffect(() => { setActiveHit(-1); }, [debouncedQ]);
+  // A13/A19 pattern: outside tap closes search results and the shortcuts menu.
+  useEffect(() => {
+    if (!searchOpen && !shortcutsOpen) return;
+    const onDown = (e: MouseEvent) => {
+      const t = e.target as Node;
+      if (searchOpen && findRef.current && !findRef.current.contains(t)) setSearchOpen(false);
+      if (shortcutsOpen && shortcutsRef.current && !shortcutsRef.current.contains(t)) setShortcutsOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [searchOpen, shortcutsOpen]);
+  useEffect(() => algRegisterSystemBackCloser(50, () => {
+    if (shortcutsOpen) { setShortcutsOpen(false); return true; }
+    if (searchOpen) { setSearchOpen(false); return true; }
+    return false;
+  }), [shortcutsOpen, searchOpen]);
   // v2.2.27 (P3/C1): the patient search is hidden on Medicines/Inventory
   // (each has its own search; the global bar ate a whole row on phones and
   // confused the two). Clear the query on any page change so a stale
   // dropdown never reappears when coming back.
   useEffect(() => { setQ(''); }, [page]);
   const hits = useMemo(() => {
-    const t = q.trim().toLowerCase(); if (!t) return [];
-    return patients.filter(p => p.name.toLowerCase().includes(t) || p.contact.replace(/\D/g, '').includes(t.replace(/\D/g, '') || '§') || p.patientCode.toLowerCase().includes(t)).slice(0, 6);
-  }, [q, patients]);
-  const go = (id: string) => { onOpenPatient(id); setQ(''); setOpen(false); };
+    if (!debouncedQ.trim()) return [];
+    return patients.filter(p => algPatientSearchMatch(p, debouncedQ)).slice(0, 6);
+  }, [debouncedQ, patients]);
+  const go = (id: string) => { onOpenPatient(id); setQ(''); setSearchOpen(false); setOpen(false); };
   const syncLabel = !sync ? '' : sync.state === 'syncing' ? 'Syncing…' : sync.state === 'offline' ? 'Offline'
     : sync.state === 'failed' ? 'Sync failed' : sync.state === 'notSynced' ? 'Not synced yet' : sync.pending > 0 ? `${sync.pending} pending` : 'Synced';
   const syncTitle = !sync ? '' : sync.state === 'failed' && sync.error ? sync.error
@@ -110,10 +150,10 @@ export default function ALGLayout({ page, onNavigate, notice, onDismissNotice, p
 
   return (
     <div className="alg-app">
-      <aside className={open ? 'alg-sidebar is-open' : 'alg-sidebar'} aria-label="Main">
+      <aside ref={sidebarRef} id="alg-sidebar" className={open ? 'alg-sidebar is-open' : 'alg-sidebar'} aria-label="Main">
         <div className="alg-brand"><img src="./ALGLogoIcon.png" alt="" /><span><b>{ALG_CLINIC.name}</b><small>{ALG_CLINIC.doctor}</small></span></div>
         <div className="alg-sidesearch" />
-        <nav>
+        <nav onKeyDown={algMenuKeyDown}>
           {NAV_GROUPS.map(g => (
             <div key={g.label}>
               <p className="alg-nav-group">{g.label}</p>
@@ -147,24 +187,47 @@ export default function ALGLayout({ page, onNavigate, notice, onDismissNotice, p
         {page !== 'assistant' && (
         <header className="alg-top">
           {canGoBack && onBack && (<button className="alg-back" aria-label="Back" title="Back" onClick={onBack}><ALGIcon name="back" size={26} /></button>)}
-          <button className="alg-burger" aria-label="Menu" onClick={() => setOpen(!open)}><ALGIcon name="menu" /></button>
+          <button ref={burgerRef} className="alg-burger" aria-label="Menu" aria-expanded={open} aria-controls="alg-sidebar" onClick={() => setOpen(!open)}><ALGIcon name="menu" /></button>
           {/* v2.2.27 (P3/C1): hidden on Medicines/Inventory — those pages have
               their own search box, and the global patient search on top of
               it was confusing (and ate a whole row on phones). */}
           {page !== 'medicines' && page !== 'inventory' && (
-          <div className="alg-find">
+          <div className="alg-find" ref={findRef}>
             <ALGIcon name="search" size={16} />
             <span className="alg-find-label" aria-hidden="true">Patient search</span>
-            <input placeholder="Search patients by name, phone or ID" value={q} onChange={e => setQ(e.target.value)} aria-label="Patient search: search patients by name, phone or ID"
-              onKeyDown={e => { if (e.key === 'Enter' && hits[0]) go(hits[0].id); if (e.key === 'Escape') setQ(''); }} />
-            {q.trim() && (
-              <ul className="alg-hits" role="listbox">
-                {hits.length === 0 ? <li className="alg-nohit">No patient found</li> : hits.map(p => (
-                  <li key={p.id}><button onClick={() => go(p.id)}><b>{p.name}</b> <small>{p.patientCode}{p.contact ? ` · ${p.contact}` : ''}</small></button></li>))}
+            <input placeholder="Search patients by name, phone or ID" value={q} role="combobox" aria-expanded={searchOpen && !!q.trim()}
+              aria-controls="alg-find-listbox" aria-activedescendant={activeHit >= 0 && hits[activeHit] ? `alg-find-opt-${hits[activeHit].id}` : undefined}
+              aria-autocomplete="list"
+              onChange={e => { setQ(e.target.value); setSearchOpen(true); }}
+              onFocus={() => { if (q.trim()) setSearchOpen(true); }}
+              aria-label="Patient search: search patients by name, phone or ID"
+              onKeyDown={e => {
+                if (e.key === 'ArrowDown') { e.preventDefault(); setSearchOpen(true); setActiveHit(i => Math.min(hits.length - 1, i + 1)); }
+                else if (e.key === 'ArrowUp') { e.preventDefault(); setActiveHit(i => Math.max(-1, i - 1)); }
+                else if (e.key === 'Enter') { const hit = hits[activeHit] ?? hits[0]; if (hit) go(hit.id); }
+                else if (e.key === 'Escape') { setSearchOpen(false); setQ(''); }
+              }} />
+            {searchOpen && q.trim() && (
+              <ul className="alg-hits" role="listbox" id="alg-find-listbox" aria-label="Patient results">
+                {hits.length === 0 ? <li className="alg-nohit">No patient found</li> : hits.map((p, i) => (
+                  <li key={p.id} role="option" id={`alg-find-opt-${p.id}`} aria-selected={i === activeHit}>
+                    <button className={i === activeHit ? 'is-active' : undefined} onMouseEnter={() => setActiveHit(i)} onClick={() => go(p.id)}><b>{p.name}</b> <small>{p.patientCode}{p.contact ? ` · ${p.contact}` : ''}</small></button></li>))}
               </ul>)}
           </div>)}
-          <select className="alg-shortcuts" value="" aria-label="Shortcuts" onChange={e => { if (e.target.value) onShortcut(e.target.value as ALGShortcut); }}>
-            <option value="">Shortcuts</option>{SHORTCUTS.map(([id, l]) => <option key={id} value={id}>{l}</option>)}</select>
+          <div className="alg-shortcuts-wrap" ref={shortcutsRef}>
+            <button type="button" className="alg-shortcuts" aria-haspopup="menu" aria-expanded={shortcutsOpen}
+              onClick={() => setShortcutsOpen(o => !o)}
+              onKeyDown={e => { if (e.key === 'Escape') setShortcutsOpen(false); if (e.key === 'ArrowDown') { e.preventDefault(); setShortcutsOpen(true); } }}>
+              Shortcuts
+            </button>
+            {shortcutsOpen && (
+              <div className="alg-shortcuts-menu" role="menu" aria-label="Shortcuts" onKeyDown={e => { algMenuKeyDown(e); if (e.key === 'Escape') setShortcutsOpen(false); }}>
+                {SHORTCUTS.map(([id, l]) => (
+                  <button key={id} type="button" role="menuitem" onClick={() => { setShortcutsOpen(false); onShortcut(id); }}>{l}</button>
+                ))}
+              </div>
+            )}
+          </div>
           {sync && (
             <button className={`alg-sync is-${sync.state}`}
               onClick={() => setSyncPopOpen(o => !o)}
@@ -199,6 +262,12 @@ export default function ALGLayout({ page, onNavigate, notice, onDismissNotice, p
               )}
               {syncPop.total > 0 && <p className="alg-sync-pop-total"><b>{syncPop.total} {syncPop.total === 1 ? 'item' : 'items'}</b> waiting to sync.</p>}
               <p className="alg-hint">{syncPop.lastSync ? `Last synced ${new Date(syncPop.lastSync).toLocaleString()}` : 'Never synced yet.'}</p>
+              {onSyncNow && (
+                <button className="alg-btn alg-sm" disabled={sync.state === 'syncing' || sync.state === 'offline'}
+                  onClick={() => { onSyncNow(); }}>
+                  {sync.state === 'syncing' ? 'Syncing…' : sync.state === 'offline' ? 'Offline' : 'Sync now'}
+                </button>
+              )}
               {syncPop.error && <p className="alg-sync-pop-err"><b>Last error:</b> {syncPop.error}</p>}
             </div>
           </>
@@ -231,9 +300,9 @@ export default function ALGLayout({ page, onNavigate, notice, onDismissNotice, p
             failed to make it smooth on his phone. */}
         <div className="alg-tabnav-wrap">
           <span className="alg-tabnav-blur" aria-hidden="true" />
-          <nav className="alg-tabnav" aria-label="Sections">
+          <nav className="alg-tabnav" aria-label="Sections" role="tablist" onKeyDown={algMenuKeyDown}>
             {TABS.map(t => (
-              <button key={t.id} className={t.id === activeTab ? 'alg-tabnav-btn is-active' : 'alg-tabnav-btn'}
+              <button key={t.id} role="tab" aria-selected={t.id === activeTab} className={t.id === activeTab ? 'alg-tabnav-btn is-active' : 'alg-tabnav-btn'}
                 aria-current={t.id === activeTab ? 'page' : undefined} aria-label={t.label} title={t.label} onClick={() => onSwitchTab(t.id)}>
                 <span className="alg-tabnav-icon"><ALGIcon name={t.icon} size={20} /></span>
                 <span className="alg-tabnav-label">{t.label}</span>
@@ -252,7 +321,7 @@ export default function ALGLayout({ page, onNavigate, notice, onDismissNotice, p
    Any screen can show a confirmation by dispatching:
      window.dispatchEvent(new CustomEvent('alg-toast', { detail: {
        message: 'Saved', actionLabel: 'Undo', onAction: () => { ... } } }))
-   One toast at a time (a new one replaces the old); it dismisses itself
+   Toasts stack (max 3, A7); each dismisses itself
    after a few seconds, or sooner with its Close button. The action
    button (for example Undo) runs onAction, then dismisses. */
 export interface ALGToastDetail { message: string; actionLabel?: string; onAction?: () => void }
@@ -260,26 +329,40 @@ export function algToast(message: string, actionLabel?: string, onAction?: () =>
   window.dispatchEvent(new CustomEvent<ALGToastDetail>('alg-toast', { detail: { message, actionLabel, onAction } }));
 }
 function ALGToastHost() {
-  const [toast, setToast] = useState<(ALGToastDetail & { key: number }) | null>(null);
+  // A7: toasts stack (max 3), each with its own timer — a second message
+  // never destroys the first one's Undo.
+  const [toasts, setToasts] = useState<(ALGToastDetail & { key: number })[]>([]);
   useEffect(() => {
-    let timer = 0;
+    const timers = new Map<number, number>();
+    const dismiss = (key: number) => {
+      window.clearTimeout(timers.get(key));
+      timers.delete(key);
+      setToasts(list => list.filter(t => t.key !== key));
+    };
     const onToast = (e: Event) => {
       const d = (e as CustomEvent<ALGToastDetail>).detail;
       if (!d?.message) return;
-      setToast({ ...d, key: Date.now() });
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => setToast(null), d.actionLabel ? 8000 : 4500);
+      const key = Date.now() + Math.random();
+      setToasts(list => [...list.slice(-2), { ...d, key }]);
+      timers.set(key, window.setTimeout(() => dismiss(key), d.actionLabel ? 8000 : 4500));
     };
     window.addEventListener('alg-toast', onToast);
-    return () => { window.removeEventListener('alg-toast', onToast); window.clearTimeout(timer); };
+    return () => {
+      window.removeEventListener('alg-toast', onToast);
+      timers.forEach(t => window.clearTimeout(t));
+    };
   }, []);
-  if (!toast) return null;
+  if (toasts.length === 0) return null;
   return (
-    <div className="alg-toast" role="status" aria-live="polite" key={toast.key}>
-      <span className="alg-toast-msg">{toast.message}</span>
-      {toast.actionLabel && (
-        <button className="alg-toast-action" onClick={() => { toast.onAction?.(); setToast(null); }}>{toast.actionLabel}</button>)}
-      <button className="alg-toast-close" aria-label="Dismiss message" onClick={() => setToast(null)}>Close</button>
+    <div className="alg-toast-stack">
+      {toasts.map(toast => (
+        <div className="alg-toast" role="status" aria-live="polite" key={toast.key}>
+          <span className="alg-toast-msg">{toast.message}</span>
+          {toast.actionLabel && (
+            <button className="alg-toast-action" onClick={() => { toast.onAction?.(); setToasts(list => list.filter(t => t.key !== toast.key)); }}>{toast.actionLabel}</button>)}
+          <button className="alg-toast-close" aria-label="Dismiss message" onClick={() => setToasts(list => list.filter(t => t.key !== toast.key))}>Close</button>
+        </div>
+      ))}
     </div>
   );
 }

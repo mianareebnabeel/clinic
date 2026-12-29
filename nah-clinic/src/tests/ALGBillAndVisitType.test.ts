@@ -59,7 +59,7 @@ describe('generate bill', () => {
   it('renders without payment details configured — never crashes, never invents a number', () => {
     const cleared = algResolvePayment({ title: '', number: '', label: '', qrImage: '' });
     const h = algBillSinglePage(bill({ payment: cleared }));
-    expect(h).toContain('Payment details are not set yet');
+    expect(h).not.toContain('Payment details are not set yet'); // E11: no internal setup text on a patient bill
     expect(h).not.toContain('0300 4686692');
     expect(h).not.toContain('0300-0000000');
   });

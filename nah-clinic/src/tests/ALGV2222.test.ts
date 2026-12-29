@@ -269,8 +269,8 @@ describe('v2.2.22 (3) — haptics: preference + vibrate', () => {
       '../../../nahc-android/app/src/main/AndroidManifest.xml', import.meta.url,
     ), 'utf8');
     expect(xml).toContain('android.permission.VIBRATE');
-    expect(xml).toContain('android:versionCode="56"');
-    expect(xml).toContain('android:versionName="2.2.54"');
+    expect(xml).toContain('android:versionCode="57"');
+    expect(xml).toContain('android:versionName="2.2.55"');
   });
 
   it('Settings carries the Haptic feedback toggle (per-device, instant)', () => {

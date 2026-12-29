@@ -1,5 +1,7 @@
 import type { ALGBpReading, ALGBpSlot, ALGDb, ALGSugarContext, ALGSugarReading, ALGSugarUnit } from '../types/ALGTypes';
 import { algGenId, algToday } from '../utils/ALGUtils';
+import { algNormalizeDigits } from '../utils/ALGSearch';
+import { algIsValidDate, algIsValidTime } from '../utils/ALGValidate';
 
 export const ALG_BP_SLOTS: { id: ALGBpSlot; label: string }[] = [
   { id: 'morning', label: 'Morning' }, { id: 'afternoon', label: 'Afternoon' }, { id: 'evening', label: 'Evening' }, { id: 'other', label: 'Other' },
@@ -16,7 +18,8 @@ export function algRangeDays(days: number | 'all'): ALGRange {
   return { from: f, to: algToday() };
 }
 export function algInRange<T extends { date: string }>(list: T[], r: ALGRange): T[] {
-  return list.filter(x => (!r.from || x.date >= r.from) && (!r.to || x.date <= r.to));
+  const [from, to] = r.from && r.to && r.from > r.to ? [r.to, r.from] : [r.from, r.to];
+  return list.filter(x => algIsValidDate(x.date) && (!from || x.date >= from) && (!to || x.date <= to));
 }
 export const algByTime = <T extends { date: string; time: string }>(a: T, b: T) => (a.date + a.time).localeCompare(b.date + b.time);
 export function algTimestamp(r: { date: string; time: string }): number { return new Date(`${r.date}T${r.time || '00:00'}`).getTime(); }
@@ -31,9 +34,9 @@ export function algSlotForTime(time: string): ALGBpSlot {
 export interface ALGBpInput { date: string; time: string; slot: ALGBpSlot; systolic: string; diastolic: string; pulse: string; note: string }
 
 export function algValidateBp(i: ALGBpInput): Record<string, string> {
-  const e: Record<string, string> = {}; const s = Number(i.systolic), d = Number(i.diastolic);
-  if (!i.date) e.date = 'Choose the date.'; else if (i.date > algToday()) e.date = 'Date cannot be in the future.';
-  if (!i.time) e.time = 'Enter the time.';
+  const e: Record<string, string> = {}; const s = Number(algNormalizeDigits(i.systolic)), d = Number(algNormalizeDigits(i.diastolic));
+  if (!i.date) e.date = 'Choose the date.'; else if (!algIsValidDate(i.date)) e.date = 'Enter a real date.'; else if (i.date > algToday()) e.date = 'Date cannot be in the future.';
+  if (!i.time) e.time = 'Enter the time.'; else if (!algIsValidTime(i.time)) e.time = 'Enter a real time.';
   if (!i.systolic || !Number.isFinite(s) || s < 50 || s > 300) e.systolic = 'Systolic should be 50–300.';
   if (!i.diastolic || !Number.isFinite(d) || d < 30 || d > 200) e.diastolic = 'Diastolic should be 30–200.';
   if (!e.systolic && !e.diastolic && s <= d) e.systolic = 'Systolic must be higher than diastolic.';
@@ -42,8 +45,10 @@ export function algValidateBp(i: ALGBpInput): Record<string, string> {
 }
 export function algSaveBp(db: ALGDb, patientId: string, i: ALGBpInput, editId?: string): ALGDb {
   const err = algValidateBp(i); if (Object.keys(err).length) throw new Error(Object.values(err)[0]);
-  const r: ALGBpReading = { id: editId ?? algGenId('bp'), patientId, date: i.date, time: i.time, slot: i.slot, systolic: Number(i.systolic), diastolic: Number(i.diastolic),
-    pulse: i.pulse ? Number(i.pulse) : undefined, note: i.note.trim(), createdAt: db.bpReadings.find(x => x.id === editId)?.createdAt ?? new Date().toISOString() };
+  if (!db.patients.some(p => p.id === patientId)) throw new Error('This patient no longer exists.');
+  if (editId && !db.bpReadings.some(x => x.id === editId)) throw new Error('This reading no longer exists. It may have been deleted on another device.');
+  const r: ALGBpReading = { id: editId ?? algGenId('bp'), patientId, date: i.date, time: i.time, slot: i.slot, systolic: Number(algNormalizeDigits(i.systolic)), diastolic: Number(algNormalizeDigits(i.diastolic)),
+    pulse: i.pulse ? Number(algNormalizeDigits(i.pulse)) : undefined, note: i.note.trim(), createdAt: db.bpReadings.find(x => x.id === editId)?.createdAt ?? new Date().toISOString() };
   return { ...db, bpReadings: editId ? db.bpReadings.map(x => (x.id === editId ? r : x)) : [...db.bpReadings, r] };
 }
 export const algDeleteBp = (db: ALGDb, id: string): ALGDb => ({ ...db, bpReadings: db.bpReadings.filter(x => x.id !== id) });
@@ -80,9 +85,9 @@ export const algFmtSugar = (v: number, u: ALGSugarUnit) => (u === 'mmol/L' ? v.t
 export interface ALGSugarInput { date: string; time: string; slot: string; context: ALGSugarContext; value: string; unit: ALGSugarUnit; note: string }
 
 export function algValidateSugar(i: ALGSugarInput): Record<string, string> {
-  const e: Record<string, string> = {}; const v = Number(i.value);
-  if (!i.date) e.date = 'Choose the date.'; else if (i.date > algToday()) e.date = 'Date cannot be in the future.';
-  if (!i.time) e.time = 'Enter the time.';
+  const e: Record<string, string> = {}; const v = Number(algNormalizeDigits(i.value));
+  if (!i.date) e.date = 'Choose the date.'; else if (!algIsValidDate(i.date)) e.date = 'Enter a real date.'; else if (i.date > algToday()) e.date = 'Date cannot be in the future.';
+  if (!i.time) e.time = 'Enter the time.'; else if (!algIsValidTime(i.time)) e.time = 'Enter a real time.';
   if (!i.slot.trim()) e.slot = 'Choose a time slot.';
   const [lo, hi] = i.unit === 'mmol/L' ? [0.5, 55] : [10, 1000];
   if (!i.value || !Number.isFinite(v) || v < lo || v > hi) e.value = `Value should be ${lo}–${hi} ${i.unit}.`;
@@ -90,7 +95,9 @@ export function algValidateSugar(i: ALGSugarInput): Record<string, string> {
 }
 export function algSaveSugar(db: ALGDb, patientId: string, i: ALGSugarInput, editId?: string): ALGDb {
   const err = algValidateSugar(i); if (Object.keys(err).length) throw new Error(Object.values(err)[0]);
-  const r: ALGSugarReading = { id: editId ?? algGenId('bs'), patientId, date: i.date, time: i.time, slot: i.slot.trim(), context: i.context, value: Number(i.value), unit: i.unit, note: i.note.trim(),
+  if (!db.patients.some(p => p.id === patientId)) throw new Error('This patient no longer exists.');
+  if (editId && !db.sugarReadings.some(x => x.id === editId)) throw new Error('This reading no longer exists. It may have been deleted on another device.');
+  const r: ALGSugarReading = { id: editId ?? algGenId('bs'), patientId, date: i.date, time: i.time, slot: i.slot.trim(), context: i.context, value: Number(algNormalizeDigits(i.value)), unit: i.unit, note: i.note.trim(),
     createdAt: db.sugarReadings.find(x => x.id === editId)?.createdAt ?? new Date().toISOString() };
   return { ...db, sugarReadings: editId ? db.sugarReadings.map(x => (x.id === editId ? r : x)) : [...db.sugarReadings, r] };
 }
@@ -132,6 +139,7 @@ export function algAddSlot(db: ALGDb, name: string): ALGDb {
 /** Removing a slot from the list never changes readings already recorded with it. */
 export const algRemoveSlot = (db: ALGDb, name: string): ALGDb => ({ ...db, sugarSlots: db.sugarSlots.filter(s => s !== name) });
 export function algRenameSlot(db: ALGDb, from: string, to: string): ALGDb {
+  if (!db.sugarSlots.includes(from)) throw new Error('This time slot no longer exists.');
   const n = to.trim(); if (!n) throw new Error('Enter a slot name.');
   if (db.sugarSlots.some(s => s !== from && s.toLowerCase() === n.toLowerCase())) throw new Error('This slot already exists.');
   return { ...db, sugarSlots: db.sugarSlots.map(s => (s === from ? n : s)), sugarReadings: db.sugarReadings.map(r => (r.slot === from ? { ...r, slot: n } : r)) };

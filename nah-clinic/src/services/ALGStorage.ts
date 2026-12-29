@@ -113,10 +113,12 @@ export function algSaveDb(db: ALGDb, storage: Storage = localStorage): ALGSaveRe
 /**
  * Every key that holds patient/clinic data on this device (v2.2.18, C3).
  * Deliberately NOT included: the theme key (a per-device UI preference, not
- * patient data), the Supabase session (the auth client owns and clears it on
- * sign-out), and the legacy v1 keys (`naseemClinicData_v1`,
- * `nahClinicData_legacyCopy` — this module's policy is that the legacy key
- * is only ever READ, never deleted; clearing those is a separate policy call).
+ * patient data) and the Supabase session (the auth client owns and clears
+ * it on sign-out). v2.2.55 (D3): the legacy v1 keys ARE included — logout
+ * promises the patient data is cleared from the device, and a legacy copy
+ * left behind broke that promise (and could resurrect on a later boot).
+ * The logout flow saves a fresh v2 seed immediately after clearing, so the
+ * legacy data cannot come back.
  */
 export const ALG_LOCAL_DATA_KEYS = [
   ALG_STORAGE_KEY, ALG_SYNC_STATE_KEY, ALG_BEFORE_IMPORT_KEY, ALG_CORRUPT_COPY_KEY,
@@ -131,6 +133,9 @@ export const ALG_LOCAL_DATA_KEYS = [
   // keys stay in the list too — an install that never ran 2.2.41's
   // migration still has its history under them.
   ALG_ASSISTANT_THREADS_KEY,
+  ALG_LEGACY_KEY, ALG_PRE_MIGRATION_COPY,
+  'nahClinicDashboardShown_v3', 'nahClinicDashboardHidden_v1', 'nahClinicDashboardShown_v2',
+  'alg-last-backup-at',
 ] as const;
 
 /**

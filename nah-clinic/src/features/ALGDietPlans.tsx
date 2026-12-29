@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { ALGDb, ALGDietContent, ALGDietLanguage, ALGDietTemplate } from '../types/ALGTypes';
 import { algAssignDiet, algBlankContent, algClone, algDeleteTemplate, algDuplicateTemplate, algSaveTemplate } from '../services/ALGDietService';
 import { algToday } from '../utils/ALGUtils';
 import ALGDietEditor from './ALGDietEditor';
 import ALGDietOutput from './ALGDietOutput';
 import ALGCombo from '../components/ALGCombo';
+import { algUndoOf } from '../utils/ALGUndo';
+import { algCancelDirty, useBusyGuard, useDirtyForm } from '../utils/ALGBusyGuard';
 import '../styles/ALGPatients.css';
 import '../styles/ALGDiet.css';
 
@@ -19,20 +21,25 @@ export default function ALGDietPlans({ db, onChange }: { db: ALGDb; onChange: (d
   const [lang, setLang] = useState<ALGDietLanguage>('both');
   const [patientId, setPatientId] = useState(''); const [msg, setMsg] = useState('');
 
-  const edit = (t: ALGDietTemplate) => { setDraft(algClone({ ...t })); setErr(''); };
-  function save() {
+  const guard = useBusyGuard();
+  const baselineRef = useRef('');
+  const draftDirty = !!draft && JSON.stringify(draft) !== baselineRef.current;
+  useDirtyForm('diet-editor', draftDirty);
+  useDirtyForm('diet-assign', !!patientId);
+  const edit = (t: ALGDietTemplate) => { const d = algClone({ ...t }); baselineRef.current = JSON.stringify(d); setDraft(d); setErr(''); };
+  function save() { guard.run(() => {
     if (!draft) return;
     try { onChange(algSaveTemplate(db, draft).db); setDraft(undefined); setErr(''); algToast('Diet template saved.'); } catch (e) { setErr((e as Error).message); }
-  }
-  function assign(t: ALGDietTemplate) {
-    try { onChange(algAssignDiet(db, patientId, t.id, lang).db); const name = db.patients.find(p => p.id === patientId)?.name; setMsg(`Assigned to ${name}. Open the patient's profile, Diet charts tab, to download it.`); algToast(`Diet chart assigned to ${name}.`); }
+  }); }
+  function assign(t: ALGDietTemplate) { guard.run(() => {
+    try { onChange(algAssignDiet(db, patientId, t.id, lang).db); const name = db.patients.find(p => p.id === patientId)?.name; setPatientId(''); setMsg(`Assigned to ${name}. Open the patient's profile, Diet charts tab, to download it.`); algToast(`Diet chart assigned to ${name}.`); }
     catch (e) { setMsg((e as Error).message); }
-  }
+  }); }
 
   if (draft) {
     return (
       <section>
-        <button className="alg-link" onClick={() => setDraft(undefined)}>Back to templates</button>
+        <button className="alg-link" onClick={() => algCancelDirty(draftDirty, () => setDraft(undefined))}>Back to templates</button>
         <h1>{draft.id ? 'Edit template' : 'New template'}</h1>
         <div className="alg-card">
           <label className="alg-form" style={{ display: 'block' }}>Category (for your own filing)
@@ -40,8 +47,8 @@ export default function ALGDietPlans({ db, onChange }: { db: ALGDb; onChange: (d
           <ALGDietEditor value={draft} onChange={c => setDraft({ ...draft, ...c })} />
           {err && <p className="alg-err" role="alert">{err}</p>}
           <div className="alg-row" style={{ marginTop: '1rem' }}>
-            <button className="alg-btn" onClick={save}>Save template</button>
-            <button className="alg-btn alg-ghost" onClick={() => setDraft(undefined)}>Cancel</button>
+            <button className="alg-btn" disabled={guard.busy} onClick={save}>{guard.busy ? 'Saving…' : 'Save template'}</button>
+            <button className="alg-btn alg-ghost" onClick={() => algCancelDirty(draftDirty, () => setDraft(undefined))}>Cancel</button>
           </div>
         </div>
       </section>
@@ -50,7 +57,7 @@ export default function ALGDietPlans({ db, onChange }: { db: ALGDb; onChange: (d
 
   return (
     <section>
-      <div className="alg-head"><h1>Diet plans</h1><button className="alg-btn" onClick={() => setDraft({ ...algBlankContent(), category: '' })}>Add diet chart template</button></div>
+      <div className="alg-head"><h1>Diet plans</h1><button className="alg-btn" onClick={() => { const d = { ...algBlankContent(), category: '' }; baselineRef.current = JSON.stringify(d); setDraft(d); }}>Add diet chart template</button></div>
       <p>Templates are in English and Urdu. Edit them, copy them, or make your own. When you assign one to a patient, the patient gets their own copy to change.</p>
       {db.dietTemplates.length === 0 && <p className="alg-empty">No templates. Click “New template”.</p>}
       <div className="alg-diet-list">
@@ -63,7 +70,7 @@ export default function ALGDietPlans({ db, onChange }: { db: ALGDb; onChange: (d
               <button className="alg-btn alg-sm" onClick={() => { setOpen(open === t.id ? undefined : t.id); setMsg(''); }}>{open === t.id ? 'Close preview' : 'Preview / assign'}</button>
               <button className="alg-btn alg-sm alg-ghost" onClick={() => edit(t)}>Edit</button>
               <button className="alg-btn alg-sm alg-ghost" onClick={() => { onChange(algDuplicateTemplate(db, t.id)); algToast('Template duplicated.'); }}>Duplicate</button>
-              <button className="alg-btn alg-sm alg-btn-danger-ghost" onClick={() => { if (window.confirm('Delete this template? Charts already given to patients are not affected.')) { const before = db; onChange(algDeleteTemplate(db, t.id)); algToast('Template deleted.', 'Undo', () => onChange(before)); } }}>Delete</button>
+              <button className="alg-btn alg-sm alg-btn-danger-ghost" onClick={() => { if (window.confirm('Delete this template? Charts already given to patients are not affected.')) { const before = db; const after = algDeleteTemplate(db, t.id); onChange(after); algToast('Template deleted.', 'Undo', algUndoOf(before, after, onChange)); } }}>Delete</button>
             </div>
             {open === t.id && (
               <div className="alg-card" style={{ marginTop: '.6rem' }}>
@@ -75,7 +82,7 @@ export default function ALGDietPlans({ db, onChange }: { db: ALGDb; onChange: (d
                     countText={(shown, total) => `${total} patients · showing ${shown}`}
                     options={db.patients.map(p => ({ value: p.id, label: `${p.patientCode} · ${p.name}`, sub: p.contact || undefined, searchText: `${p.patientCode} ${p.name} ${p.contact}` }))}
                     value={patientId} onChange={setPatientId} /></div>
-                  <button className="alg-btn alg-sm" disabled={!patientId} onClick={() => assign(t)}>Assign chart</button>
+                  <button className="alg-btn alg-sm" disabled={!patientId || guard.busy} onClick={() => assign(t)}>Assign chart</button>
                 </div>
                 {msg && <p role="status">{msg}</p>}
               </div>

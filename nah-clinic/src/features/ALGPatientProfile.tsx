@@ -14,6 +14,8 @@ import ALGWeightMonitoring from './ALGWeightMonitoring';
 import { algDuplicateRx } from '../services/ALGPrescriptionService';
 import { algLatestWeight, algBmiCategory } from '../services/ALGWeightService';
 import { algFollowupReminderMessage, algWaMeLink } from '../services/ALGWhatsApp';
+import { algCancelDirty, algEnterSubmits, algMenuKeyDown, useBusyGuard, useDirtyForm } from '../utils/ALGBusyGuard';
+import { algClearFormDirty } from '../utils/ALGDirtyRegistry';
 import '../styles/ALGPatients.css';
 
 type Tab = 'visits' | 'diets' | 'bp' | 'sugar' | 'weight' | 'notes' | 'followups' | 'billing';
@@ -57,6 +59,7 @@ export default function ALGPatientProfile({ db, patient, onChange, onBack, onNew
             <header><h1>{patient.name}</h1><span>{patient.patientCode}</span></header>
             <dl>{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
               <div className={stats.outstanding > 0 ? 'alg-due' : ''}><dt>Balance due</dt><dd>{algMoney(stats.outstanding)}</dd></div>
+              {stats.credit > 0 && <div><dt>Credit (extra paid)</dt><dd>{algMoney(stats.credit)}</dd></div>}
             </dl>
             {stats.outstanding > 0 && oldestOwing && (
               <p className="alg-hint">This balance is unpaid from {owing.length} earlier visit{owing.length === 1 ? '' : 's'} — the oldest is {algFormatRxNumber(oldestOwing.rxNumber)} on {algReadableDate(oldestOwing.date)} ({algMoney(algRxOutstanding(db, oldestOwing))} due). It is not a charge for today. See the Billing tab to record a payment.</p>
@@ -74,9 +77,9 @@ export default function ALGPatientProfile({ db, patient, onChange, onBack, onNew
         <div>
           {editing && (
             <ALGPatientForm initial={patient} submitLabel="Save changes" onCancel={() => setEditing(false)}
-              onSubmit={v => { onChange(algUpdatePatient(db, patient.id, v)); setEditing(false); }} />
+              onSubmit={v => { onChange(algUpdatePatient(db, patient.id, v)); algClearFormDirty('patient'); setEditing(false); }} />
           )}
-          <div className="alg-tabs" role="tablist" ref={tabsRef}>
+          <div className="alg-tabs" role="tablist" ref={tabsRef} onKeyDown={algMenuKeyDown}>
             {TABS.map(([id, label]) => (
               <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'is-on' : ''} onClick={() => setTab(id)}>
                 {label}{id === 'followups' && pendingFollowups > 0 && <b className="alg-badge">{pendingFollowups}</b>}
@@ -174,19 +177,23 @@ function Notes({ db, patient, onChange }: { db: ALGDb; patient: ALGPatient; onCh
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState(''); const [desc, setDesc] = useState(''); const [err, setErr] = useState('');
   const notes = db.notes.filter(n => n.patientId === patient.id).sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt));
-  function save() {
+  const guard = useBusyGuard();
+  const noteDirty = open && (!!title.trim() || !!desc.trim());
+  useDirtyForm('note', noteDirty);
+  function save() { guard.run(() => {
     if (!title.trim() && !desc.trim()) { setErr('Write a title or a description.'); return; }
-    onChange(algAddNote(db, patient.id, title, desc)); setTitle(''); setDesc(''); setErr(''); setOpen(false);
-  }
+    try { onChange(algAddNote(db, patient.id, title, desc)); setTitle(''); setDesc(''); setErr(''); setOpen(false); algToast('Note saved.'); }
+    catch (e) { setErr((e as Error).message); }
+  }); }
   return (
     <div>
-      <div className="alg-head"><span /><button className="alg-btn" onClick={() => setOpen(!open)}>{open ? 'Close' : 'Create note'}</button></div>
+      <div className="alg-head"><span /><button className="alg-btn" onClick={() => { if (open) algCancelDirty(noteDirty, () => setOpen(false)); else setOpen(true); }}>{open ? 'Close' : 'Create note'}</button></div>
       {open && (
-        <div className="alg-form alg-card">
+        <div className="alg-form alg-card" onKeyDown={e => algEnterSubmits(e, save)}>
           <label className="alg-wide">Title<input value={title} onChange={e => setTitle(e.target.value)} /></label>
           <label className="alg-wide">Description<textarea rows={3} value={desc} onChange={e => setDesc(e.target.value)} /></label>
           {err && <em className="alg-err alg-wide">{err}</em>}
-          <div className="alg-wide"><button className="alg-btn" onClick={save}>Save note</button></div>
+          <div className="alg-wide alg-row"><button className="alg-btn" disabled={guard.busy} onClick={save}>{guard.busy ? 'Saving…' : 'Save note'}</button><button className="alg-btn alg-ghost" onClick={() => algCancelDirty(noteDirty, () => setOpen(false))}>Cancel</button></div>
         </div>
       )}
       {notes.length === 0 ? <p className="alg-empty">No notes yet.</p> : (
@@ -223,14 +230,16 @@ function Billing({ rxs, db, onChange }: { rxs: ALGPrescription[]; db: ALGDb; onC
   const [rxId, setRxId] = useState(''); const [amount, setAmount] = useState(''); const [method, setMethod] = useState('Cash'); const [err, setErr] = useState('');
   const owing = rxs.filter(r => algRxOutstanding(db, r) > 0);
   const pays = db.payments.filter(p => rxs.some(r => r.id === p.rxId)).sort((a, b) => b.date.localeCompare(a.date));
-  function pay() {
+  const guard = useBusyGuard();
+  useDirtyForm('billing', !!rxId || !!amount.trim());
+  function pay() { guard.run(() => {
     try { onChange(algAddPayment(db, rxId, Number(amount), method)); algToast(`Payment of ${algMoney(Number(amount))} recorded`); setAmount(''); setRxId(''); setErr(''); }
     catch (e) { setErr((e as Error).message); }
-  }
+  }); }
   return (
     <div>
       {owing.length > 0 && (
-        <div className="alg-card alg-form">
+        <div className="alg-card alg-form" onKeyDown={e => algEnterSubmits(e, pay)}>
           <label className="alg-wide">Visit
             <select value={rxId} onChange={e => { setRxId(e.target.value); const r = owing.find(x => x.id === e.target.value); if (r) setAmount(String(algRxOutstanding(db, r))); }}>
               <option value="">Choose a visit with a balance</option>
@@ -239,13 +248,14 @@ function Billing({ rxs, db, onChange }: { rxs: ALGPrescription[]; db: ALGDb; onC
           <label>Amount<input inputMode="numeric" value={amount} onChange={e => setAmount(e.target.value)} /></label>
           <label>Method<select value={method} onChange={e => setMethod(e.target.value)}><option>Cash</option><option>Bank transfer</option><option>Easypaisa / JazzCash</option><option>Other</option></select></label>
           {err && <em className="alg-err alg-wide">{err}</em>}
-          <div className="alg-wide"><button className="alg-btn" disabled={!rxId} onClick={pay}>Record payment</button></div>
+          <div className="alg-wide"><button className="alg-btn" disabled={!rxId || guard.busy} onClick={pay}>{guard.busy ? 'Saving…' : 'Record payment'}</button></div>
         </div>
       )}
-      <table className="alg-table alg-cardrows"><thead><tr><th>Visit</th><th>Billed</th><th>Paid</th><th>Due</th></tr></thead>
+      <table className="alg-table alg-cardrows"><thead><tr><th>Visit</th><th>Billed</th><th>Paid</th><th>Due</th><th>Credit</th></tr></thead>
         <tbody>{rxs.map(r => <tr key={r.id}><td data-label="Visit">{algReadableDate(r.date)} · {algFormatRxNumber(r.rxNumber)}</td><td data-label="Billed">{algMoney(algRxBilled(r))}</td><td data-label="Paid">{algMoney(algRxPaid(db, r.id))}</td>
-          <td data-label="Due" className={algRxOutstanding(db, r) > 0 ? 'alg-bad' : ''}>{algMoney(algRxOutstanding(db, r))}</td></tr>)}
-          {rxs.length === 0 && <tr><td colSpan={4} className="alg-empty">No billing yet.</td></tr>}</tbody></table>
+          <td data-label="Due" className={algRxOutstanding(db, r) > 0 ? 'alg-bad' : ''}>{algMoney(algRxOutstanding(db, r))}</td>
+          <td data-label="Credit">{algMoney(Math.max(0, algRxPaid(db, r.id) - algRxBilled(r)))}</td></tr>)}
+          {rxs.length === 0 && <tr><td colSpan={5} className="alg-empty">No billing yet.</td></tr>}</tbody></table>
       {pays.length > 0 && (
         <>
           <h2 className="alg-sub">Payment history</h2>

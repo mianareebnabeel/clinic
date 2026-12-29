@@ -155,7 +155,7 @@ describe('v2.2.41 — the model chain: four models, two pairs', () => {
       { data: okEnvelope, error: null },
     ], seen), {
       messages: [{ role: 'user', text: 'hi' }], context: algAssistantContext(dbOf(), 'hi'),
-    })).rejects.toThrow('not set up yet');
+    })).rejects.toThrow('not available right now');
     expect(seen).toHaveLength(1);
   });
   it('a 401 (login expired) does NOT retry', async () => {
@@ -175,7 +175,7 @@ describe('v2.2.41 — the model chain: four models, two pairs', () => {
       { data: okEnvelope, error: null },
     ], seen), {
       messages: [{ role: 'user', text: 'hi' }], context: algAssistantContext(dbOf(), 'hi'),
-    })).rejects.toThrow('Gemini rejected the request');
+    })).rejects.toThrow('AI service rejected the request');
     expect(seen).toHaveLength(1);
   });
   it('a missing API-key secret does NOT retry and names the secret', async () => {
@@ -185,7 +185,7 @@ describe('v2.2.41 — the model chain: four models, two pairs', () => {
       { data: okEnvelope, error: null },
     ], seen), {
       messages: [{ role: 'user', text: 'hi' }], context: algAssistantContext(dbOf(), 'hi'),
-    })).rejects.toThrow('GEMINI_API_KEY is not set');
+    })).rejects.toThrow('contact the clinic owner to finish the setup');
     expect(seen).toHaveLength(1);
   });
   it('a network failure does NOT retry — the phone cannot reach Supabase at all', async () => {
@@ -238,10 +238,10 @@ describe('v2.2.41 — the error classifier: one body read, message + retryabilit
     const c = await algClassifyProxyError(fnErr(502, 'Gemini rejected the request: bad key.'));
     expect(c.retryable).toBe(false);
   });
-  it('a 404 is not retryable and says not set up yet', async () => {
+  it('a 404 is not retryable and says not available', async () => {
     const c = await algClassifyProxyError(fnErr(404, 'Function not found'));
     expect(c.retryable).toBe(false);
-    expect(c.message).toContain('not set up yet');
+    expect(c.message).toContain('not available right now');
   });
   it('the function body is read exactly once', async () => {
     let reads = 0;
@@ -524,11 +524,11 @@ describe('v2.2.41 — the wiring: nav entry, profile button, thread UI', () => {
     expect(css).toContain('.alg-thread-picker-search');
     expect(css).toContain('.alg-aria-title');
   });
-  it('the app version constant is 2.2.45', () => { expect(ALG_APP_VERSION).toBe('2.2.54'); });
+  it('the app version constant is 2.2.45', () => { expect(ALG_APP_VERSION).toBe('2.2.55'); });
   it('package.json and the manifest agree on 2.2.45 / versionCode 46', () => {
-    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.54');
+    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.55');
     const xml = src('../../../nahc-android/app/src/main/AndroidManifest.xml');
-    expect(xml).toContain('android:versionCode="56"');
-    expect(xml).toContain('android:versionName="2.2.54"');
+    expect(xml).toContain('android:versionCode="57"');
+    expect(xml).toContain('android:versionName="2.2.55"');
   });
 });

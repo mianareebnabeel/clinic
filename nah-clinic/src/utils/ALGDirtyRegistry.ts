@@ -17,7 +17,15 @@ export type ALGDirtyFormId =
   | 'medicine'     // Add / Edit medicine (ALGMedicines MedForm)
   | 'combination'  // Add / Edit combination (ALGMedicines CpdForm)
   | 'appointment'  // New / Edit appointment (ALGAppointments)
-  | 'settings';    // Settings (ALGSettings)
+  | 'settings'     // Settings (ALGSettings)
+  | 'expense'      // Add / Edit expense (ALGExpenses)
+  | 'diet-editor'  // Diet template editor (ALGDietEditor)
+  | 'diet-assign'  // Assign diet chart (ALGDietPlans / ALGPatientDiets)
+  | 'stock-move'   // Stock movement / stock edit (ALGInventory)
+  | 'reminder'     // Dashboard reminder note (ALGDashboard)
+  | 'monitoring'   // BP / sugar / weight entry
+  | 'billing'      // Record payment (patient profile)
+  | 'note';        // Patient note (patient profile)
 
 const dirty = new Set<ALGDirtyFormId>();
 

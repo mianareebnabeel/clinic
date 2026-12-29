@@ -77,6 +77,8 @@ export interface ALGBillView {
   qr: string;
   /** True = print medicine codes instead of names (codes-only privacy mode). Defaults to the prescription's own flag. */
   hideNames?: boolean;
+  /** Amount already paid against this bill (E1). Absent = unknown. */
+  paidAmount?: number;
 }
 
 /** The privacy choice for this bill: an explicit per-bill choice wins, otherwise the prescription's saved flag. */
@@ -122,8 +124,8 @@ export function algBillHead(v: ALGBillView): string {
   return algRxHeader(rxViewOf(v)) +
     `<div class="bill-title">BILL</div>` +
     '<table>' +
-    `<tr><td><b style="font-size:13px">${algEsc(v.patient.name)}</b> <span class="lbl">&middot; Visit: ${visit}</span></td>` +
-    `<td class="r"><span class="lbl">Bill No:</span> <b>${v.rx.rxNumber ? algEsc(algFormatRxNumber(v.rx.rxNumber)) : '____'}</b></td></tr>` +
+    `<tr><td style="word-break:break-word;overflow-wrap:anywhere"><b style="font-size:13px">${algEsc(v.patient.name)}</b> <span class="lbl">&middot; Visit: ${visit}</span></td>` +
+    `<td class="r"><span class="lbl">Bill No:</span> <b>${v.rx.rxNumber ? algEsc(algFormatRxNumber(v.rx.rxNumber)) : '—'}</b></td></tr>` +
     `<tr><td style="padding-top:5px"><span class="lbl">Date:</span> <b>${algEsc(algRxDate(v.rx.date))}</b></td><td class="r"></td></tr></table>`;
 }
 
@@ -145,7 +147,7 @@ export function algBillRows(v: ALGBillView): ALGBillRow[] {
     const label = hide ? (m.code || '—') : String(m.name ?? '');
     return {
       price: Number(m.price) || 0,
-      html: `<tr><td>${i + 1}</td><td><b>${algEsc(algEllipsize(label, itemW, 12.5, true))}</b></td><td class="c">${algRxMoney(m.price)}</td></tr>`,
+      html: `<tr><td>${i + 1}</td><td><b>${algEsc(algEllipsize(label, itemW, 12.5, true))}</b></td><td class="r">${algRxMoney(m.price)}</td></tr>`,
     };
   });
 }
@@ -160,7 +162,7 @@ export const algBillTableOpen = (maxMoneyLen = 12): string => {
   // 10+ to "1...". 30px fits two digits with margin, funded from ITEM.)
   const priceW = algBillPriceColWidth(maxMoneyLen);
   const itemW = 469 - 30 - priceW;
-  return `<table class="med bill"><colgroup><col style="width:30px"><col style="width:${itemW}px"><col style="width:${priceW}px"></colgroup><tr><th>#</th><th>ITEM</th><th class="c">PRICE</th></tr>`;
+  return `<table class="med bill"><colgroup><col style="width:30px"><col style="width:${itemW}px"><col style="width:${priceW}px"></colgroup><tr><th>#</th><th>ITEM</th><th class="r">PRICE</th></tr>`;
 };
 
 /** The longest money string on this bill (item prices + grand total + the "- Rs. …" discount rows), so the PRICE column never truncates. */
@@ -173,25 +175,52 @@ export function algBillMaxMoneyLen(v: ALGBillView): number {
 
 export const algBillFeeRow = (v: ALGBillView): string =>
   (Number(v.rx.consultFee) || 0) > 0
-    ? `<tr><td></td><td>Consultation fee${v.rx.feeWaived ? ' (waived)' : ''}</td><td class="c">${algRxMoney(v.rx.consultFee)}</td></tr>`
+    ? `<tr><td></td><td>Consultation fee${v.rx.feeWaived ? ' (waived)' : ''}</td><td class="r">${algRxMoney(v.rx.consultFee)}</td></tr>`
     : '';
 
 /** The Discount row ("Discount (10%)" / "Discount"). Only when a discount applies. The percent is computed on what is actually charged ($2) — the waived fee is passed through. */
 export const algBillDiscountRow = (v: ALGBillView): string => {
   const amt = algDiscountAmount(v.rx.discount, algBillSubtotal(v.rx), algWaivedFeeAmount(v.rx.feeWaived, v.rx.consultFee));
-  return amt > 0 ? `<tr><td></td><td>${algEsc(algDiscountLabel(v.rx.discount))}</td><td class="c">- ${algRxMoney(amt)}</td></tr>` : '';
+  return amt > 0 ? `<tr><td></td><td>${algEsc(algDiscountLabel(v.rx.discount))}</td><td class="r">- ${algRxMoney(amt)}</td></tr>` : '';
 };
 
 /** The waived-fee row ("Discount — consultation fee not charged"). Only when the fee was waived and is above zero. */
 export const algBillWaivedFeeRow = (v: ALGBillView): string => {
   const amt = algWaivedFeeAmount(v.rx.feeWaived, v.rx.consultFee);
-  return amt > 0 ? `<tr><td></td><td>Less: consultation fee waived (not charged)</td><td class="c">- ${algRxMoney(amt)}</td></tr>` : '';
+  return amt > 0 ? `<tr><td></td><td>Less: consultation fee waived (not charged)</td><td class="r">- ${algRxMoney(amt)}</td></tr>` : '';
 };
 
 export const algBillTotalRow = (total: number): string =>
   // v2.2.23 (item 7): one cell per column (not a colspan) so the dotted
   // separators run through the Total row too, like the prescription.
-  `<tr class="tot"><td></td><td class="r">Total</td><td class="c">${algRxMoney(total)}</td></tr>`;
+  `<tr class="tot"><td></td><td class="r">Total</td><td class="r">${algRxMoney(total)}</td></tr>`;
+
+/** Paid / balance-due rows under the bill Total (E1); overpayment is credit. */
+export function algBillPaidRows(v: ALGBillView): string {
+  if (v.paidAmount === undefined || v.paidAmount === null) return '';
+  const total = algBillTotal(v.rx);
+  const paid = Math.max(0, algNum(v.paidAmount));
+  const row = (label: string, n: number) => `<tr><td></td><td class="r">${label}</td><td class="r">${algRxMoney(n)}</td></tr>`;
+  if (paid <= 0) return row('Balance due', total);
+  const due = total - paid;
+  if (due > 0) return row('Paid', paid) + row('Balance due', due);
+  if (due < 0) return row('Paid', paid) + row('Credit (extra paid)', -due);
+  return row('Paid in full', paid);
+}
+
+/** E2: full item names that ellipsized in the bill table. */
+export function algBillOverflowDetails(v: ALGBillView): string {
+  const hide = hideOf(v);
+  const itemW = 469 - 30 - algBillPriceColWidth(algBillMaxMoneyLen(v)) - 10;
+  const lines: string[] = [];
+  v.rx.medicines.forEach((m, i) => {
+    const label = hide ? (m.code || '—') : String(m.name ?? '');
+    if (label && algEllipsize(label, itemW, 12.5, true) !== label) {
+      lines.push(`<div>${i + 1}. <b>${algEsc(label)}</b></div>`);
+    }
+  });
+  return lines.length ? `<div class="det-h">FULL ITEM NAMES</div><div class="det-t">${lines.join('')}</div>` : '';
+}
 
 export function algBillPaymentSection(v: ALGBillView): string {
   const p = v.payment;
@@ -201,11 +230,22 @@ export function algBillPaymentSection(v: ALGBillView): string {
     p.label.trim() ? algEsc(p.label.trim()) : '',
   ].filter(Boolean);
   if (lines.length === 0) {
-    return '<div class="h">PAYMENT</div><div class="t">Payment details are not set yet. Add them in Settings &rarr; Payment details.</div>';
+    // E11: no internal setup text on a patient document.
+    return '';
   }
   const qrCell = v.qr ? `<td class="r" style="vertical-align:top"><img class="pay-qr" src="${algEsc(v.qr)}" alt="Payment QR code"></td>` : '';
-  return '<div class="h">PAYMENT</div><table><tr><td style="vertical-align:top;line-height:1.7">' + lines.join('<br>') + '</td>' + qrCell + '</tr></table>' +
-    (v.qr ? '<div class="sub">Scan the QR code to pay.</div>' : '');
+  const total = algBillTotal(v.rx);
+  const paid = v.paidAmount === undefined || v.paidAmount === null ? 0 : Math.max(0, algNum(v.paidAmount));
+  const settled = v.paidAmount !== undefined && v.paidAmount !== null && paid >= total;
+  // E1: a settled bill must not ask for payment. E12: a WhatsApp QR is a
+  // contact code, not a payment code — label it honestly.
+  const whats = /whats\s?app/i.test(p.label) || /wa\.me|whatsapp/i.test(p.number);
+  const qrNote = !v.qr ? '' : settled
+    ? '<div class="sub">Paid in full — no payment due.</div>'
+    : whats
+      ? '<div class="sub">Scan the QR code to message on WhatsApp.</div>'
+      : '<div class="sub">Scan the QR code to pay.</div>';
+  return '<div class="h">PAYMENT</div><table><tr><td style="vertical-align:top;line-height:1.7">' + lines.join('<br>') + '</td>' + qrCell + '</tr></table>' + qrNote;
 }
 
 export function algBillBottom(v: ALGBillView, pageNote = ''): string {
@@ -225,6 +265,6 @@ export function algBillBottom(v: ALGBillView, pageNote = ''): string {
 export function algBillSinglePage(v: ALGBillView): string {
   const rows = algBillRows(v);
   const total = algBillTotal(v.rx);
-  return algBillHead(v) + algBillTableOpen(algBillMaxMoneyLen(v)) + rows.map(r => r.html).join('') + algBillFeeRow(v) + algBillDiscountRow(v) + algBillWaivedFeeRow(v) + algBillTotalRow(total) + '</table>' +
+  return algBillHead(v) + algBillTableOpen(algBillMaxMoneyLen(v)) + rows.map(r => r.html).join('') + algBillFeeRow(v) + algBillDiscountRow(v) + algBillWaivedFeeRow(v) + algBillTotalRow(total) + algBillPaidRows(v) + '</table>' + algBillOverflowDetails(v) +
     algBillPaymentSection(v) + algBillBottom(v);
 }

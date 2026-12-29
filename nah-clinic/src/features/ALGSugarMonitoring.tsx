@@ -8,6 +8,7 @@ import { algBuildSugarReportPdf } from '../services/ALGMonitorPdf';
 import { algLoadLogo, algPrintPdf, algSavePdf } from '../services/ALGPdfService';
 import { algOpenPrintTab } from '../services/ALGPrintService';
 import { algToday } from '../utils/ALGUtils';
+import { algCancelDirty, algEnterSubmits, useBusyGuard, useDirtyForm } from '../utils/ALGBusyGuard';
 import '../styles/ALGMonitoring.css';
 
 const nowTime = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
@@ -19,11 +20,14 @@ export default function ALGSugarMonitoring({ db, patient, onChange }: { db: ALGD
   const [range, setRange] = useState(algRangeDays(30));
   const [f, setF] = useState<ALGSugarInput>(blank(db.sugarSlots[0] ?? 'Random', 'mg/dL'));
   const [editId, setEditId] = useState<string>(); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
+  const guard = useBusyGuard();
+  const formDirty = !!editId || Object.entries(f).some(([k, v]) => typeof v === 'string' && v.trim() !== '' && k !== 'date' && k !== 'time' && k !== 'slot' && k !== 'type');
+  useDirtyForm('monitoring', formDirty);
   const [slotsOpen, setSlotsOpen] = useState(false); const [newSlot, setNewSlot] = useState('');
   const list = algPatientSugar(db, patient.id, range); const prevRange = algPrevRange(range);
   const slotOptions = [...new Set([...db.sugarSlots, f.slot].filter(Boolean))];
 
-  function save() { try { onChange(algSaveSugar(db, patient.id, f, editId)); setF(blank(f.slot, f.unit)); setEditId(undefined); setErr(''); } catch (e) { setErr((e as Error).message); } }
+  function save() { guard.run(() => { try { onChange(algSaveSugar(db, patient.id, f, editId)); setF(blank(f.slot, f.unit)); setEditId(undefined); setErr(''); } catch (e) { setErr((e as Error).message); } }); }
   function edit(r: ALGSugarReading) { setEditId(r.id); setF({ date: r.date, time: r.time, slot: r.slot, context: r.context, value: String(r.value), unit: r.unit, note: r.note }); window.scrollTo({ top: 0 }); }
   async function report(kind: 'download' | 'print') {
     const tab = kind === 'print' ? algOpenPrintTab() : null;
@@ -35,7 +39,7 @@ export default function ALGSugarMonitoring({ db, patient, onChange }: { db: ALGD
 
   return (
     <div>
-      <div className="alg-card alg-form">
+      <div className="alg-card alg-form" onKeyDown={e => algEnterSubmits(e, save)}>
         <label>Date<input type="date" value={f.date} max={algToday()} onChange={e => setF({ ...f, date: e.target.value })} /></label>
         <label>Time<input type="time" value={f.time} onChange={e => setF({ ...f, time: e.target.value })} /></label>
         <label>Time slot<select value={f.slot} onChange={e => setF({ ...f, slot: e.target.value, context: CONTEXT_FOR_SLOT(e.target.value) })}>{slotOptions.map(s => <option key={s}>{s}</option>)}</select></label>
@@ -45,8 +49,8 @@ export default function ALGSugarMonitoring({ db, patient, onChange }: { db: ALGD
         <label className="alg-wide">Note<input value={f.note} onChange={e => setF({ ...f, note: e.target.value })} /></label>
         {err && <em className="alg-err alg-wide" role="alert">{err}</em>}
         <div className="alg-wide alg-row">
-          <button className="alg-btn" onClick={save}>{editId ? 'Update reading' : 'Add reading'}</button>
-          {editId && <button className="alg-btn alg-ghost" onClick={() => { setEditId(undefined); setF(blank(db.sugarSlots[0] ?? 'Random', f.unit)); }}>Cancel edit</button>}
+          <button className="alg-btn" disabled={guard.busy} onClick={save}>{editId ? 'Update reading' : 'Add reading'}</button>
+          {editId && <button className="alg-btn alg-ghost" onClick={() => algCancelDirty(true, () => { setEditId(undefined); setF(blank(db.sugarSlots[0] ?? 'Random', f.unit)); })}>Cancel edit</button>}
           <button className="alg-link" onClick={() => setSlotsOpen(!slotsOpen)}>{slotsOpen ? 'Close time slots' : 'Edit time slots'}</button>
         </div>
       </div>

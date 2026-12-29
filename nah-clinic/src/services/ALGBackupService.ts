@@ -5,7 +5,7 @@ import { algLoadSyncState, type ALGSyncEntityKey, type ALGSyncState } from './AL
 import { algDownloadText, algToday } from '../utils/ALGUtils';
 
 /** The app version stamped on backups (v2.2.19, m28) — keep in step with package.json. */
-export const ALG_APP_VERSION = '2.2.54';
+export const ALG_APP_VERSION = '2.2.55';
 /** A clinic backup is ~1 MB; anything over 20 MB is not a backup (v2.2.19, m28). */
 export const ALG_BACKUP_MAX_BYTES = 20 * 1024 * 1024;
 
@@ -105,7 +105,7 @@ export function algApplyBackupTombstones(state: ALGSyncState, db: ALGDb, tombsto
 }
 
 /** Validates and converts a backup file (new or legacy format). Does not touch stored data. */
-export function algParseBackup(text: string): ALGParsedBackup {
+export function algParseBackup(text: string, opts?: { allowEmpty?: boolean }): ALGParsedBackup {
   let parsed: unknown;
   try { parsed = JSON.parse(text); } catch { throw new Error('This file is not valid JSON.'); }
   if (typeof parsed !== 'object' || parsed === null) throw new Error('This file is not a clinic backup.');
@@ -122,6 +122,12 @@ export function algParseBackup(text: string): ALGParsedBackup {
   const clinicName = typeof o.clinicName === 'string' && o.clinicName.trim() ? o.clinicName.trim() : undefined;
   const appVersion = typeof o.appVersion === 'string' && o.appVersion.trim() ? o.appVersion.trim() : undefined;
   const { db, report } = algNormalizeAny(parsed);
+  // v2.2.55 (B3): an empty backup must never replace real data. A file with
+  // no patients and no prescriptions is blocked outright, however valid its
+  // shape — restoring it would wipe the clinic's records for seed data.
+  if (!opts?.allowEmpty && db.patients.length === 0 && db.prescriptions.length === 0) {
+    throw new Error('This backup contains no patients or prescriptions, so it was not restored. Choose a backup file that contains clinic data.');
+  }
   // D10: a failing migration report (e.g. one dangling prescription) no
   // longer refuses the whole restore — the load path accepts the same data
   // with a report, so the restore does too, with the problems listed as a

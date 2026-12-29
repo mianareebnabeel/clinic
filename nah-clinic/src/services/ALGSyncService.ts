@@ -87,6 +87,8 @@ export interface ALGSyncState {
   metaDirtyAt?: string;
   /** Per-field dirty stamps for the meta row (v2.2.18, A1/A2). metaDirtyAt is the aggregate (max) kept for compatibility. */
   metaDirty?: Partial<Record<ALGMetaField, string>>;
+  /** Hash of each meta field as last seen in the cloud (B8): tells a real remote field change from a whole-row timestamp bump by another field. */
+  metaSeen?: Partial<Record<ALGMetaField, string>>;
   /** updated_at of the version last pushed or pulled, per record (meta lives under key 'meta'). */
   seen: Partial<Record<ALGSyncEntityKey | 'meta', Record<string, string>>>;
   /** Per-table "pulled everything up to here" watermark (table name -> updated_at). */
@@ -115,6 +117,18 @@ export function algMetaPayload(db: ALGDb): ALGMetaPayload {
   return { settings: db.settings, counters: db.counters, sugarSlots: db.sugarSlots, dashNote: db.dashNote, rxTemplates: db.rxTemplates };
 }
 
+export function algMetaFieldHash(v: unknown): string {
+  const text = JSON.stringify(v) ?? 'undefined';
+  let h = 5381;
+  for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) >>> 0;
+  return `${text.length}:${h.toString(36)}`;
+}
+export function algMetaSeenOf(meta: Partial<ALGMetaPayload>): Partial<Record<ALGMetaField, string>> {
+  const out: Partial<Record<ALGMetaField, string>> = {};
+  for (const f of ALG_META_FIELDS) out[f] = algMetaFieldHash(meta[f]);
+  return out;
+}
+
 export function algEmptySyncState(): ALGSyncState {
   return { dirty: {}, seen: {}, watermarks: {}, everSynced: false };
 }
@@ -129,6 +143,7 @@ export function algLoadSyncState(storage: Storage = localStorage): ALGSyncState 
       dirty: p.dirty && typeof p.dirty === 'object' ? p.dirty : {},
       metaDirtyAt: typeof p.metaDirtyAt === 'string' ? p.metaDirtyAt : undefined,
       metaDirty: algParseMetaDirty(p.metaDirty),
+      metaSeen: algParseMetaDirty(p.metaSeen),
       seen: p.seen && typeof p.seen === 'object' ? p.seen : {},
       watermarks: p.watermarks && typeof p.watermarks === 'object' ? p.watermarks : {},
       everSynced: p.everSynced === true,
@@ -516,9 +531,10 @@ export function algMergeRemoteList<T extends { id: string }>(
   local: T[], rows: ALGRemoteRow[],
   seen: Record<string, string>, watermark: string | undefined,
   dirty: Record<string, ALGDirtyEntry>,
-): { list: T[]; seen: Record<string, string> } {
+): { list: T[]; seen: Record<string, string>; conflicts: number } {
   const out = [...local];
   const nextSeen = { ...seen };
+  let conflicts = 0;
   for (const row of rows) {
     // A tombstone carries no record (data is {}), so only live rows need a matching data id.
     if (!row.deleted && (!isRecord(row.data) || row.data.id !== row.id)) continue;
@@ -531,7 +547,15 @@ export function algMergeRemoteList<T extends { id: string }>(
     // push-time stamp, so the two sides converge on it. Checking `dirty`
     // only when no `seen` entry exists let a newer remote tombstone wipe a
     // local edit that had not pushed yet.
-    if (idx < 0) remoteWins = !row.deleted;
+    if (idx < 0 && dirty[row.id]?.deleted) {
+      // B8: a local tombstone must not be resurrected by an older cloud copy.
+      // Only a cloud edit NEWER than the delete revives the record, and that
+      // is a conflict the user is told about.
+      remoteWins = !row.deleted && row.updated_at > dirty[row.id].at
+        && (seenAt === undefined || row.updated_at > seenAt);
+      if (remoteWins) conflicts++;
+    }
+    else if (idx < 0) remoteWins = !row.deleted && !dirty[row.id];
     else if (dirty[row.id]) remoteWins = false; // local change not pushed yet: keep it, push wins later
     else if (seenAt !== undefined) remoteWins = row.updated_at > seenAt;
     else if (watermark !== undefined) remoteWins = row.updated_at > watermark;
@@ -542,7 +566,7 @@ export function algMergeRemoteList<T extends { id: string }>(
     else if (idx >= 0) out[idx] = row.data as T;
     else out.push(row.data as T);
   }
-  return { list: out, seen: nextSeen };
+  return { list: out, seen: nextSeen, conflicts };
 }
 
 export type ALGPullData = Partial<Record<string, ALGRemoteRow[]>>;
@@ -551,11 +575,12 @@ const maxTs = (a: string | undefined, b: string | undefined): string | undefined
   !a ? b : !b ? a : a > b ? a : b;
 
 /** Apply a full pull (all tables + meta) to the local db. Pure: no network, no storage writes. */
-export function algApplyPull(db: ALGDb, pull: ALGPullData, state: ALGSyncState): { db: ALGDb; state: ALGSyncState } {
+export function algApplyPull(db: ALGDb, pull: ALGPullData, state: ALGSyncState): { db: ALGDb; state: ALGSyncState; conflicts: number } {
   // v2.2.18 (m1): start from a shallow copy — the old code started from `db`
   // itself, so the normalize at the end mutated the caller's db in place
   // (reassigning its arrays) even when the pull was empty.
   let out: ALGDb = { ...db };
+  let conflicts = 0;
   const seen: ALGSyncState['seen'] = { ...state.seen };
   const watermarks: ALGSyncState['watermarks'] = { ...state.watermarks };
   for (const { key, table } of ALG_SYNC_ENTITIES) {
@@ -565,6 +590,7 @@ export function algApplyPull(db: ALGDb, pull: ALGPullData, state: ALGSyncState):
         out[key] as { id: string }[], rows,
         seen[key] ?? {}, watermarks[table], state.dirty[key] ?? {},
       );
+      conflicts += merged.conflicts;
       out = { ...out, [key]: merged.list } as ALGDb;
       seen[key] = merged.seen;
       rows.forEach(r => { watermarks[table] = maxTs(watermarks[table], r.updated_at); });
@@ -590,7 +616,7 @@ export function algApplyPull(db: ALGDb, pull: ALGPullData, state: ALGSyncState):
       if (seenMeta === undefined) return true; // never synced meta: a clean local field takes the remote value
       return metaRow.updated_at > seenMeta;
     };
-    const settings = fieldRemoteWins('settings') && remoteMeta.settings !== undefined ? remoteMeta.settings : out.settings;
+    const settings = fieldRemoteWins('settings') && isRecord(remoteMeta.settings) ? remoteMeta.settings : out.settings;
     const sugarSlots = fieldRemoteWins('sugarSlots') && Array.isArray(remoteMeta.sugarSlots) ? remoteMeta.sugarSlots : out.sugarSlots;
     const dashNote = fieldRemoteWins('dashNote') ? remoteMeta.dashNote : out.dashNote;
     const rxTemplates = fieldRemoteWins('rxTemplates') && Array.isArray(remoteMeta.rxTemplates) ? remoteMeta.rxTemplates : out.rxTemplates;
@@ -602,7 +628,9 @@ export function algApplyPull(db: ALGDb, pull: ALGPullData, state: ALGSyncState):
   // The cloud may hold rows saved by an older version (NAH/ codes, no top-up
   // remedies); normalize the merged db so the local copy always converges.
   algNormalizeLoadedDb(out);
-  return { db: out, state: { ...state, seen, watermarks } };
+  const metaSeen = metaRow && !metaRow.deleted && isRecord(metaRow.data)
+    ? algMetaSeenOf(metaRow.data as Partial<ALGMetaPayload>) : state.metaSeen;
+  return { db: out, state: { ...state, seen, watermarks, metaSeen }, conflicts };
 }
 
 /** Fresh device with cloud data: take the cloud wholesale (seeded medicines/templates are replaced, not duplicated). */
@@ -653,7 +681,180 @@ export function algAdoptRemote(db: ALGDb, pull: ALGPullData): { db: ALGDb; state
   // install + first sync. Normalize the adopted db before it becomes the
   // working copy.
   algNormalizeLoadedDb(out);
-  return { db: out, state: { dirty: {}, seen, watermarks, everSynced: true } };
+  const adoptMetaSeen = metaRow && !metaRow.deleted && isRecord(metaRow.data)
+    ? algMetaSeenOf(metaRow.data as Partial<ALGMetaPayload>) : undefined;
+  return { db: out, state: { dirty: {}, seen, watermarks, everSynced: true, metaSeen: adoptMetaSeen } };
+}
+
+/**
+ * First sync when BOTH sides hold real data (G1, HIGH). The old code marked
+ * everything local dirty and pushed, so a stale local copy overwrote newer
+ * cloud records wholesale. Now the merge is per record by time:
+ *  - a local record the cloud does not have is kept and pushed;
+ *  - a cloud record this device does not have is taken;
+ *  - both sides: a local change stamped AFTER the cloud row wins and pushes;
+ *    anything else (older local change, or no recorded local change) takes
+ *    the cloud version — an unrecorded local difference is treated as stale,
+ *    never as a reason to overwrite the cloud;
+ *  - a local delete newer than the cloud row pushes; an older delete loses
+ *    to the newer cloud edit (counted as a conflict);
+ *  - meta fields merge the same way per field; counters take the maximum.
+ * Pure — the regression probe test drives this directly.
+ */
+export function algFirstSyncMerge(
+  db: ALGDb, pull: ALGPullData, state: ALGSyncState, now: string,
+): { db: ALGDb; state: ALGSyncState; conflicts: number } {
+  let out: ALGDb = { ...db };
+  let conflicts = 0;
+  const dirty: ALGSyncState['dirty'] = {};
+  const seen: ALGSyncState['seen'] = {};
+  const watermarks: ALGSyncState['watermarks'] = {};
+  for (const { key, table } of ALG_SYNC_ENTITIES) {
+    const rows = (pull[table] ?? []).filter(r => typeof r.id === 'string' && typeof r.updated_at === 'string');
+    const rowById = new Map(rows.map(r => [r.id, r]));
+    const localList = [...(out[key] as { id: string }[])];
+    const localById = new Map(localList.map(r => [r.id, r]));
+    const mine: Record<string, ALGDirtyEntry> = {};
+    const mySeen: Record<string, string> = {};
+    rows.forEach(r => { watermarks[table] = maxTs(watermarks[table], r.updated_at); });
+    // Local records: keep-and-push, or lose to a newer cloud version.
+    const kept: { id: string }[] = [];
+    for (const rec of localList) {
+      const row = rowById.get(rec.id);
+      const entry = state.dirty[key]?.[rec.id];
+      if (!row) { kept.push(rec); mine[rec.id] = entry ?? { at: now, deleted: false }; continue; }
+      mySeen[rec.id] = row.updated_at;
+      const same = !row.deleted && isRecord(row.data) && JSON.stringify(row.data) === JSON.stringify(rec);
+      if (same) { kept.push(rec); continue; }
+      if (entry && entry.at > row.updated_at) { kept.push(rec); mine[rec.id] = entry; continue; }
+      if (entry) conflicts++;
+      if (!row.deleted && isRecord(row.data) && row.data.id === row.id) kept.push(row.data as { id: string });
+    }
+    // Local tombstones for records no longer present.
+    for (const [id, entry] of Object.entries(state.dirty[key] ?? {})) {
+      if (!entry.deleted || localById.has(id)) continue;
+      const row = rowById.get(id);
+      if (!row) { mine[id] = entry; continue; }
+      mySeen[id] = row.updated_at;
+      if (entry.at > row.updated_at) mine[id] = entry;
+      else if (!row.deleted && isRecord(row.data) && row.data.id === row.id) {
+        conflicts++;
+        kept.push(row.data as { id: string });
+      }
+    }
+    // Cloud-only records are taken.
+    for (const row of rows) {
+      if (localById.has(row.id) || mine[row.id]?.deleted) continue;
+      if (kept.some(r => r.id === row.id)) continue;
+      mySeen[row.id] = row.updated_at;
+      if (!row.deleted && isRecord(row.data) && row.data.id === row.id) kept.push(row.data as { id: string });
+    }
+    out = { ...out, [key]: kept } as ALGDb;
+    if (Object.keys(mine).length > 0) dirty[key] = mine;
+    seen[key] = mySeen;
+  }
+  const metaRow = (pull[ALG_META_TABLE] ?? []).find(r => r.id === ALG_META_ID);
+  let metaDirty: Partial<Record<ALGMetaField, string>> = {};
+  if (metaRow && !metaRow.deleted && isRecord(metaRow.data)) {
+    const remoteMeta = metaRow.data as Partial<ALGMetaPayload>;
+    const localMeta = algMetaPayload(out);
+    const pick = <T,>(field: ALGMetaField, local: T, remote: T | undefined, valid: (v: unknown) => boolean): T => {
+      const stamp = state.metaDirty?.[field];
+      if (remote === undefined || !valid(remote)) {
+        if (stamp) metaDirty[field] = stamp;
+        return local;
+      }
+      if (stamp && stamp > metaRow.updated_at) { metaDirty[field] = stamp; return local; }
+      if (stamp && JSON.stringify(local) !== JSON.stringify(remote)) conflicts++;
+      return remote;
+    };
+    out = {
+      ...out,
+      settings: pick('settings', localMeta.settings, remoteMeta.settings, isRecord),
+      counters: algMergeCounters(out.counters, remoteMeta.counters),
+      sugarSlots: pick('sugarSlots', localMeta.sugarSlots, remoteMeta.sugarSlots, Array.isArray),
+      dashNote: pick('dashNote', localMeta.dashNote, remoteMeta.dashNote, v => v === undefined || isRecord(v)),
+      rxTemplates: pick('rxTemplates', localMeta.rxTemplates ?? [], remoteMeta.rxTemplates, Array.isArray),
+    };
+    seen.meta = { [ALG_META_ID]: metaRow.updated_at };
+    watermarks[ALG_META_TABLE] = maxTs(watermarks[ALG_META_TABLE], metaRow.updated_at);
+  } else {
+    metaDirty = { ...(state.metaDirty ?? {}) };
+    for (const f of ALG_META_FIELDS) if (!metaDirty[f]) metaDirty[f] = now;
+  }
+  const stamps = Object.values(metaDirty);
+  algNormalizeLoadedDb(out);
+  return {
+    db: out, conflicts,
+    state: {
+      dirty, seen, watermarks, everSynced: true,
+      metaSeen: metaRow && !metaRow.deleted && isRecord(metaRow.data)
+        ? algMetaSeenOf(metaRow.data as Partial<ALGMetaPayload>) : undefined,
+      metaDirty, metaDirtyAt: stamps.length ? stamps.reduce((a, b) => (a > b ? a : b)) : undefined,
+    },
+  };
+}
+
+/**
+ * B8 conflict detection for a regular sync, run BEFORE pushing: a cloud row
+ * that changed after this device's unpushed edit to the same record (and is
+ * not the version this device last saw) wins, the local edit is dropped, and
+ * the conflict is counted so the user is told. Without this, push-time
+ * stamping silently overwrote the other device's newer edit.
+ * Returns the state with conflicted dirty entries removed, plus the count.
+ */
+export function algResolveSyncConflicts(
+  db: ALGDb, pull: ALGPullData, state: ALGSyncState,
+): { state: ALGSyncState; conflicts: number } {
+  let conflicts = 0;
+  const dirty: ALGSyncState['dirty'] = { ...state.dirty };
+  for (const { key, table } of ALG_SYNC_ENTITIES) {
+    const mine = { ...(dirty[key] ?? {}) };
+    if (Object.keys(mine).length === 0) continue;
+    const localById = new Map((db[key] as { id: string }[]).map(r => [r.id, r]));
+    for (const row of pull[table] ?? []) {
+      const entry = mine[row.id];
+      if (!entry) continue;
+      const seenAt = state.seen[key]?.[row.id];
+      if (seenAt !== undefined && row.updated_at <= seenAt) continue; // our own last version
+      if (row.updated_at <= entry.at) continue; // cloud change is older than our edit
+      const local = localById.get(row.id);
+      const same = !entry.deleted && !row.deleted && isRecord(row.data)
+        && local !== undefined && JSON.stringify(row.data) === JSON.stringify(local);
+      if (same) continue;
+      delete mine[row.id];
+      conflicts++;
+    }
+    if (Object.keys(mine).length > 0) dirty[key] = mine; else delete dirty[key];
+  }
+  // Meta fields: a cloud meta row newer than a field's local stamp wins that field.
+  const metaRow = (pull[ALG_META_TABLE] ?? []).find(r => r.id === ALG_META_ID);
+  let metaDirty = state.metaDirty;
+  let metaDirtyAt = state.metaDirtyAt;
+  if (metaRow && !metaRow.deleted && isRecord(metaRow.data) && metaDirty) {
+    const seenMeta = state.seen.meta?.[ALG_META_ID];
+    if (seenMeta === undefined || metaRow.updated_at > seenMeta) {
+      const next = { ...metaDirty };
+      const remoteMeta = metaRow.data as Partial<ALGMetaPayload>;
+      const localMeta = algMetaPayload(db);
+      for (const f of ALG_META_FIELDS) {
+        const stamp = next[f];
+        if (!stamp || metaRow.updated_at <= stamp) continue;
+        if (remoteMeta[f] === undefined) continue; // absent field has no opinion
+        // The meta row timestamp bumps when ANY field changes; only a field
+        // whose cloud value actually changed since we last saw it conflicts.
+        const seenHash = state.metaSeen?.[f];
+        if (seenHash !== undefined && algMetaFieldHash(remoteMeta[f]) === seenHash) continue;
+        if (JSON.stringify(localMeta[f]) !== JSON.stringify(remoteMeta[f])) {
+          delete next[f]; conflicts++;
+        }
+      }
+      metaDirty = next;
+      const stamps = Object.values(next);
+      metaDirtyAt = stamps.length ? stamps.reduce((a, b) => (a > b ? a : b)) : undefined;
+    }
+  }
+  return { state: { ...state, dirty, metaDirty, metaDirtyAt }, conflicts };
 }
 
 export function algCountPullRows(pull: ALGPullData): number {
@@ -668,13 +869,14 @@ async function algPullTable(client: SupabaseClient, table: string, watermark: st
   const rows: ALGRemoteRow[] = [];
   let from = 0;
   for (;;) {
-    let q = client.from(table).select('id,data,updated_at,deleted').order('updated_at', { ascending: true });
+    let q = client.from(table).select('id,data,updated_at,deleted').order('updated_at', { ascending: true }).order('id', { ascending: true });
     // gte (not gt): a row stamped exactly at the watermark is re-fetched and
     // the merge ignores it, so nothing is ever missed on a timestamp tie.
     if (watermark) q = q.gte('updated_at', watermark);
     const { data, error } = await q.range(from, from + PAGE - 1);
     if (error) throw new Error(error.message);
-    const page = (data ?? []) as ALGRemoteRow[];
+    const page = ((data ?? []) as ALGRemoteRow[]).filter(r =>
+      r && typeof r.id === 'string' && typeof r.updated_at === 'string' && typeof r.deleted === 'boolean');
     rows.push(...page);
     if (page.length < PAGE) break;
     from += PAGE;
@@ -683,9 +885,11 @@ async function algPullTable(client: SupabaseClient, table: string, watermark: st
 }
 
 async function algPullAll(client: SupabaseClient, watermarks: Partial<Record<string, string>>): Promise<ALGPullData> {
+  // D19: tables pull in parallel — they are independent reads.
+  const tables = [...ALG_SYNC_ENTITIES.map(e => e.table), ALG_META_TABLE];
+  const results = await Promise.all(tables.map(t => algPullTable(client, t, watermarks[t])));
   const pull: ALGPullData = {};
-  for (const { table } of ALG_SYNC_ENTITIES) pull[table] = await algPullTable(client, table, watermarks[table]);
-  pull[ALG_META_TABLE] = await algPullTable(client, ALG_META_TABLE, watermarks[ALG_META_TABLE]);
+  tables.forEach((t, i) => { pull[t] = results[i]; });
   return pull;
 }
 
@@ -699,6 +903,7 @@ interface ALGPushed {
   metaPushedAt?: string;
   /** The per-field meta stamps as of push start (for clearing them afterwards). */
   metaFields?: Partial<Record<ALGMetaField, string>>;
+  metaPayload?: ALGMetaPayload;
   count: number;
 }
 
@@ -734,6 +939,7 @@ async function algPush(client: SupabaseClient, db: ALGDb, state: ALGSyncState): 
   let metaAt: string | undefined;
   let metaPushedAt: string | undefined;
   let metaFields: Partial<Record<ALGMetaField, string>> | undefined;
+  let metaPayload: ALGMetaPayload | undefined;
   if (state.metaDirtyAt) {
     // A1/A2: the meta row is merged field-by-field with the current remote
     // row before pushing. A field this device changed goes up as-is; a field
@@ -763,10 +969,11 @@ async function algPush(client: SupabaseClient, db: ALGDb, state: ALGSyncState): 
     );
     if (error) throw new Error(error.message);
     metaAt = state.metaDirtyAt;
+    metaPayload = payload;
     metaFields = { ...(state.metaDirty ?? {}) };
     count += 1;
   }
-  return { entries, metaAt, metaPushedAt, metaFields, count };
+  return { entries, metaAt, metaPushedAt, metaFields, metaPayload, count };
 }
 
 /** After a successful push: clear what was pushed and remember the versions now in the cloud. */
@@ -816,7 +1023,7 @@ function algAfterPush(state: ALGSyncState, pushed: ALGPushed): ALGSyncState {
     // Advancing them here would make the pull skip the merged row and
     // leave this device showing stale settings until some later push.
   }
-  return { ...state, dirty, metaDirtyAt, metaDirty, seen, watermarks };
+  return { ...state, dirty, metaDirtyAt, metaDirty, seen, watermarks, metaSeen: pushed.metaPayload ? algMetaSeenOf(pushed.metaPayload) : state.metaSeen };
 }
 
 /**
@@ -876,7 +1083,7 @@ function algMarkNormalizeChangesDirty(
   return { ...state, dirty };
 }
 
-export interface ALGSyncResult { db: ALGDb; state: ALGSyncState; pushed: number; pulled: number; adopted: boolean }
+export interface ALGSyncResult { db: ALGDb; state: ALGSyncState; pushed: number; pulled: number; adopted: boolean; conflicts: number }
 
 /**
  * Backoff delay for the Nth consecutive failed sync (0-based): 5s, 10s,
@@ -909,25 +1116,48 @@ export async function algSyncNow(client: SupabaseClient, db: ALGDb, state: ALGSy
       working = algMarkAllDirty(db, working, nowIso());
       const pushed = await algPush(client, db, working);
       working = { ...algAfterPush(working, pushed), everSynced: true };
-      return { db, state: working, pushed: pushed.count, pulled: 0, adopted: false };
+      return { db, state: working, pushed: pushed.count, pulled: 0, adopted: false, conflicts: 0 };
     }
     if (algIsFreshDb(db)) {
       const adopted = algAdoptRemote(db, firstPull);
       // The adopt-normalize changed records (rewritten codes, topped-up
       // remedies) must be pushed up so the cloud converges too.
       const marked = algMarkNormalizeChangesDirty(adopted.db, firstPull, adopted.state, nowIso(), true, db);
-      return { db: adopted.db, state: marked, pushed: 0, pulled: algCountPullRows(firstPull), adopted: true };
+      return { db: adopted.db, state: marked, pushed: 0, pulled: algCountPullRows(firstPull), adopted: true, conflicts: 0 };
     }
-    working = algMarkAllDirty(db, working, nowIso());
+    // G1: both sides have data — merge by updated_at; never mark-all-dirty.
+    const first = algFirstSyncMerge(db, firstPull, working, nowIso());
+    const pushedFirst = await algPush(client, first.db, first.state);
+    working = { ...algAfterPush(first.state, pushedFirst), everSynced: true };
+    const pullFirst = await algPullAll(client, working.watermarks);
+    const mergedFirst = algApplyPull(first.db, pullFirst, working);
+    working = { ...mergedFirst.state, everSynced: true };
+    working = algMarkNormalizeChangesDirty(mergedFirst.db, pullFirst, working, nowIso(), false, first.db);
+    return {
+      db: mergedFirst.db, state: working, pushed: pushedFirst.count,
+      pulled: algCountPullRows(firstPull) + algCountPullRows(pullFirst),
+      adopted: false, conflicts: first.conflicts + mergedFirst.conflicts,
+    };
   }
-  const pushed = await algPush(client, db, working);
+  // B8: pull first and resolve conflicts against unpushed local edits, so a
+  // newer cloud edit is never silently overwritten by push-time stamping.
+  const prePull = await algPullAll(client, working.watermarks);
+  const resolved = algResolveSyncConflicts(db, prePull, working);
+  working = resolved.state;
+  const preMerged = algApplyPull(db, prePull, working);
+  working = { ...preMerged.state, everSynced: true };
+  const pushed = await algPush(client, preMerged.db, working);
   working = algAfterPush(working, pushed);
   const pull = await algPullAll(client, working.watermarks);
-  const merged = algApplyPull(db, pull, working);
+  const merged = algApplyPull(preMerged.db, pull, working);
   working = { ...merged.state, everSynced: true };
   // Records the merge-normalize changed (e.g. a stale NAH/ code the pull
   // resurrected, or a duplicate code the repair reassigned) are pushed up on
   // the next sync so the cloud converges.
   working = algMarkNormalizeChangesDirty(merged.db, pull, working, nowIso(), false, db);
-  return { db: merged.db, state: working, pushed: pushed.count, pulled: algCountPullRows(pull), adopted: false };
+  return {
+    db: merged.db, state: working, pushed: pushed.count,
+    pulled: algCountPullRows(prePull) + algCountPullRows(pull),
+    adopted: false, conflicts: resolved.conflicts + preMerged.conflicts + merged.conflicts,
+  };
 }

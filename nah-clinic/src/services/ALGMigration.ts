@@ -266,7 +266,147 @@ export function algMigratePatientCodes(db: ALGDb): ALGDb {
   return db;
 }
 
+
+/**
+ * Record-level validation for imported / remote / restored data (v2.2.55,
+ * B3/D7). Every load path funnels through algNormalizeLoadedDb, so this one
+ * step guarantees the working db shape no matter where the records came
+ * from: missing patient fields get defaults, string money coerces to whole
+ * rupees, duplicate ids are renumbered (never merged away), prescriptions
+ * missing their visit/payment get them synthesised from the prescription
+ * itself, and visit dates are reconciled to their prescription. Records
+ * that are not objects at all are dropped. Idempotent.
+ */
+export function algSanitizeDb(db: ALGDb): ALGDb {
+  const asList = (v: unknown): Any[] => (Array.isArray(v) ? v.filter(r => r && typeof r === 'object') : []);
+  const str = (v: unknown): string => (v === undefined || v === null ? '' : String(v));
+  const money = (v: unknown): number => Math.max(0, Math.round(algNum(v)));
+  const lists = ['patients','prescriptions','medicines','compounds','visits','payments','notes','appointments','expenses','bpReadings','sugarReadings','dietTemplates','dietAssignments','stockMovements','rxTemplates'] as const;
+  for (const k of lists) (db as Any)[k] = asList((db as Any)[k]);
+  if (!Array.isArray(db.sugarSlots)) db.sugarSlots = [...ALG_DEFAULT_SUGAR_SLOTS];
+  db.sugarSlots = db.sugarSlots.map(str).filter(Boolean);
+  if (!db.counters || typeof db.counters !== 'object') db.counters = { patient: 0, rx: 0, singleCode: 100, comboCode: 200 };
+
+  // Duplicate ids: keep the first, renumber later copies with a fresh id.
+  // References keep pointing at the first record, which is the one every
+  // lookup already found — nothing silently merges or vanishes.
+  for (const k of lists) {
+    const seen = new Set<string>();
+    (db as Any)[k] = (db as Any)[k].map((r: Any) => {
+      let id = str(r.id);
+      if (!id || seen.has(id)) id = algGenId(k.slice(0, 2));
+      seen.add(id);
+      return id === r.id ? r : { ...r, id };
+    });
+  }
+
+  db.patients = db.patients.map((p: Any) => ({
+    ...p, patientCode: str(p.patientCode), name: str(p.name) || 'Unnamed patient',
+    age: str(p.age), gender: str(p.gender), contact: str(p.contact), address: str(p.address),
+    dob: str(p.dob), notes: str(p.notes),
+    createdAt: str(p.createdAt) || str(p.date) || new Date().toISOString(),
+    ...(Array.isArray(p.weightReadings) ? { weightReadings: p.weightReadings.filter((w: Any) => w && typeof w === 'object') } : {}),
+  }));
+  db.medicines = db.medicines.map((m: Any) => {
+    const pv = (Array.isArray(m.priceVariants) ? m.priceVariants : []).filter(Boolean).map((v: Any) => ({
+      id: str(v.id) || algGenId('pv'), form: str(v.form) || str(m.form) || 'Drops',
+      qty: v.qty === undefined || v.qty === null || v.qty === '' ? 1 : v.qty,
+      unit: str(v.unit), price: money(v.price),
+    }));
+    const variants = pv.length > 0 ? pv : algDefaultSingleVariants();
+    return {
+      ...m, name: str(m.name) || 'Unnamed medicine', potency: str(m.potency), form: str(m.form) || 'Drops',
+      category: str(m.category), active: m.active !== false, code: str(m.code),
+      price: variants[0]?.price ?? money(m.price), stockQty: algNum(m.stockQty), reorderLevel: algNum(m.reorderLevel),
+      priceVariants: variants,
+    };
+  });
+  db.compounds = db.compounds.map((c: Any) => ({
+    ...c, name: str(c.name) || 'Unnamed combination', code: str(c.code),
+    components: (Array.isArray(c.components) ? c.components : []).filter(Boolean).map((k: Any) => ({
+      id: str(k.id) || algGenId('cc'), medName: str(k.medName ?? k.name), qty: k.qty ?? '', ...(k.potency ? { potency: str(k.potency) } : {}),
+    })),
+    dose: str(c.dose), freq: str(c.freq) || '3x daily', timing: str(c.timing), duration: str(c.duration),
+    route: str(c.route) || 'Oral', instructions: str(c.instructions),
+    createdAt: str(c.createdAt) || new Date().toISOString(), updatedAt: str(c.updatedAt) || str(c.createdAt) || new Date().toISOString(),
+    stockQty: algNum(c.stockQty), reorderLevel: algNum(c.reorderLevel),
+    priceVariants: (Array.isArray(c.priceVariants) ? c.priceVariants : []).filter(Boolean).map((v: Any) => ({
+      id: str(v.id) || algGenId('pv'), form: str(v.form) || 'Bottle',
+      qty: v.qty === undefined || v.qty === null || v.qty === '' ? 1 : v.qty,
+      unit: str(v.unit), price: money(v.price),
+    })),
+  }));
+  db.prescriptions = db.prescriptions.map((rx: Any) => ({
+    ...rx, rxNumber: str(rx.rxNumber), patientId: str(rx.patientId), date: str(rx.date),
+    consultFee: money(rx.consultFee),
+    ...(rx.paidAmount !== undefined ? { paidAmount: money(rx.paidAmount) } : {}),
+    ...(rx.standardFee !== undefined ? { standardFee: money(rx.standardFee) } : {}),
+    medicines: (Array.isArray(rx.medicines) ? rx.medicines : []).filter(Boolean).map((it: Any) => ({
+      ...it, itemType: it.itemType === 'compound' ? 'compound' : 'single',
+      ...(it.price !== undefined ? { price: money(it.price) } : {}),
+      ...(it.unitPrice !== undefined && it.unitPrice !== null ? { unitPrice: Math.max(0, algNum(it.unitPrice)) } : {}),
+      ...(it.qty !== undefined && it.qty !== null ? { qty: Math.max(1, Math.round(algNum(it.qty) || 1)) } : {}),
+    })),
+  }));
+  db.payments = db.payments.map((p: Any) => ({
+    ...p, patientId: str(p.patientId), rxId: str(p.rxId), date: str(p.date),
+    amount: money(p.amount), method: str(p.method) || 'Cash', note: str(p.note),
+  })).filter((p: Any) => p.amount > 0);
+  db.expenses = db.expenses.map((e: Any) => ({
+    ...e, date: str(e.date), category: str(e.category) || 'Other', description: str(e.description),
+    amount: money(e.amount), method: str(e.method) || 'Cash', createdAt: str(e.createdAt) || new Date().toISOString(),
+  }));
+  db.appointments = db.appointments.map((a: Any) => ({
+    ...a, name: str(a.name), phone: str(a.phone), date: str(a.date), time: str(a.time),
+    purpose: str(a.purpose), createdAt: str(a.createdAt) || new Date().toISOString(),
+    status: ['scheduled','checked-in','completed','cancelled','no-show'].includes(a.status) ? a.status : 'scheduled',
+  }));
+  db.notes = db.notes.map((n: Any) => ({
+    ...n, patientId: str(n.patientId), date: str(n.date), title: str(n.title),
+    description: str(n.description), createdAt: str(n.createdAt) || new Date().toISOString(),
+  }));
+
+  // Missing visits/payments (B3): a prescription whose visit row is absent
+  // gets one synthesised; a prescription recorded as paid with no payment
+  // rows gets the payment its own paidAmount/paymentStatus describes, so
+  // profile and finance totals can never disagree about it (B5/B6).
+  const visitByRx = new Map<string, Any>();
+  for (const v of db.visits as Any[]) if (v.rxId) visitByRx.set(String(v.rxId), v);
+  const paidByRx = new Map<string, number>();
+  for (const p of db.payments as Any[]) paidByRx.set(p.rxId, (paidByRx.get(p.rxId) ?? 0) + p.amount);
+  const rxById = new Map((db.prescriptions as Any[]).map(r => [r.id, r]));
+  db.prescriptions = (db.prescriptions as Any[]).map(rx => {
+    let out = rx;
+    const visit = visitByRx.get(rx.id) ?? (rx.visitId ? (db.visits as Any[]).find(v => v.id === rx.visitId) : undefined);
+    if (!visit) {
+      const v = { id: algGenId('v'), patientId: rx.patientId, date: rx.date, rxId: rx.id, createdAt: str(rx.createdAt) || new Date().toISOString(), ...(rx.visitType ? { visitType: rx.visitType } : {}) };
+      (db.visits as Any[]).push(v);
+      visitByRx.set(rx.id, v);
+      out = { ...out, visitId: v.id };
+    } else if (out.visitId !== visit.id) {
+      out = { ...out, visitId: visit.id };
+    }
+    if ((paidByRx.get(rx.id) ?? 0) === 0) {
+      const paid = algLegacyPaid(rx);
+      if (paid > 0) {
+        (db.payments as Any[]).push({ id: algGenId('pay'), patientId: rx.patientId, rxId: rx.id, date: rx.date, amount: Math.round(paid), method: str(rx.paymentMethod) || 'Cash', note: 'Restored from the prescription payment record', migrated: true });
+        paidByRx.set(rx.id, Math.round(paid));
+      }
+    }
+    return out;
+  });
+  // Visit/Rx date divergence (B6): the prescription date is the clinical
+  // record; its visit follows it so register and profile agree.
+  db.visits = (db.visits as Any[]).map(v => {
+    const rx = v.rxId ? rxById.get(String(v.rxId)) : undefined;
+    if (!rx) return { ...v, patientId: str(v.patientId), date: str(v.date), createdAt: str(v.createdAt) || new Date().toISOString() };
+    return { ...v, patientId: rx.patientId, date: rx.date, createdAt: str(v.createdAt) || new Date().toISOString() };
+  });
+  return db;
+}
+
 export function algNormalizeLoadedDb(db: ALGDb): ALGDb {
+  algSanitizeDb(db);
   algMigrateCodes(db);
   algMigratePatientCodes(db);
   algDedupeMedicinesByName(db);
@@ -316,7 +456,9 @@ export function algMigrateRxInstructions(db: ALGDb): ALGDb {
   let changed = false;
   const out = list.map(rx => {
     const current = rx.instructions;
-    if (current === undefined || current.trim() === '' || ALG_OLD_PER_FORM_INSTRUCTIONS.has(current)) {
+    // v2.2.55 (B12): blank instructions stay blank — the doctor may have
+    // cleared them on purpose. Only the old auto-filled lines convert.
+    if (current !== undefined && ALG_OLD_PER_FORM_INSTRUCTIONS.has(current)) {
       changed = true;
       return { ...rx, instructions: ALG_RX_GENERAL_INSTRUCTIONS };
     }

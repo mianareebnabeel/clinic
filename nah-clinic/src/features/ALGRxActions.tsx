@@ -1,4 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import ALGIcon from '../components/ALGIcons';
+import { algMenuKeyDown } from '../utils/ALGBusyGuard';
+import { algRegisterSystemBackCloser } from '../utils/ALGSystemBack';
 import type { ALGDb, ALGPatient, ALGPrescription, ALGRxLanguage, ALGRxPrintOptions } from '../types/ALGTypes';
 import { algLoadLogo, algSavePdf } from '../services/ALGPdfService';
 import { algBuildRxBillPdf, algBuildRxPdf, algDoubleSidedFileName, algPrintRx, algPrintRxBill } from '../services/ALGRxPdf';
@@ -8,6 +11,7 @@ import { ALG_RX_CSS, ALG_RX_PRINT_TOGGLE_LABELS, ALG_RX_UR_CSS, algResolveRxPrin
 import { algFormatRxNumber, algToast } from '../utils/ALGUtils';
 import { ALG_CLINIC, algResolveClinic } from '../services/ALGClinicInfo';
 import { algRxLanguageOf } from '../services/ALGUrduRx';
+import { algRxPaid } from '../services/ALGPatientService';
 import { algRxReadyMessage, algSharePdfOnWhatsApp, algWaMeLink } from '../services/ALGWhatsApp';
 
 interface Props { db: ALGDb; rx: ALGPrescription; patient: ALGPatient; onChange?: (d: ALGDb) => void }
@@ -35,6 +39,33 @@ export default function ALGRxActions({ db, rx, patient, onChange }: Props) {
   // More actions opens inline below its button — a floating menu used to
   // flip above and cover the heading above it.
   const [moreOpen, setMoreOpen] = useState(false);
+  // A11: radio names unique per card, so two open cards never share a group.
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
+  const moreWrapRef = useRef<HTMLDivElement>(null);
+  // A10: More actions closes on Escape, outside tap and hardware back, and
+  // only one card's menu stays open at a time.
+  useEffect(() => {
+    if (!moreOpen) return;
+    window.dispatchEvent(new CustomEvent('alg-rowmenu-open', { detail: moreWrapRef.current }));
+    const onOther = (e: Event) => {
+      if ((e as CustomEvent<HTMLElement>).detail !== moreWrapRef.current) setMoreOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setMoreOpen(false); };
+    const onDown = (e: MouseEvent) => {
+      if (moreWrapRef.current && !moreWrapRef.current.contains(e.target as Node)) setMoreOpen(false);
+    };
+    window.addEventListener('alg-rowmenu-open', onOther);
+    window.addEventListener('keydown', onKey);
+    document.addEventListener('mousedown', onDown);
+    const unregister = algRegisterSystemBackCloser(50, () => { setMoreOpen(false); return true; });
+    return () => {
+      window.removeEventListener('alg-rowmenu-open', onOther);
+      window.removeEventListener('keydown', onKey);
+      document.removeEventListener('mousedown', onDown);
+      unregister();
+    };
+  }, [moreOpen]);
+  const noMedicines = (rx.medicines ?? []).length === 0;
   // On-screen print preview (loaded when the print dialog opens).
   const [previewHtml, setPreviewHtml] = useState('');
   useEffect(() => {
@@ -62,7 +93,7 @@ export default function ALGRxActions({ db, rx, patient, onChange }: Props) {
   const hasOverrides = !!rx.printOverrides && Object.keys(rx.printOverrides).length > 0;
 
   async function view() {
-    return { clinic: algResolveClinic(db.settings?.clinic), logo: (await algLoadLogo(ALG_CLINIC.logoUrl)) ?? '', rx, patient, hideNames: hide, printDiagnosis: db.settings?.printDiagnosis === true, rxPrint: db.settings?.rxPrint, printOverrides: rx.printOverrides, language: lang };
+    return { clinic: algResolveClinic(db.settings?.clinic), logo: (await algLoadLogo(ALG_CLINIC.logoUrl)) ?? '', rx, patient, hideNames: hide, printDiagnosis: db.settings?.printDiagnosis === true, rxPrint: db.settings?.rxPrint, printOverrides: rx.printOverrides, language: lang, paidAmount: algRxPaid(db, rx.id) };
   }
   const slug = `${patient.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}-${rx.date}-${algFormatRxNumber(rx.rxNumber)}`;
   const rxFilename = () => `prescription${lang === 'ur' ? '-ur' : ''}-${slug}.pdf`;
@@ -94,6 +125,9 @@ export default function ALGRxActions({ db, rx, patient, onChange }: Props) {
   }
 
   async function run(kind: 'download' | 'print' | 'bill' | 'double' | 'doublePrint', size: ALGPrintPaperSize = 'A5') {
+    if (busy) return;
+    // E13: never print or download a prescription with no medicines.
+    if (noMedicines && kind !== 'bill') { setErr('This prescription has no medicines, so there is nothing to print or download. Add medicines first.'); return; }
     setBusy(true); setErr(''); setMsg('');
     try {
       if (kind === 'bill') {
@@ -118,6 +152,8 @@ export default function ALGRxActions({ db, rx, patient, onChange }: Props) {
    * attach the downloaded PDF in that chat. Nothing is sent automatically.
    */
   async function whatsapp(kind: 'prescription' | 'bill') {
+    if (busy) return;
+    if (noMedicines && kind === 'prescription') { setErr('This prescription has no medicines, so there is nothing to send. Add medicines first.'); return; }
     setBusy(true); setErr(''); setMsg('');
     try {
       const filename = kind === 'bill' ? `bill-${slug}.pdf` : rxFilename();
@@ -153,6 +189,8 @@ export default function ALGRxActions({ db, rx, patient, onChange }: Props) {
    * downloads and the user shares it from Downloads.
    */
   async function share() {
+    if (busy) return;
+    if (noMedicines) { setErr('This prescription has no medicines, so there is nothing to share. Add medicines first.'); return; }
     setBusy(true); setErr(''); setMsg('');
     try {
       const doc = await algBuildRxPdf(await view());
@@ -174,8 +212,8 @@ export default function ALGRxActions({ db, rx, patient, onChange }: Props) {
       <label className="alg-check"><input type="checkbox" checked={hide} onChange={e => setHide(e.target.checked)} /> Show codes only</label>
       <div className="alg-row" role="radiogroup" aria-label="Prescription language">
         <span>Language</span>
-        <label className="alg-check"><input type="radio" name="alg-rx-lang" checked={lang === 'en'} onChange={() => setLang('en')} /> English</label>
-        <label className="alg-check"><input type="radio" name="alg-rx-lang" checked={lang === 'ur'} onChange={() => setLang('ur')} /> Urdu</label>
+        <label className="alg-check"><input type="radio" name={`alg-rx-lang-${uid}`} checked={lang === 'en'} onChange={() => setLang('en')} /> English</label>
+        <label className="alg-check"><input type="radio" name={`alg-rx-lang-${uid}`} checked={lang === 'ur'} onChange={() => setLang('ur')} /> Urdu</label>
       </div>
       {/* v2.2.45 (item 3): two primary buttons side by side (Print opens the
           paper-size picker, Download saves the Rx PDF), and the secondary
@@ -188,10 +226,11 @@ export default function ALGRxActions({ db, rx, patient, onChange }: Props) {
         <button className="alg-btn" disabled={busy} onClick={() => setPrintPick('print')}>Print</button>
         <button className="alg-btn" disabled={busy} onClick={() => run('download')}>Download</button>
       </div>
+      <div ref={moreWrapRef}>
       <button type="button" className="alg-btn alg-ghost alg-rowmenu-more" aria-label="More prescription actions" aria-haspopup="menu" aria-expanded={moreOpen}
-        onClick={() => setMoreOpen(o => !o)}>⋯ More actions</button>
+        onClick={() => setMoreOpen(o => !o)}><ALGIcon name="moreHorizontal" size={18} /> More actions</button>
       {moreOpen && (
-        <div className="alg-more-menu" role="menu" aria-label="More prescription actions">
+        <div className="alg-more-menu" role="menu" aria-label="More prescription actions" onKeyDown={algMenuKeyDown}>
           {([
             ['Print Rx + bill', () => setPrintPick('doublePrint')],
             ['Download Rx + bill', () => run('double')],
@@ -206,6 +245,7 @@ export default function ALGRxActions({ db, rx, patient, onChange }: Props) {
           ))}
         </div>
       )}
+      </div>
       {hasOverrides && <p className="alg-hint">This prescription has its own print settings.</p>}
       {/* v2.2.28 (item 8): per-prescription show/hide — these choices apply
           to THIS prescription only. Settings stays the default (change it
@@ -219,6 +259,7 @@ export default function ALGRxActions({ db, rx, patient, onChange }: Props) {
           {hasOverrides && <button className="alg-btn alg-sm alg-ghost" onClick={resetPrint}>Reset to Settings defaults</button>}
         </div>
       )}
+      {noMedicines && <p className="alg-hint">This prescription has no medicines yet, so printing and downloading are paused until medicines are added.</p>}
       {msg && <p className="alg-ok">{msg}</p>}
       {err && <em className="alg-err">{err}</em>}
       {/* v2.2.34 (item 1): the paper-size picker. A5 is the default; A4
@@ -231,15 +272,15 @@ export default function ALGRxActions({ db, rx, patient, onChange }: Props) {
             <p>Choose the paper size for printing{printPick === 'doublePrint' ? ' the Rx + bill' : ' the prescription'}.</p>
             <p className="alg-hint">Preview — check the prescription below before printing.{printPick === 'doublePrint' ? ' The bill prints after it.' : ''} A long prescription may flow onto more pages when printed.</p>
             {previewHtml
-              ? <iframe title="Prescription print preview" className="alg-print-preview" srcDoc={previewHtml} />
+              ? <iframe title="Prescription print preview" className="alg-print-preview" sandbox="" srcDoc={previewHtml} />
               : <p className="alg-hint">Preparing preview…</p>}
             <div className="alg-row" role="radiogroup" aria-label="Paper size">
-              <label className="alg-check"><input type="radio" name="alg-print-size" checked={printSize === 'A5'} onChange={() => setPrintSize('A5')} /> A5</label>
-              <label className="alg-check"><input type="radio" name="alg-print-size" checked={printSize === 'A4'} onChange={() => setPrintSize('A4')} /> A4</label>
+              <label className="alg-check"><input type="radio" name={`alg-print-size-${uid}`} checked={printSize === 'A5'} onChange={() => setPrintSize('A5')} /> A5</label>
+              <label className="alg-check"><input type="radio" name={`alg-print-size-${uid}`} checked={printSize === 'A4'} onChange={() => setPrintSize('A4')} /> A4</label>
             </div>
             <div className="alg-row">
               <button className="alg-btn" disabled={busy} onClick={() => { const k = printPick; setPrintPick(null); void run(k, printSize); }}>Print</button>
-              <button className="alg-btn alg-ghost" disabled={busy} onClick={() => setPrintPick(null)}>Cancel</button>
+              <button className="alg-btn alg-ghost" data-dialog-close disabled={busy} onClick={() => setPrintPick(null)}>Cancel</button>
             </div>
           </div>
         </div>

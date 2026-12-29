@@ -10,6 +10,8 @@ import { ALG_SEARCH_DEBOUNCE_MS, algUseDebouncedValue, algUsePagedList } from '.
 import ALGPageFooter from '../components/ALGPageFooter';
 import ALGRowMenu from '../components/ALGRowMenu';
 import ALGCombo from '../components/ALGCombo';
+import { algCancelDirty, algEnterSubmits, useBusyGuard, useDirtyForm } from '../utils/ALGBusyGuard';
+import { algMatchesSearch } from '../utils/ALGSearch';
 import '../styles/ALGPatients.css';
 import '../styles/ALGMonitoring.css';
 
@@ -56,8 +58,7 @@ export default function ALGInventory({ db, onChange }: { db: ALGDb; onChange: (d
   const rows = useMemo(() => items.filter(i => {
     if (type !== 'all' && i.itemType !== type) return false;
     if (lowOnly && !(i.reorderLevel > 0 && i.stockQty <= i.reorderLevel)) return false;
-    const t = debouncedQ.trim().toLowerCase();
-    return !t || i.name.toLowerCase().includes(t) || i.code.toLowerCase().includes(t);
+    return algMatchesSearch(`${i.name} ${i.code} ${i.detail}`, debouncedQ);
   }), [items, type, lowOnly, debouncedQ]);
   // v2.2.27 (P1): only the first 50 rows render — Inventory was the slowest
   // page (1,129 rows, 13,724 DOM elements). The filter above still runs over
@@ -83,15 +84,19 @@ export default function ALGInventory({ db, onChange }: { db: ALGDb; onChange: (d
   function startEdit(i: ALGStockItem) {
     setEditId(i.id); setEditQty(String(i.stockQty)); setEditLevel(String(i.reorderLevel)); setErr('');
   }
-  function saveEdit(i: ALGStockItem) {
+  const guard = useBusyGuard();
+  const moveDirty = moveOpen && JSON.stringify(move) !== JSON.stringify(algBlankMovement());
+  const editDirty = !!editId;
+  useDirtyForm('stock-move', moveDirty || editDirty);
+  function saveEdit(i: ALGStockItem) { guard.run(() => {
     try { onChange(algSetStock(db, i.itemType, i.id, algNum(editQty), algNum(editLevel))); setEditId(undefined); setErr(''); algToast(`Stock updated for ${i.name}.`); }
     catch (e) { setErr((e as Error).message); }
-  }
-  function saveMove() {
+  }); }
+  function saveMove() { guard.run(() => {
     if (!move.itemId) { setErr('Choose an item first.'); return; }
     try { const itemName = nameOf(move.itemType, move.itemId); onChange(algRecordMovement(db, move)); setMove(algBlankMovement()); setMoveOpen(false); setErr(''); algToast(`Stock ${move.direction === 'in' ? 'in' : 'out'} recorded for ${itemName}.`); }
     catch (e) { setErr((e as Error).message); }
-  }
+  }); }
   function quickMove(i: ALGStockItem, direction: 'in' | 'out') {
     setMove({ ...algBlankMovement(), itemType: i.itemType, itemId: i.id, direction, reason: direction === 'in' ? 'Purchase' : 'Dispensed' });
     setMoveOpen(true); setErr('');
@@ -105,7 +110,7 @@ export default function ALGInventory({ db, onChange }: { db: ALGDb; onChange: (d
   return (
     <section>
       <div className="alg-head"><h1>Inventory</h1>
-        <button className="alg-btn" onClick={() => { setMoveOpen(!moveOpen); setErr(''); }}>{moveOpen ? 'Close' : 'Record stock in / out'}</button></div>
+        <button className="alg-btn" onClick={() => { if (moveOpen) algCancelDirty(moveDirty, () => { setMoveOpen(false); setMove(algBlankMovement()); }); else setMoveOpen(true); setErr(''); }}>{moveOpen ? 'Close' : 'Record stock in / out'}</button></div>
       <p className="alg-hint" style={{ marginTop: 0 }}>Stock is only changed here, by hand. Giving medicine on a prescription does not change stock — homeopathic units differ, so counting stays manual.</p>
 
       <div className="alg-cards">
@@ -121,7 +126,7 @@ export default function ALGInventory({ db, onChange }: { db: ALGDb; onChange: (d
       )}
 
       {moveOpen && (
-        <div className="alg-card alg-form">
+        <div className="alg-card alg-form" onKeyDown={e => algEnterSubmits(e, saveMove)}>
           <label className="alg-wide">Item
             <ALGCombo ariaLabel="Item" placeholder="Search by name or code…" pageSize={5} seeMoreStep={10}
               countText={(shown, total) => `${total.toLocaleString('en-PK')} items · showing ${shown}`}
@@ -135,7 +140,7 @@ export default function ALGInventory({ db, onChange }: { db: ALGDb; onChange: (d
           <label>Reason<input list="alg-stock-reasons" value={move.reason} onChange={e => setMove({ ...move, reason: e.target.value })} /><datalist id="alg-stock-reasons">{ALG_STOCK_REASONS.map(r => <option key={r} value={r} />)}</datalist></label>
           <label className="alg-wide">Note<input value={move.note} onChange={e => setMove({ ...move, note: e.target.value })} placeholder="Optional — e.g. supplier, batch, who counted" /></label>
           {err && <em className="alg-err alg-wide" role="alert">{err}</em>}
-          <div className="alg-wide"><button className="alg-btn" onClick={saveMove}>Save movement</button></div>
+          <div className="alg-wide alg-row"><button className="alg-btn" disabled={guard.busy} onClick={saveMove}>{guard.busy ? 'Saving…' : 'Save movement'}</button><button className="alg-btn alg-ghost" onClick={() => algCancelDirty(moveDirty, () => { setMoveOpen(false); setMove(algBlankMovement()); })}>Cancel</button></div>
         </div>)}
 
       <div className="alg-row" style={{ marginBottom: '.6rem' }}>
@@ -158,6 +163,9 @@ export default function ALGInventory({ db, onChange }: { db: ALGDb; onChange: (d
       {priceMsg && <p className="alg-ok">{priceMsg}</p>}
 
       {rows.length === 0 ? <p className="alg-empty">No items match. Add medicines on the Medicines page first.</p> : (<>
+        <div className="alg-selall-bar">
+          <label className="alg-check"><SelectAllBox all={allSelected} some={someSelected} onToggle={toggleSelectAll} /> Select all {rows.length.toLocaleString('en-PK')} matching items</label>
+        </div>
         <table className="alg-table alg-cardrows alg-record-table">
           <thead><tr><th className="alg-c-sel"><SelectAllBox all={allSelected} some={someSelected} onToggle={toggleSelectAll} /></th><th>Code</th><th>Item</th><th>In stock</th><th>Reorder at</th><th>Status</th><th /></tr></thead>
           <tbody>{rowsPage.shown.map(i => (
@@ -165,7 +173,7 @@ export default function ALGInventory({ db, onChange }: { db: ALGDb; onChange: (d
             // while THIS row is being edited, when a row click would reset
             // the typed quantities. The checkbox and the ⋮ menu stop the row
             // click (selecting an item must never open the editor).
-            <tr key={i.id} onClick={() => { if (editId !== i.id) startEdit(i); }} className="alg-click">
+            <tr key={i.id} tabIndex={0} aria-label={`${i.name}, ${i.code}. Press Enter to set stock.`} onKeyDown={e => { if ((e.key === 'Enter' || e.key === ' ') && editId !== i.id) { e.preventDefault(); startEdit(i); } }} onClick={() => { if (editId !== i.id) startEdit(i); }} className="alg-click">
               <td className="alg-c-sel" onClick={e => e.stopPropagation()}>
                 <input type="checkbox" checked={selectedSet.has(keyOf(i))} onChange={() => toggleSelect(i)} aria-label={`Select ${i.name}`} />
               </td>
@@ -179,7 +187,7 @@ export default function ALGInventory({ db, onChange }: { db: ALGDb; onChange: (d
                 : (i.reorderLevel > 0 ? i.reorderLevel : '—')}</td>
               <td data-label="Status" className={i.status === 'low' || i.status === 'out' ? 'alg-bad' : ''}>{STATUS_LABEL[i.status]}</td>
               <td className="alg-nowrap">{editId === i.id ? (<>
-                <button className="alg-rowbtn" onClick={e => { e.stopPropagation(); saveEdit(i); }}>Save</button>{' '}
+                <button className="alg-rowbtn" disabled={guard.busy} onClick={e => { e.stopPropagation(); saveEdit(i); }}>Save</button>{' '}
                 <button className="alg-rowbtn" onClick={e => { e.stopPropagation(); setEditId(undefined); setErr(''); }}>Cancel</button>
               </>) : (
                 // v2.2.45 (item 2): the three per-row buttons (Set stock /
@@ -254,6 +262,7 @@ function BulkPriceDialog({ db, selection, onChange, onClose, onApplied }: {
   const [percent, setPercent] = useState('10');
   const [step, setStep] = useState<'edit' | 'confirm'>('edit');
   const [err, setErr] = useState('');
+  const guard = useBusyGuard();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -284,14 +293,14 @@ function BulkPriceDialog({ db, selection, onChange, onClose, onApplied }: {
     setErr('');
     setStep('confirm');
   }
-  function apply() {
+  function apply() { guard.run(() => {
     if (!change) return;
     try {
       const r = algBulkPriceChange(db, selection, change);
       onChange(r.db);
       onApplied(r.affected);
     } catch (e) { setErr((e as Error).message); setStep('edit'); }
-  }
+  }); }
 
   return (
     <div className="alg-dialog-backdrop" role="dialog" aria-modal="true" aria-labelledby="alg-bulk-price-title" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
@@ -322,7 +331,7 @@ function BulkPriceDialog({ db, selection, onChange, onClose, onApplied }: {
           {err && <em className="alg-err" role="alert">{err}</em>}
           <div className="alg-row">
             <button className="alg-btn" onClick={review}>Review</button>
-            <button className="alg-btn alg-ghost" onClick={onClose}>Cancel</button>
+            <button className="alg-btn alg-ghost" data-dialog-close onClick={onClose}>Cancel</button>
           </div>
         </>) : preview && change ? (<>
           <div className="alg-price-summary">
@@ -337,7 +346,7 @@ function BulkPriceDialog({ db, selection, onChange, onClose, onApplied }: {
           </div>
           {err && <em className="alg-err" role="alert">{err}</em>}
           <div className="alg-row">
-            <button className="alg-btn" onClick={apply} disabled={preview.affected === 0}>Apply</button>
+            <button className="alg-btn" onClick={apply} disabled={preview.affected === 0 || guard.busy}>Apply</button>
             <button className="alg-btn alg-ghost" onClick={() => setStep('edit')}>Back</button>
           </div>
         </>) : (<>

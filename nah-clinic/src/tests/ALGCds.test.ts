@@ -126,7 +126,9 @@ describe('algCheckCdsInteractions', () => {
   });
   it('dedupes the same pair on repeated lines', () => {
     const a = algCheckCdsInteractions(fullDb(), [line('Apis Mellifica'), line('Rhus Toxicodendron'), line('Apis Mellifica')]);
-    expect(a).toHaveLength(1);
+    // The pair alert is deduped to one; F7 adds one same-remedy-twice note.
+    expect(a.filter(x => x.text.includes('Apis Mellifica') && x.text.includes('Rhus'))).toHaveLength(1);
+    expect(a).toHaveLength(2);
   });
   it('matches names case-insensitively', () => {
     const a = algCheckCdsInteractions(fullDb(), [line('apis mellifica'), line('RHUS TOXICODENDRON')]);

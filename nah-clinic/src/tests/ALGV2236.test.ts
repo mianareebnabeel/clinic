@@ -214,8 +214,8 @@ describe('v2.2.36 — smart-fill invoke: the parse-visit call and its friendly f
     await expect(algInvokeSmartFill(clientWith({}, null, seen), '   ')).rejects.toThrow('Type the patient\u2019s condition first.');
     expect(seen).toEqual([]);
   });
-  it('a 404 says Aria is not set up yet; a 401 says the login expired', async () => {
-    await expect(algInvokeSmartFill(clientWith(null, { status: 404, message: 'Function not found' }), 'x')).rejects.toThrow('not set up yet');
+  it('a 404 says Aria is not available; a 401 says the login expired', async () => {
+    await expect(algInvokeSmartFill(clientWith(null, { status: 404, message: 'Function not found' }), 'x')).rejects.toThrow('not available right now');
     await expect(algInvokeSmartFill(clientWith(null, { status: 401, message: 'Invalid JWT' }), 'x')).rejects.toThrow('login has expired');
   });
   // v2.2.41: a 429 now ADVANCES the model chain (the next pair has its
@@ -231,7 +231,7 @@ describe('v2.2.36 — smart-fill invoke: the parse-visit call and its friendly f
       status: 500, message: 'Edge Function returned a non-2xx status code',
       context: { status: 500, json: async () => ({ error: 'GEMINI_API_KEY is not set on this function. Add it in Edge Functions → Secrets.' }) },
     };
-    await expect(algInvokeSmartFill(clientWith(null, err), 'x')).rejects.toThrow('GEMINI_API_KEY is not set');
+    await expect(algInvokeSmartFill(clientWith(null, err), 'x')).rejects.toThrow('contact the clinic owner to finish the setup');
   });
   it('a network failure says to check the internet; a malformed reply is a friendly error', async () => {
     const net: ALGAssistantClient = { functions: { invoke: async () => { throw new Error('Failed to fetch'); } } };
@@ -247,7 +247,7 @@ describe('v2.2.36 — the function’s error body, read once and translated', ()
   });
   it('an unreadable body falls back to the wrapper message', async () => {
     const err = { status: 404, message: 'Function not found', context: { status: 404, json: async () => { throw new Error('body gone'); } } };
-    expect(await algAssistantErrorText(err)).toContain('not set up yet');
+    expect(await algAssistantErrorText(err)).toContain('not available right now');
   });
   it('no context at all falls back to the plain translation', async () => {
     expect(await algAssistantErrorText({ status: 401, message: 'Invalid JWT' })).toContain('login has expired');
@@ -372,18 +372,18 @@ describe('v2.2.36 — dialogs stay in the viewport on scrolled pages (item 3)', 
 });
 
 describe('v2.2.36 — version pins (bumped to 2.2.41 by v2.2.41)', () => {
-  it('the app version constant is 2.2.45', () => { expect(ALG_APP_VERSION).toBe('2.2.54'); });
+  it('the app version constant is 2.2.45', () => { expect(ALG_APP_VERSION).toBe('2.2.55'); });
   it('the manifest declares versionCode 46 / versionName 2.2.45', () => {
     const xml = src('../../../nahc-android/app/src/main/AndroidManifest.xml');
-    expect(xml).toContain('android:versionCode="56"');
-    expect(xml).toContain('android:versionName="2.2.54"');
+    expect(xml).toContain('android:versionCode="57"');
+    expect(xml).toContain('android:versionName="2.2.55"');
   });
   it('the web package version is 2.2.45 and the desktop package stays 2.2.30 until the 2.2.45 exe build (APK-only release)', () => {
-    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.54');
-    expect(JSON.parse(src('../../../nah-clinic-desktop/package.json')).version).toBe('2.2.54');
+    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.55');
+    expect(JSON.parse(src('../../../nah-clinic-desktop/package.json')).version).toBe('2.2.55');
   });
   it('the service-worker cache name is bumped to v2.2.42', () => {
-    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.54');
+    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.55');
   });
 });
 

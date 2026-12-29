@@ -14,7 +14,14 @@ export function algToday(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 export function algNum(v: unknown): number {
-  const n = typeof v === 'number' ? v : parseFloat(String(v ?? ''));
+  // v2.2.55 (B3/B11): string money ("1,500", "Rs 1500") and Urdu digits
+  // ("۱۵۰۰") coerce correctly instead of parseFloat stopping at the comma.
+  if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
+  const t = String(v ?? '')
+    .replace(/[۰-۹]/g, c => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c)))
+    .replace(/[٠-٩]/g, c => String('٠١٢٣٤٥٦٧٨٩'.indexOf(c)))
+    .replace(/rs\.?/gi, '').replace(/,/g, '').trim();
+  const n = parseFloat(t);
   return Number.isFinite(n) ? n : 0;
 }
 /** Rx number in the one display style everywhere: RX-0147 (four digits minimum, longer numbers keep their length). Stored legacy numbers (RX-000147) display the same way; non-Rx text passes through. */
@@ -73,7 +80,7 @@ export function algBridgeDownload(filename: string, blob: Blob): boolean {
     r.onload = () => {
       const dataUrl = String(r.result || '');
       const base64 = dataUrl.includes(',') ? dataUrl.split(',').slice(1).join(',') : dataUrl;
-      try { b.saveFile?.(filename, base64, blob.type || 'application/octet-stream'); } catch { /* bridge failed; caller already fell back */ }
+      try { if (b.saveFile?.(filename, base64, blob.type || 'application/octet-stream') === false) algToast('The file could not be saved to Downloads. Please try again.'); } catch { algToast('The file could not be saved to Downloads. Please try again.'); }
     };
     r.readAsDataURL(blob);
     return true;
@@ -93,13 +100,14 @@ export function algBridgeSharePdf(filename: string, blob: Blob, text: string): b
     r.onload = () => {
       const dataUrl = String(r.result || '');
       const base64 = dataUrl.includes(',') ? dataUrl.split(',').slice(1).join(',') : dataUrl;
-      try { b.sharePdf?.(filename, base64, text); } catch { /* bridge failed; caller already fell back */ }
+      try { if (b.sharePdf?.(filename, base64, text) === false) algToast('Sharing could not start. Use Download and share the file from Downloads.'); } catch { algToast('Sharing could not start. Use Download and share the file from Downloads.'); }
     };
     r.readAsDataURL(blob);
     return true;
   } catch { return false; }
 }
-export function algDownloadText(filename: string, text: string, mime = 'application/json'): void {
+export function algDownloadText(filenameIn: string, text: string, mime = 'application/json'): void {
+  const filename = filenameIn.replace(/_/g, '-');
   const blob = new Blob([text], { type: mime });
   if (algBridgeDownload(filename, blob)) return; // APK: file lands in Downloads via the bridge
   const url = URL.createObjectURL(blob);

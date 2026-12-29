@@ -85,6 +85,7 @@ export default function ALGSettings({ db, onChange, onSaved, hapticsEnabled, onT
     if (!/^image\/(png|jpeg|webp)$/.test(file.type)) { setErr('Choose a PNG, JPG or WebP image.'); return; }
     if (file.size > 1_500_000) { setErr('The image is too big. Use one under 1.5 MB.'); return; }
     const r = new FileReader();
+    r.onerror = () => setErr('The image could not be read. Please choose it again.');
     r.onload = async () => {
       // v2.2.18 (A6): shrink the image before it is stored — a raw photo
       // (up to ~2 MB as base64) can eat the whole storage quota on its own.
@@ -112,7 +113,7 @@ export default function ALGSettings({ db, onChange, onSaved, hapticsEnabled, onT
   return (
     <section>
       <h1>Settings</h1>
-      <p>These details are printed on every prescription. Change them here; nothing needs editing in the code.</p>
+      <p>These details are printed on every prescription. Change them here; all printouts update from here.</p>
       <div className="alg-settings">
         <div>
           <div className="alg-card alg-form">

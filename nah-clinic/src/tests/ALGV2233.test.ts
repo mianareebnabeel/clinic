@@ -27,10 +27,10 @@ describe('v2.2.33 (item 1) — old per-form instruction text migrates to the gen
     const db = dbOf([rxOf(1, 'Shake well before use.')]);
     expect(algMigrateRxInstructions(db).prescriptions[0].instructions).toBe(GENERAL);
   });
-  it('fills empty instructions (missing, blank, whitespace-only) with the general instruction', () => {
+  it('preserves empty instructions exactly as saved (B12 — blank stays blank)', () => {
     const db = dbOf([rxOf(1, undefined), rxOf(2, ''), rxOf(3, '   ')]);
     const out = algMigrateRxInstructions(db).prescriptions;
-    expect(out.map(r => r.instructions)).toEqual([GENERAL, GENERAL, GENERAL]);
+    expect(out.map(r => r.instructions)).toEqual([undefined, '', '   ']);
   });
   it('never touches custom doctor-typed text', () => {
     const custom = 'Avoid cold drinks.';
@@ -75,7 +75,7 @@ describe('v2.2.33 (item 1) — old per-form instruction text migrates to the gen
     const db = dbOf([rxOf(1, 'Take in a little water.'), rxOf(2, ''), rxOf(3, 'Avoid cold drinks.')]);
     const out = algNormalizeLoadedDb(db).prescriptions;
     expect(out[0].instructions).toBe(GENERAL);
-    expect(out[1].instructions).toBe(GENERAL);
+    expect(out[1].instructions).toBe(''); // B12: blank preserved
     expect(out[2].instructions).toBe('Avoid cold drinks.');
   });
   it('the boot diff picks the migration up (the rewritten instructions sync via the existing pattern — no new mechanism)', () => {
@@ -84,7 +84,7 @@ describe('v2.2.33 (item 1) — old per-form instruction text migrates to the gen
     const loaded = algNormalizeLoadedDb(db);
     const state = algDiffDb(stored, loaded, '2026-11-16T00:00:00.000Z', algEmptySyncState());
     expect(state.dirty.prescriptions?.['r1']).toEqual({ at: '2026-11-16T00:00:00.000Z', deleted: false });
-    expect(state.dirty.prescriptions?.['r2']).toBeUndefined();
+    expect(loaded.prescriptions[1].instructions).toBe('Avoid cold drinks.'); // r2 text untouched (visit synthesis may dirty it, B3)
   });
   it('a migrated visit prints the general instruction plainly — no box, no old text (EN + UR)', () => {
     const db = dbOf([rxOf(1, 'Take in a little water.')]);

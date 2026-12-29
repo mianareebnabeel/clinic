@@ -100,7 +100,7 @@ describe('v2.2.41 — the generic proxy: the app sends the full request', () => 
   });
   it('a function error still throws the friendly message', async () => {
     await expect(algInvokeAssistant(clientWith(null, { status: 404, message: 'Function not found' }), { messages: [{ role: 'user', text: 'x' }], context: ctx }))
-      .rejects.toThrow('not set up yet');
+      .rejects.toThrow('not available right now');
   });
   it('the parhez search sends Google Search grounding and plain-text config (NO JSON mode)', async () => {
     const seen: Record<string, unknown>[] = [];
@@ -482,16 +482,16 @@ describe('v2.2.41 — the snapshot learns from his OWN prescription history', ()
 });
 
 describe('v2.2.41 — version pins', () => {
-  it('the app version constant is 2.2.45', () => { expect(ALG_APP_VERSION).toBe('2.2.54'); });
+  it('the app version constant is 2.2.45', () => { expect(ALG_APP_VERSION).toBe('2.2.55'); });
   it('the manifest declares versionCode 46 / versionName 2.2.45', () => {
     const xml = src('../../../nahc-android/app/src/main/AndroidManifest.xml');
-    expect(xml).toContain('android:versionCode="56"');
-    expect(xml).toContain('android:versionName="2.2.54"');
+    expect(xml).toContain('android:versionCode="57"');
+    expect(xml).toContain('android:versionName="2.2.55"');
   });
   it('the web package version is 2.2.45 and the desktop package stays 2.2.30 until the 2.2.45 exe build (APK-only release)', () => {
-    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.54');
+    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.55');
   });
   it('the service-worker cache name is bumped to v2.2.42', () => {
-    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.54');
+    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.55');
   });
 });

@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ALGDb, ALGPatient } from '../types/ALGTypes';
-import { algAddPatient, algFindDuplicatePatients, algPatientMatchesQuery, algPatientStats, type ALGPatientInput } from '../services/ALGPatientService';
+import { algAddPatient, algFindDuplicatePatients, algPatientAggregates, algPatientMatchesQuery, type ALGPatientInput } from '../services/ALGPatientService';
+import { algClearFormDirty } from '../utils/ALGDirtyRegistry';
+import { algUseDebouncedValue } from '../utils/ALGListPage';
+import { algMenuKeyDown } from '../utils/ALGBusyGuard';
 import { algMoney, algReadableDate, algToday } from '../utils/ALGUtils';
 import ALGIcon from '../components/ALGIcons';
 import { algHapticSuccess } from '../services/ALGHaptics';
@@ -22,22 +25,27 @@ export default function ALGPatients({ db, onChange, onOpen, startAdding }: Props
     save(v);
   }
   function save(v: ALGPatientInput) {
-    const r = algAddPatient(db, v); onChange(r.db); algHapticSuccess(); setAdding(false); setDup(undefined); onOpen(r.patient.id);
+    const r = algAddPatient(db, v); onChange(r.db); algHapticSuccess(); algClearFormDirty('patient'); setAdding(false); setDup(undefined); onOpen(r.patient.id);
   }
 
   const today = algToday();
+  const debouncedQ = algUseDebouncedValue(q, 200);
   const rows = useMemo(() => {
+    // D16: one aggregate pass for every patient, not a full scan per row.
+    const aggregates = algPatientAggregates(db);
+    const followups = new Map<string, string>();
+    for (const r of db.prescriptions) {
+      if (r.followup && r.followupStatus !== 'Completed' && r.followup <= today) {
+        const cur = followups.get(r.patientId);
+        if (!cur || r.followup < cur) followups.set(r.patientId, r.followup);
+      }
+    }
     return db.patients
-      .filter(p => algPatientMatchesQuery(p, q))
-      .map(p => {
-        const followup = db.prescriptions
-          .filter(r => r.patientId === p.id && r.followup && r.followupStatus !== 'Completed' && r.followup <= today)
-          .map(r => r.followup as string).sort()[0];
-        return { p, s: algPatientStats(db, p.id), followup };
-      })
+      .filter(p => algPatientMatchesQuery(p, debouncedQ))
+      .map(p => ({ p, s: aggregates.get(p.id) ?? { billed: 0, paid: 0, outstanding: 0, credit: 0, visits: 0, lastVisit: '' }, followup: followups.get(p.id) }))
       .filter(r => filter === 'all' || (filter === 'due' ? r.s.outstanding > 0 : !!r.followup))
       .sort((a, b) => (b.s.lastVisit || '').localeCompare(a.s.lastVisit || '') || a.p.name.localeCompare(b.p.name));
-  }, [db, q, filter, today]);
+  }, [db, debouncedQ, filter, today]);
 
   /* Never dump the complete list (v2.2.52): first 10, then See more in
      batches of 10. Search and filters still search every patient. */
@@ -63,7 +71,7 @@ export default function ALGPatients({ db, onChange, onOpen, startAdding }: Props
       {dup && (
         <div className="alg-card" role="alert">
           <h2>Possible duplicate patient</h2>
-          <p className="alg-warn">A patient with the same name and phone number is already on file: {dup.matches.map(p => `${p.name} (${p.patientCode})`).join(', ')}. This may be the same person — please check before adding a second record.</p>
+          <p className="alg-warn">A patient with the same phone number is already on file: {dup.matches.map(p => `${p.name} (${p.patientCode})`).join(', ')}. This may be the same person — please check before adding a second record.</p>
           <div className="alg-row">
             <button className="alg-btn" onClick={() => onOpen(dup.matches[0].id)}>Open existing patient</button>
             <button className="alg-btn alg-ghost" onClick={() => save(dup.v)}>Save as a new patient anyway</button>
@@ -73,9 +81,9 @@ export default function ALGPatients({ db, onChange, onOpen, startAdding }: Props
       )}
       <div className="alg-searchwrap">
         <input className="alg-search" placeholder="Filter patients by name, phone or code" value={q} onChange={e => setQ(e.target.value)} aria-label="Filter patients by name, phone or code" />
-        {q && <button type="button" className="alg-search-x" aria-label="Clear patient filter" onClick={() => setQ('')}>×</button>}
+        {q && <button type="button" className="alg-search-x" aria-label="Clear patient filter" onClick={() => setQ('')}><ALGIcon name="close" size={16} /></button>}
       </div>
-      <div className="alg-chips" role="tablist" aria-label="Patient filter">
+      <div className="alg-chips" role="tablist" aria-label="Patient filter" onKeyDown={algMenuKeyDown}>
         {([['all', 'All'], ['due', 'Due balance'], ['followup', 'Follow-up due']] as const).map(([id, label]) => (
           <button key={id} role="tab" aria-selected={filter === id} className={filter === id ? 'is-on' : ''} onClick={() => setFilter(id)}>{label}</button>
         ))}
@@ -96,7 +104,9 @@ export default function ALGPatients({ db, onChange, onOpen, startAdding }: Props
               </span>
               <span className="alg-pmeta">{s.visits} visit{s.visits === 1 ? '' : 's'}{s.lastVisit ? ` · ${algReadableDate(s.lastVisit)}` : ''}</span>
               {s.outstanding > 0
-                ? <span className="alg-pill alg-pill-due">{algMoney(s.outstanding)} due</span>
+                ? <span className="alg-pill alg-pill-due">{algMoney(s.outstanding)} due{s.credit > 0 ? ` · ${algMoney(s.credit)} credit` : ''}</span>
+                : s.credit > 0
+                  ? <span className="alg-pill alg-pill-paid">{algMoney(s.credit)} credit</span>
                 : followup
                   ? <span className="alg-pill alg-pill-follow">{followup === today ? 'Follow-up today' : 'Follow-up due'}</span>
                   : <span className="alg-pill alg-pill-paid">Paid</span>}

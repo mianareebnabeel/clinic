@@ -247,7 +247,7 @@ describe('weight / BMI tracking (v2.2.15)', () => {
   });
 
   it('weight history: save / edit / delete, latest reading with BMI on the profile', () => {
-    const { db: d0, patient } = algAddPatient(algEmptyDb(), { name: 'Ali', age: '30', gender: 'Male', contact: '0300', address: '', dob: '', notes: '', heightCm: 170 });
+    const { db: d0, patient } = algAddPatient(algEmptyDb(), { name: 'Ali', age: '30', gender: 'Male', contact: '03001234567', address: '', dob: '', notes: '', heightCm: 170 });
     const d1 = algSaveWeight(d0, patient.id, { date: '2026-11-01', weightKg: '80', note: '' });
     const d2 = algSaveWeight(d1, patient.id, { date: '2026-11-10', weightKg: '78', note: 'after diet' });
     const p2 = d2.patients[0];

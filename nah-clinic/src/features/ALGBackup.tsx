@@ -74,7 +74,7 @@ export default function ALGBackup({ db, onReplace, syncing }: { db: ALGDb; onRep
     try {
       const raw = localStorage.getItem(ALG_BEFORE_IMPORT_KEY);
       if (!raw) { setError('There is no safety copy to undo to.'); return; }
-      setUndoPending(algParseBackup(raw));
+      setUndoPending(algParseBackup(raw, { allowEmpty: true })); // safety copy of an empty clinic is legitimate
     } catch (e) { setError('The safety copy could not be read: ' + (e as Error).message); }
   }
 

@@ -1,6 +1,7 @@
 import type { ALGDb, ALGStockMovement } from '../types/ALGTypes';
 import type { ALGSlice } from './ALGDashboardService'; // type-only: no runtime cycle with the dashboard service
 import { algCompareName, algGenId, algNum, algToday } from '../utils/ALGUtils';
+import { algIsValidDate } from '../utils/ALGValidate';
 
 /**
  * Inventory (Phase 11, Priority 2): manual stock only.
@@ -37,7 +38,7 @@ export function algStockItems(db: ALGDb): ALGStockItem[] {
   });
   const combos: ALGStockItem[] = db.compounds.map(c => {
     const qty = algNum(c.stockQty), level = algNum(c.reorderLevel);
-    return { itemType: 'compound', id: c.id, code: c.code, name: c.name, detail: 'Combination', stockQty: qty, reorderLevel: level, active: true, status: statusOf(qty, level) };
+    return { itemType: 'compound', id: c.id, code: c.code, name: c.name, detail: 'Combination', stockQty: qty, reorderLevel: level, active: c.active !== false, status: statusOf(qty, level) };
   });
   return [...singles, ...combos].sort(algCompareName);
 }
@@ -62,6 +63,7 @@ export function algInventorySlices(db: ALGDb): ALGSlice[] {
 export function algSetStock(db: ALGDb, itemType: ALGStockItemType, itemId: string, stockQty: number, reorderLevel: number): ALGDb {
   const qty = algNum(stockQty), level = algNum(reorderLevel);
   if (qty < 0 || level < 0) throw new Error('Stock and reorder level cannot be negative.');
+  if (qty > 1000000 || level > 1000000) throw new Error('Stock quantity looks too large — please check the number.');
   if (itemType === 'single') {
     if (!db.medicines.some(m => m.id === itemId)) throw new Error('Medicine not found.');
     return { ...db, medicines: db.medicines.map(m => (m.id === itemId ? { ...m, stockQty: qty, reorderLevel: level } : m)) };
@@ -76,7 +78,9 @@ export interface ALGStockMovementInput { itemType: ALGStockItemType; itemId: str
 export function algRecordMovement(db: ALGDb, input: ALGStockMovementInput): ALGDb {
   const qty = algNum(input.qty);
   if (qty <= 0) throw new Error('Enter a quantity greater than zero.');
+  if (qty > 1000000) throw new Error('Quantity looks too large — please check the number.');
   if (!input.date) throw new Error('Enter the date.');
+  if (!algIsValidDate(input.date)) throw new Error('Enter a real date.');
   const items = algStockItems(db);
   const item = items.find(i => i.itemType === input.itemType && i.id === input.itemId);
   if (!item) throw new Error('Item not found.');

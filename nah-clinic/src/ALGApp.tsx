@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import type { ALGDb } from './types/ALGTypes';
 import { ALG_STORAGE_KEY, algLoadDb, algSaveDb } from './services/ALGStorage';
@@ -6,7 +6,7 @@ import ALGLayout, { type ALGPageId, type ALGSyncUi } from './components/ALGLayou
 import ALGAssistantFab from './components/ALGAssistantFab';
 import type { ALGVisitFillContext } from './services/ALGSmartFillService';
 import ALGDashboard from './features/ALGDashboard';
-import ALGBackup from './features/ALGBackup';
+const ALGBackup = lazy(() => import('./features/ALGBackup'));
 import ALGPatients from './features/ALGPatients';
 import ALGPatientProfile from './features/ALGPatientProfile';
 import ALGNewVisit from './features/ALGNewVisit';
@@ -15,11 +15,11 @@ import ALGMore from './features/ALGMore';
 import ALGInventory from './features/ALGInventory';
 import ALGDietPlans from './features/ALGDietPlans';
 import ALGVisitRegister from './features/ALGVisitRegister';
-import ALGFinance from './features/ALGFinance';
+const ALGFinance = lazy(() => import('./features/ALGFinance'));
 import ALGSettings from './features/ALGSettings';
 import ALGAppointments from './features/ALGAppointments';
 import ALGExpenses from './features/ALGExpenses';
-import ALGAssistant from './features/ALGAssistant';
+const ALGAssistant = lazy(() => import('./features/ALGAssistant'));
 import ALGLogin from './features/ALGLogin';
 import { algExportBackup } from './services/ALGBackupService';
 import { algDraftMatches, algLoadRxDraft } from './services/ALGRxDraft';
@@ -36,6 +36,8 @@ import { algSupabase, algFriendlySyncError } from './services/ALGSupabase';
 import { algMigrateLegacy, algNormalizeLoadedDb, algTopUpHrCompounds } from './services/ALGMigration';
 import { algClearAllLocalData, algIsExternalDataChange, algNextSettingsKey } from './utils/ALGLocalData';
 import { algAnyFormDirty, algClearAllFormDirty, algConfirmLeave, algIsFormDirty } from './utils/ALGDirtyRegistry';
+import { algInstallDialogManager } from './utils/ALGDialogManager';
+import { algRegisterCurrentDb } from './utils/ALGUndo';
 import { algApplyLargeText, algApplyTheme, algLoadLargeText, algLoadTheme, algSaveLargeText, algSaveTheme, algToggleTheme, type ALGTheme } from './services/ALGTheme';
 import {
   ALG_SYNC_STATE_KEY, algDiffDb, algDirtyCount, algIsFreshDb, algLoadSyncState, algMarkAllDirty, algMergeDirtyAfterSync, algPendingByCategory, algRebaseDb,
@@ -45,6 +47,30 @@ import './styles/ALGApp.css';
 import './styles/ALGLogin.css';
 import './styles/ALGMobile.css';
 import './styles/ALGAnimate.css';
+
+const ALG_NAV_RESTORE_KEY = 'algNavRestoreV1';
+interface ALGRestoredNav { stacks: ALGTabStacks; activeTab: ALGTabId; page: ALGPageId; openId?: string }
+let restoredNavCache: ALGRestoredNav | undefined;
+/** A3: the screen survives a refresh — stacks are kept in sessionStorage and restored on boot. */
+function algRestoredNav(): ALGRestoredNav {
+  if (restoredNavCache) return restoredNavCache;
+  const fallback: ALGRestoredNav = { stacks: algTabStacksInit(), activeTab: 'dashboard', page: 'dashboard' };
+  try {
+    const raw = sessionStorage.getItem(ALG_NAV_RESTORE_KEY);
+    if (!raw) { restoredNavCache = fallback; return fallback; }
+    const parsed = JSON.parse(raw) as { stacks?: ALGTabStacks; activeTab?: ALGTabId };
+    const tabs: ALGTabId[] = ['dashboard', 'patients', 'newvisit', 'medicines', 'more'];
+    if (!parsed.stacks || !parsed.activeTab || !tabs.includes(parsed.activeTab)) { restoredNavCache = fallback; return fallback; }
+    const stacks = algTabStacksInit();
+    for (const t of tabs) {
+      const list = parsed.stacks[t];
+      if (Array.isArray(list) && list.length > 0 && list.every(e => e && typeof e.page === 'string')) stacks[t] = list.slice(-50);
+    }
+    const top = algTabTop(stacks, parsed.activeTab);
+    restoredNavCache = { stacks, activeTab: parsed.activeTab, page: top.page, openId: top.openId };
+    return restoredNavCache;
+  } catch { restoredNavCache = fallback; return fallback; }
+}
 
 export default function ALGApp() {
   const [initial, setInitial] = useState(() => { const r = algLoadDb(); algApplyClinic(r.db.settings?.clinic); return r; });
@@ -62,7 +88,7 @@ export default function ALGApp() {
   const [largeText, setLargeText] = useState(() => algLoadLargeText(localStorage));
   useEffect(() => { algApplyLargeText(largeText); algSaveLargeText(localStorage, largeText); }, [largeText]);
   const toggleLargeText = useCallback(() => setLargeText(v => !v), []);
-  const [page, setPage] = useState<ALGPageId>('dashboard');
+  const [page, setPage] = useState<ALGPageId>(() => algRestoredNav().page);
   // v2.2.37: the visit the assistant is filling — set from the
   // navigation entry (applyTarget below) whenever the assistant page
   // is shown, cleared on any other page. It travels with the nav
@@ -85,8 +111,8 @@ export default function ALGApp() {
   // no artificial wait — one frame (~16 ms), not a delay. It is also the
   // source of truth for "which tab am I on" (switchTab/goBack read it, not
   // the page) so a second tap inside that one frame still navigates right.
-  const [highlightTab, setHighlightTab] = useState<ALGTabId>('dashboard');
-  const [openId, setOpenId] = useState<string>();
+  const [highlightTab, setHighlightTab] = useState<ALGTabId>(() => algRestoredNav().activeTab);
+  const [openId, setOpenId] = useState<string | undefined>(() => algRestoredNav().openId);
   const [visit, setVisit] = useState<{ patientId?: string; editRxId?: string; key: number }>({ key: 0 });
   // v2.2.26: the v2.2.25 deferred tab content is GONE. It existed only to
   // protect the bottom-bar glide (the new tab's content mounted 380ms
@@ -104,7 +130,7 @@ export default function ALGApp() {
   // see it. Every navigation goes through applyStacks, which applies the
   // active tab's top screen and refreshes canGoBack together — the screen
   // state (page / openId / visit) is always the stack top, never drifted.
-  const tabStacksRef = useRef<ALGTabStacks>(algTabStacksInit());
+  const tabStacksRef = useRef<ALGTabStacks>(algRestoredNav().stacks);
   const [canGoBack, setCanGoBack] = useState(false);
   // Applies a stack top to the screen state. A new-visit target remounts
   // the form (key bump) only when it is a fresh visit or a different
@@ -134,10 +160,21 @@ export default function ALGApp() {
    * taps schedule several phase-2 callbacks, which fire in order and batch
    * — the last target wins, exactly as before.
    */
+  const fromPopStateRef = useRef(false);
   const applyNav = useCallback((stacks: ALGTabStacks, activeTab: ALGTabId, target: ALGNavState, freshVisit = false) => {
     tabStacksRef.current = stacks;
     setHighlightTab(activeTab);
     setCanGoBack(algTabCanGoBack(stacks, activeTab));
+    // A3: browser history mirrors the screen stack, so the browser Back
+    // button steps back through screens instead of leaving the app, and a
+    // refresh restores the screen from sessionStorage.
+    try {
+      sessionStorage.setItem(ALG_NAV_RESTORE_KEY, JSON.stringify({ stacks, activeTab }));
+      if (!fromPopStateRef.current) {
+        window.history.pushState({ algNav: { stacks, activeTab } }, '');
+      }
+    } catch { /* history is best-effort */ }
+    fromPopStateRef.current = false;
     const raf = typeof requestAnimationFrame === 'function'
       ? requestAnimationFrame
       : (cb: FrameRequestCallback) => { window.setTimeout(cb, 0); return 0; };
@@ -173,6 +210,31 @@ export default function ALGApp() {
   // screen's heading was hidden under the sticky top bar. (With the smooth
   // scrolling added in v2.2.22, this glides instead of jumping.)
   useEffect(() => { window.scrollTo(0, 0); }, [page, openId, visit]);
+
+  // A8/A9: one dialog manager for focus trap, Escape and hardware back.
+  useEffect(() => algInstallDialogManager(), []);
+  // A3: seed the first history entry and answer browser Back.
+  useEffect(() => {
+    try {
+      if (!window.history.state?.algNav) {
+        window.history.replaceState({ algNav: { stacks: tabStacksRef.current, activeTab: highlightTab } }, '');
+      }
+    } catch { /* best-effort */ }
+    const onPop = (e: PopStateEvent) => {
+      const nav = (e.state as { algNav?: { stacks: ALGTabStacks; activeTab: ALGTabId } } | null)?.algNav;
+      if (!nav) return;
+      if (!algConfirmLeave()) {
+        // Stay: put the current screen back on top of history.
+        try { window.history.pushState({ algNav: { stacks: tabStacksRef.current, activeTab: highlightTab } }, ''); } catch { /* ignore */ }
+        return;
+      }
+      fromPopStateRef.current = true;
+      applyNav(nav.stacks, nav.activeTab, algTabTop(nav.stacks, nav.activeTab), false);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [applyNav]);
 
   // ---- Haptic feedback (v2.2.22): a per-device preference, like the theme.
   const [hapticsEnabled, setHapticsEnabled] = useState(() => algHapticsEnabled(localStorage));
@@ -515,6 +577,11 @@ export default function ALGApp() {
       // the last GOOD sync happened).
       setSyncUi(s => ({ state: pending > 0 ? 'pending' : 'synced', pending, pendingByCategory: algPendingByCategory(keptState), ...(savedOk ? { lastSync: new Date().toISOString() } : (s.lastSync ? { lastSync: s.lastSync } : {})) }));
       if (result.adopted && savedOk) setNotice('Cloud data was found and downloaded to this device.');
+      // B8/G1: a newer cloud edit won over an unpushed local edit — say so,
+      // never lose work silently.
+      if (result.conflicts > 0 && savedOk) {
+        setNotice(`${result.conflicts} change${result.conflicts === 1 ? '' : 's'} on this device conflicted with newer changes from another device. The newer version was kept. Please check the affected record${result.conflicts === 1 ? '' : 's'}.`);
+      }
       // Edits made while syncing are still dirty: run once more shortly.
       // (Only when the save succeeded — retrying a failing save would loop.)
       if (savedOk && pending > 0) {
@@ -579,6 +646,8 @@ export default function ALGApp() {
       window.clearInterval(interval);
     };
   }, [session, runSync]);
+
+  useEffect(() => { algRegisterCurrentDb(db); }, [db]);
 
   const setDb = useCallback((next: ALGDb, fromSync = false) => {
     if (!fromSync) {
@@ -764,7 +833,7 @@ export default function ALGApp() {
         </div>
       )}
       {logoutOpen && (
-        <div className="alg-dialog-backdrop" role="dialog" aria-modal="true" aria-labelledby="alg-logout-title">
+        <div className="alg-dialog-backdrop" role="dialog" aria-modal="true" aria-labelledby="alg-logout-title" onClick={e => { if (e.target === e.currentTarget && !logoutBusy) setLogoutOpen(false); }}>
           <div className="alg-dialog">
             <h2 id="alg-logout-title">Log out?</h2>
             <p>Logging out clears the patient data stored on this device. Data already synced to the cloud stays safe there and comes back when you sign in again.</p>
@@ -774,7 +843,7 @@ export default function ALGApp() {
             <div className="alg-row">
               <button className="alg-btn" disabled={logoutBusy} onClick={() => void doLogout(true)}>{logoutBusy ? 'Logging out…' : 'Export backup & log out'}</button>
               <button className="alg-btn alg-ghost" disabled={logoutBusy} onClick={() => void doLogout(false)}>Log out</button>
-              <button className="alg-btn alg-ghost" disabled={logoutBusy} onClick={() => setLogoutOpen(false)}>Cancel</button>
+              <button className="alg-btn alg-ghost" data-dialog-close disabled={logoutBusy} onClick={() => setLogoutOpen(false)}>Cancel</button>
             </div>
           </div>
         </div>
@@ -799,11 +868,11 @@ export default function ALGApp() {
       {page === 'appointments' && <ALGAppointments key={flag.addAppt} startAdding={flag.addAppt > 0} db={db} onChange={setDb} onStartVisit={pid => startVisit(pid)} />}
       {page === 'expenses' && <ALGExpenses key={flag.addExpense} startAdding={flag.addExpense > 0} db={db} onChange={setDb} />}
       {page === 'register' && <ALGVisitRegister db={db} onOpen={openPatient} />}
-      {page === 'finance' && <ALGFinance db={db} onOpen={openPatient} />}
+      {page === 'finance' && <Suspense fallback={<p className="alg-hint">Loading…</p>}><ALGFinance db={db} onOpen={openPatient} /></Suspense>}
       {page === 'settings' && <ALGSettings key={settingsKey} db={db} onChange={setDb} onSaved={msg => setNotice(msg)} hapticsEnabled={hapticsEnabled} onToggleHaptics={toggleHaptics} theme={theme} onToggleTheme={toggleTheme} largeText={largeText} onToggleLargeText={toggleLargeText} />}
       {page === 'diets' && <ALGDietPlans db={db} onChange={setDb} />}
-      {page === 'assistant' && <ALGAssistant db={db} onChange={setDb} visitContext={assistantVisit} patientThreadId={assistantPatient} onBackToVisit={backToVisit} onBack={goBack} canGoBack={canGoBack} />}
-      {page === 'backup' && <ALGBackup db={db} onReplace={setDb} syncing={syncUi.state === 'syncing'} />}
+      {page === 'assistant' && <Suspense fallback={<p className="alg-hint">Loading…</p>}><ALGAssistant db={db} onChange={setDb} visitContext={assistantVisit} patientThreadId={assistantPatient} onBackToVisit={backToVisit} onBack={goBack} canGoBack={canGoBack} /></Suspense>}
+      {page === 'backup' && <Suspense fallback={<p className="alg-hint">Loading…</p>}><ALGBackup db={db} onReplace={setDb} syncing={syncUi.state === 'syncing'} /></Suspense>}
     </ALGLayout>
       {/* v2.2.37: the floating assistant button — every screen except
           the assistant page itself (and the login screen, which

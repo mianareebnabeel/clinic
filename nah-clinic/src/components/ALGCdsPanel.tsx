@@ -20,17 +20,27 @@ export default function ALGCdsPanel({ db, patient, text, items, onAddLine }: {
 }) {
   const hasText = text.trim().length > 0;
   const redFlags = useMemo(() => algCheckCdsRedFlags(db, text), [db, text]);
-  const suggestions = useMemo(() => (hasText ? algSuggestRemedies(db, text) : []), [db, text, hasText]);
+  // F1: while a red flag is unacknowledged, remedy suggestions are
+  // suppressed — referral first, never a remedy instead of the referral.
+  const [acked, setAcked] = useState<Set<string>>(new Set());
+  const hasUnackedRedFlag = redFlags.some(a => !acked.has(a.text));
+  const suggestions = useMemo(() => (hasText && !hasUnackedRedFlag ? algSuggestRemedies(db, text) : []), [db, text, hasText, hasUnackedRedFlag]);
   const lineAlerts = useMemo(() => [...algCheckCdsInteractions(db, items), ...algCheckCdsAllergies(db, patient, items)], [db, items, patient]);
   // Acknowledged red flags, keyed by the alert text — local to this visit
   // session only, never saved. A flag the doctor has seen collapses to a
   // one-line note with a "Show again" link.
-  const [acked, setAcked] = useState<Set<string>>(new Set());
   const ack = (key: string) => setAcked(prev => new Set(prev).add(key));
   // Added state: a suggestion already on the prescription (by code, else
   // name) cannot be added again — the button reads Added and is disabled.
-  const alreadyAdded = (s: { code: string; name: string }) =>
-    items.some(it => (s.code && it.code === s.code) || String(it.name).toLowerCase() === s.name.toLowerCase());
+  // F8: the same remedy in a second potency/form may be added again; only
+  // an identical line (same code, form and potency/size) reads as Added.
+  const alreadyAdded = (s: Parameters<typeof algBuildCdsRxItem>[1]) => {
+    const built = algBuildCdsRxItem(db, s);
+    if (!built) return false;
+    return items.some(it => it.code === built.code && it.form === built.form
+      && String(it.potency ?? '') === String(built.potency ?? '')
+      && String(it.size ?? '') === String(built.size ?? ''));
+  };
   const unack = (key: string) => setAcked(prev => { const next = new Set(prev); next.delete(key); return next; });
 
   return (
@@ -61,7 +71,9 @@ export default function ALGCdsPanel({ db, patient, text, items, onAddLine }: {
         );
       })}
 
-      {hasText ? (
+      {hasUnackedRedFlag ? (
+        <p className="alg-hint">Medicine suggestions are paused until the referral warning above is acknowledged.</p>
+      ) : hasText ? (
         <>
           {suggestions.length === 0 ? (
             <p className="alg-hint">No matching remedies found for the symptoms typed.</p>
@@ -79,7 +91,7 @@ export default function ALGCdsPanel({ db, patient, text, items, onAddLine }: {
           )}
         </>
       ) : (
-        <p className="alg-hint">Type symptoms or a diagnosis to see remedy suggestions.</p>
+        <p className="alg-hint">Type symptoms or a diagnosis (English, Roman Urdu or common Urdu words) to see remedy suggestions. Suggestions are a reference list only and may miss symptoms typed in other words.</p>
       )}
 
       {lineAlerts.map(a => (

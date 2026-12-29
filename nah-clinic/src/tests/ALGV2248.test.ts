@@ -5,14 +5,14 @@ import { ALG_APP_VERSION } from '../services/ALGBackupService';
 const src = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
 
 describe('v2.2.48 — version pins', () => {
-  it('the app version constant is 2.2.48', () => { expect(ALG_APP_VERSION).toBe('2.2.54'); });
+  it('the app version constant is 2.2.48', () => { expect(ALG_APP_VERSION).toBe('2.2.55'); });
   it('package.json and the manifest agree on 2.2.48 / versionCode 50', () => {
-    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.54');
+    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.55');
     const xml = src('../../../nahc-android/app/src/main/AndroidManifest.xml');
-    expect(xml).toContain('android:versionCode="56"');
-    expect(xml).toContain('android:versionName="2.2.54"');
+    expect(xml).toContain('android:versionCode="57"');
+    expect(xml).toContain('android:versionName="2.2.55"');
   });
   it('the service-worker cache name is bumped to v2.2.48', () => {
-    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.54');
+    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.55');
   });
 });

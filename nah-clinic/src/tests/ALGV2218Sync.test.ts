@@ -129,8 +129,8 @@ async function twoSyncedDevices() {
   return { tables, client, dbA: rA.db, stateA: rA.state, dbB: rB.db, stateB: rB.state };
 }
 
-describe('v2.2.18 C1: stale push timestamps (two-device convergence)', () => {
-  it('edit/edit: B edits at T2 and syncs, A pushes a stale T1 edit, B next pull sees it — all three converge', async () => {
+describe('v2.2.18 C1 + v2.2.55 B8: stale edits vs newer cloud (conflict, newer wins)', () => {
+  it('edit/edit: B edits at T2 and syncs, A stale T1 edit conflicts and loses — all three converge on B', async () => {
     const { tables, client, dbA, stateA, dbB, stateB } = await twoSyncedDevices();
     // B edits the patient at T2 and syncs.
     const dbB2 = { ...dbB, patients: [{ ...dbB.patients[0], name: 'Ali B' }] };
@@ -138,24 +138,22 @@ describe('v2.2.18 C1: stale push timestamps (two-device convergence)', () => {
     const rB2 = await algSyncNow(client, dbB2, stateB2);
     expect(cloudPatient(tables)?.data).toMatchObject({ name: 'Ali B' });
     await tick();
-    // A pushes its stale T1 edit. The cloud row must carry the PUSH time
-    // (after T2), never the stale edit time — otherwise B's pull watermark
-    // would skip it forever and the devices would diverge silently.
+    // B8: A's stale T1 edit must NOT overwrite B's newer T2 edit through
+    // push-time stamping. The newer cloud version wins and the conflict is
+    // counted so the user is told.
     const dbA2 = { ...dbA, patients: [{ ...dbA.patients[0], name: 'Ali A' }] };
     const stateA2 = algDiffDb(dbA, dbA2, T1, stateA);
     const rA2 = await algSyncNow(client, dbA2, stateA2);
-    const pushed = cloudPatient(tables)!;
-    expect(pushed.data).toMatchObject({ name: 'Ali A' });
-    expect(pushed.updated_at > T2).toBe(true);
-    // B's next pull sees A's change (last push wins) — no silent divergence.
+    expect(rA2.conflicts).toBeGreaterThanOrEqual(1);
+    expect(cloudPatient(tables)?.data).toMatchObject({ name: 'Ali B' });
     await tick();
     const rB3 = await algSyncNow(client, rB2.db, rB2.state);
-    expect(rB3.db.patients[0].name).toBe('Ali A');
-    expect(rA2.db.patients[0].name).toBe('Ali A');
-    expect(cloudPatient(tables)?.data).toMatchObject({ name: 'Ali A' });
+    expect(rB3.db.patients[0].name).toBe('Ali B');
+    expect(rA2.db.patients[0].name).toBe('Ali B');
+    expect(cloudPatient(tables)?.data).toMatchObject({ name: 'Ali B' });
   });
 
-  it('delete-after-edit: B edits at T2 and syncs, A pushes a stale T1 delete, B next pull removes the patient', async () => {
+  it('delete-after-edit: B edits at T2 and syncs, A stale T1 delete conflicts and loses — patient stays', async () => {
     const { tables, client, dbA, stateA, dbB, stateB } = await twoSyncedDevices();
     const dbB2 = { ...dbB, patients: [{ ...dbB.patients[0], name: 'Ali B' }] };
     const rB2 = await algSyncNow(client, dbB2, algDiffDb(dbB, dbB2, T2, stateB));
@@ -163,16 +161,16 @@ describe('v2.2.18 C1: stale push timestamps (two-device convergence)', () => {
     const dbA2 = { ...dbA, patients: [] };
     const stateA2 = algDiffDb(dbA, dbA2, T1, stateA);
     expect(stateA2.dirty.patients?.['p_1']).toMatchObject({ deleted: true, at: T1 });
-    await algSyncNow(client, dbA2, stateA2);
-    const tomb = cloudPatient(tables)!;
-    expect(tomb.deleted).toBe(true);
-    expect(tomb.updated_at > T2).toBe(true);
+    const rA2 = await algSyncNow(client, dbA2, stateA2);
+    expect(rA2.conflicts).toBeGreaterThanOrEqual(1);
+    expect(cloudPatient(tables)?.deleted).toBe(false);
+    expect(rA2.db.patients).toHaveLength(1);
     await tick();
     const rB3 = await algSyncNow(client, rB2.db, rB2.state);
-    expect(rB3.db.patients).toHaveLength(0);
+    expect(rB3.db.patients).toHaveLength(1);
   });
 
-  it('edit-after-delete: B deletes at T2 and syncs, A pushes a stale T1 edit, B next pull restores the patient', async () => {
+  it('edit-after-delete: B deletes at T2 and syncs, A stale T1 edit conflicts and loses — delete stands', async () => {
     const { tables, client, dbA, stateA, dbB, stateB } = await twoSyncedDevices();
     const dbB2 = { ...dbB, patients: [] };
     const rB2 = await algSyncNow(client, dbB2, algDiffDb(dbB, dbB2, T2, stateB));
@@ -180,15 +178,13 @@ describe('v2.2.18 C1: stale push timestamps (two-device convergence)', () => {
     await tick();
     // A still holds the patient (it never pulled B's delete) and edits it at T1.
     const dbA2 = { ...dbA, patients: [{ ...dbA.patients[0], name: 'Ali A' }] };
-    await algSyncNow(client, dbA2, algDiffDb(dbA, dbA2, T1, stateA));
-    const restored = cloudPatient(tables)!;
-    expect(restored.deleted).toBe(false);
-    expect(restored.data).toMatchObject({ name: 'Ali A' });
-    expect(restored.updated_at > T2).toBe(true);
+    const rA2 = await algSyncNow(client, dbA2, algDiffDb(dbA, dbA2, T1, stateA));
+    expect(rA2.conflicts).toBeGreaterThanOrEqual(1);
+    expect(cloudPatient(tables)?.deleted).toBe(true);
+    expect(rA2.db.patients).toHaveLength(0);
     await tick();
     const rB3 = await algSyncNow(client, rB2.db, rB2.state);
-    expect(rB3.db.patients).toHaveLength(1);
-    expect(rB3.db.patients[0].name).toBe('Ali A');
+    expect(rB3.db.patients).toHaveLength(0);
   });
 
   it('a pushed stale edit clears its dirty entry and records the push time as seen', async () => {
@@ -531,7 +527,7 @@ describe('v2.2.18 D7: the fresh check sees user edits', () => {
 
 describe('v2.2.18 D8: the restore safety copy is readable', () => {
   it('a safety copy (raw db JSON) parses as a backup', () => {
-    const parsed = algParseBackup(JSON.stringify(seeded()));
+    const parsed = algParseBackup(JSON.stringify(seeded()), { allowEmpty: true }); // safety-copy path
     expect(parsed.db.medicines).toHaveLength(1027);
     expect(parsed.summary).toContain('1027 medicines');
     expect(parsed.warnings).toBeUndefined();
@@ -557,7 +553,7 @@ describe('v2.2.18 D9: tombstones travel with backups', () => {
     const payload = algBuildBackupPayload(seeded(), tombstones);
     expect(payload['tombstones']).toEqual(tombstones);
     expect(typeof payload['backupTimestamp']).toBe('string');
-    const parsed = algParseBackup(JSON.stringify(payload));
+    const parsed = algParseBackup(JSON.stringify(payload), { allowEmpty: true });
     expect(parsed.tombstones).toEqual(tombstones);
     // Export-only keys never land on the restored db.
     expect('backupTimestamp' in parsed.db).toBe(false);
@@ -717,7 +713,7 @@ describe('v2.2.18 A5: sync retry backoff', () => {
 });
 
 describe('v2.2.18 C3 helper: algClearAllLocalData', () => {
-  it('removes the four clinic keys and keeps theme/session/legacy keys', () => {
+  it('removes clinic and legacy keys and keeps theme/session', () => {
     const s = new FakeStorage();
     s.setItem('nahClinicData_v2', '{}');
     s.setItem('nahClinicDirty_v1', '{}');
@@ -733,8 +729,8 @@ describe('v2.2.18 C3 helper: algClearAllLocalData', () => {
     }
     expect(s.getItem('nahClinicTheme')).toBe('dark');
     expect(s.getItem('sb-fghttqedbwqfkigvfwcz-auth-token')).toBe('tok');
-    expect(s.getItem('naseemClinicData_v1')).toBe('{}');
-    expect(s.getItem('nahClinicData_legacyCopy')).toBe('{}');
+    expect(s.getItem('naseemClinicData_v1')).toBeNull();
+    expect(s.getItem('nahClinicData_legacyCopy')).toBeNull();
   });
 
   it('never throws when one key fails to clear', () => {

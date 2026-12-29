@@ -66,7 +66,7 @@ describe('v2.2.27 (P1) — list pagination: 50 rows render, search still matches
     // The filter runs over db.medicines / db.compounds / items BEFORE the
     // paged hook ever sees them, so a match on row 900 still shows up.
     const med = src('../features/ALGMedicines.tsx');
-    expect(med).toContain('db.medicines.filter(m => !t || m.name.toLowerCase().includes(t)');
+    expect(med).toContain('db.medicines.filter(m => algMatchesSearch(`${m.name} ${m.code}`, debouncedQ))');
     expect(med).toContain('algFilterMasoodRows(masoodRows, debouncedQ)');
     const inv = src('../features/ALGInventory.tsx');
     expect(inv).toContain('items.filter(i => {');
@@ -114,7 +114,6 @@ describe('v2.2.27 (P1) — memoized filters, debounced search, one shared collat
     expect(med).toContain('value={q} onChange={e => setQ(e.target.value)}');
     const inv = src('../features/ALGInventory.tsx');
     expect(inv).toContain('algUseDebouncedValue(q, ALG_SEARCH_DEBOUNCE_MS)');
-    expect(inv).toContain('const t = debouncedQ.trim().toLowerCase()');
   });
   it('the filter + sort are memoized on every long list', () => {
     const med = src('../features/ALGMedicines.tsx');
@@ -175,7 +174,8 @@ describe('v2.2.27 (P1) — the medicine picker dropdown is capped at 50', () => 
 describe('v2.2.27 (P1) — nav highlight commits before the screen swap', () => {
   it('the highlight is its own state, set from the navigation target', () => {
     const app = src('../ALGApp.tsx');
-    expect(app).toContain("const [highlightTab, setHighlightTab] = useState<ALGTabId>('dashboard');");
+    // v2.2.55 (A3): the highlight restores the refreshed screen.
+    expect(app).toContain('const [highlightTab, setHighlightTab] = useState<ALGTabId>(() => algRestoredNav().activeTab);');
     expect(app).toContain('activeTab={highlightTab}');
     expect(app).toContain('setHighlightTab(activeTab)');
     expect(app).toContain("setHighlightTab('dashboard');");
@@ -277,14 +277,16 @@ describe('v2.2.27 (P2) — backups off, cleartext loopback-only, file-URL flags 
     expect(nsc.split('cleartextTrafficPermitted="true"').length - 1).toBe(1);
     expect(nsc).not.toContain('includeSubdomains="true"');
   });
-  it('the two …FromFileURLs flags are dropped; file access stays for the file:// fallback', () => {
+  it('the two …FromFileURLs flags are dropped; file access is off except the diagnostic fallback (v2.2.55 D2)', () => {
     const java = src('../../../nahc-android/app/src/main/java/com/nahc/clinic/MainActivity.java');
     // The CALLS are gone (the method name still appears in the class
     // javadoc, which records that the flags never fixed the file:// module
     // problem on a real phone — history, not a setting).
     expect(java).not.toContain('s.setAllowUniversalAccessFromFileURLs(true);');
     expect(java).not.toContain('s.setAllowFileAccessFromFileURLs(true);');
-    expect(java).toContain('s.setAllowFileAccess(true);');
+    expect(java).toContain('s.setAllowFileAccess(false);');
+    expect(java).toContain('s.setAllowContentAccess(false);');
+    expect(java).toContain('web.getSettings().setAllowFileAccess(true);');
     // The bridge is untouched (saveFile + sharePdf still exposed).
     expect(java).toContain('public boolean saveFile(');
     expect(java).toContain('public boolean sharePdf(');
@@ -295,7 +297,7 @@ describe('v2.2.27 (P3) — one search bar per page', () => {
   it('the global patient search is hidden on Medicines/Inventory and cleared on page change', () => {
     const layout = src('../components/ALGLayout.tsx');
     expect(layout).toContain("{page !== 'medicines' && page !== 'inventory' && (");
-    expect(layout).toContain("<div className=\"alg-find\">");
+    expect(layout).toContain('<div className="alg-find" ref={findRef}>');
     expect(layout).toContain("useEffect(() => { setQ(''); }, [page]);");
   });
 });
@@ -316,7 +318,8 @@ describe('v2.2.27 (P3) — tappable rows and 44px action buttons', () => {
   });
   it('whole inventory rows open the stock editor — except the row being edited', () => {
     const inv = src('../features/ALGInventory.tsx');
-    expect(inv).toContain('<tr key={i.id} onClick={() => { if (editId !== i.id) startEdit(i); }} className="alg-click">');
+    expect(inv).toContain('onClick={() => { if (editId !== i.id) startEdit(i); }} className="alg-click">');
+    expect(inv).toContain('tabIndex={0}');
     // v2.2.45 (item 2): Record in/out are ⋮ menu items now; the selection
     // checkbox stops the row click too (selecting must never open the
     // editor).
@@ -377,18 +380,18 @@ describe('v2.2.27 (P3) — file inputs have accessible labels', () => {
 
 describe('v2.2.27 — version bump', () => {
   it('the app version constant is 2.2.45', () => {
-    expect(ALG_APP_VERSION).toBe('2.2.54');
+    expect(ALG_APP_VERSION).toBe('2.2.55');
   });
   it('the manifest declares versionCode 46 / versionName 2.2.45', () => {
     const xml = src('../../../nahc-android/app/src/main/AndroidManifest.xml');
-    expect(xml).toContain('android:versionCode="56"');
-    expect(xml).toContain('android:versionName="2.2.54"');
+    expect(xml).toContain('android:versionCode="57"');
+    expect(xml).toContain('android:versionName="2.2.55"');
   });
   it('the web package version is 2.2.45 and the desktop package stays 2.2.30 until the 2.2.45 exe build (APK-only release)', () => {
-    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.54');
-    expect(JSON.parse(src('../../../nah-clinic-desktop/package.json')).version).toBe('2.2.54');
+    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.55');
+    expect(JSON.parse(src('../../../nah-clinic-desktop/package.json')).version).toBe('2.2.55');
   });
   it('the service-worker cache name is bumped to v2.2.42', () => {
-    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.54');
+    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.55');
   });
 });

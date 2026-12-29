@@ -159,14 +159,14 @@ describe('v2.2.44 — size-targeted image compression: the ladder + the 250 KB t
 });
 
 describe('v2.2.44 — version pins', () => {
-  it('the app version constant is 2.2.45', () => { expect(ALG_APP_VERSION).toBe('2.2.54'); });
+  it('the app version constant is 2.2.45', () => { expect(ALG_APP_VERSION).toBe('2.2.55'); });
   it('package.json and the manifest agree on 2.2.45 / versionCode 46', () => {
-    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.54');
+    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.55');
     const xml = src('../../../nahc-android/app/src/main/AndroidManifest.xml');
-    expect(xml).toContain('android:versionCode="56"');
-    expect(xml).toContain('android:versionName="2.2.54"');
+    expect(xml).toContain('android:versionCode="57"');
+    expect(xml).toContain('android:versionName="2.2.55"');
   });
   it('the service-worker cache name is bumped to v2.2.44', () => {
-    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.54');
+    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.55');
   });
 });

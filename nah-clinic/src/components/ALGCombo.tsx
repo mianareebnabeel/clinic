@@ -1,4 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import ALGIcon from './ALGIcons';
+import { algNormalizeSearchText } from '../utils/ALGSearch';
 
 export interface ALGComboOption {
   value: string;
@@ -40,14 +42,15 @@ interface Props {
  */
 const ALG_COMBO_ALIASES: Record<string, string> = { hr: 'hr', tab: 'tablet', tabs: 'tablet', syr: 'syrup', dil: 'drops' };
 export function algComboMatchScore(text: string, rawQuery: string): number {
-  const t = text.toLowerCase();
-  const q = rawQuery.trim().toLowerCase();
+  // B11: Urdu/Arabic letters and digits normalise before matching.
+  const t = algNormalizeSearchText(text);
+  const q = algNormalizeSearchText(rawQuery);
   if (!q) return 0;
   const at = t.indexOf(q);
   if (at >= 0) return at;
   const words = q.split(/\s+/).map(w => ALG_COMBO_ALIASES[w] ?? w);
   if (words.every(w => t.includes(w))) return 1000;
-  const compact = (s: string) => s.replace(/[^a-z0-9]/g, '');
+  const compact = (s: string) => s.replace(/[^a-z0-9\u0600-\u06FF]/g, '');
   if (compact(t).includes(compact(q))) return 2000;
   if (compact(q).length >= 5) {
     let i = 0;
@@ -136,11 +139,16 @@ export default function ALGCombo({ options, value, onChange, placeholder = 'Choo
         onFocus={() => setOpen(true)} onClick={() => setOpen(true)} onChange={e => { setQ(e.target.value); setOpen(true); }} onKeyDown={key}
         // Close when focus leaves by keyboard too (Tab) — option clicks
         // preventDefault on mousedown, so they never blur the input first.
-        onBlur={() => { setOpen(false); setQ(''); }} />
+        onBlur={e => {
+          // A22: Tab can reach the clear button without the dropdown
+          // closing under it first.
+          if (root.current?.contains(e.relatedTarget as Node)) return;
+          setOpen(false); setQ('');
+        }} />
       {open && q
-        ? <button type="button" className="alg-combo-x" aria-label="Clear search" onMouseDown={e => e.preventDefault()} onClick={() => setQ('')}>×</button>
-        : value && !open && <button type="button" className="alg-combo-x" aria-label="Clear" onMouseDown={e => e.preventDefault()} onClick={() => { onChange(''); }}>×</button>}
-      <span className="alg-combo-caret" aria-hidden="true">▾</span>
+        ? <button type="button" className="alg-combo-x" aria-label="Clear search" onMouseDown={e => e.preventDefault()} onClick={() => setQ('')}><ALGIcon name="close" size={16} /></button>
+        : value && !open && <button type="button" className="alg-combo-x" aria-label="Clear" onMouseDown={e => e.preventDefault()} onClick={() => { onChange(''); }}><ALGIcon name="close" size={16} /></button>}
+      <span className="alg-combo-caret" aria-hidden="true"><ALGIcon name="chevronDown" size={16} /></span>
       {open && (
         <ul id={id} role="listbox" ref={list} className="alg-combo-list">
           {countText && countText(shown.length, filtered.length) && <li className="alg-combo-count" aria-hidden="true">{countText(shown.length, filtered.length)}</li>}

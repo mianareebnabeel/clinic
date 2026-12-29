@@ -49,19 +49,19 @@ export function algFriendlyAuthError(message: string): string {
   if (m.includes('failed to fetch') || m.includes('network') || m.includes('fetch'))
     return 'Could not reach the server. Check your internet connection and try again.';
   if (m.includes('too many requests')) return 'Too many sign-in attempts. Wait a few minutes and try again.';
-  return message || 'Sign-in failed. Please try again.';
+  return 'Sign-in failed. Please try again.';
 }
 
 /** Friendly wording for a sync failure (shown in the sync indicator, never a crash). */
 export function algFriendlySyncError(message: string): string {
   const m = message.toLowerCase();
   if (m.includes('could not find the table') || m.includes('pgrst205') || m.includes('schema cache'))
-    return 'Cloud tables are not created yet. Run the SQL file in the Supabase dashboard (SQL Editor), then Sync again.';
+    return 'Cloud storage is not ready yet. Please contact the clinic owner, then Sync again.';
   if (m.includes('failed to fetch') || m.includes('network') || m.includes('fetch'))
     return 'No internet connection. Your data is saved on this device and will sync when you are back online.';
   if (m.includes('jwt') || m.includes('not authenticated') || m.includes('row-level security'))
     return 'Your login has expired. Log out and sign in again.';
-  return message || 'Sync failed. Your data is safe on this device; it will retry later.';
+  return 'Sync failed. Your data is safe on this device; it will retry later.';
 }
 
 export async function algSignIn(email: string, password: string): Promise<{ ok: boolean; error?: string }> {

@@ -41,6 +41,7 @@ export function algSaveTemplate(db: ALGDb, t: ALGDietContent & { id?: string; ca
   const err = algValidateContent(t); if (err) throw new Error(err);
   const body = algCleanContent(t); const now = new Date().toISOString();
   const prev = t.id ? db.dietTemplates.find(x => x.id === t.id) : undefined;
+  if (t.id && !prev) throw new Error('This diet template no longer exists. It may have been deleted on another device.');
   const template: ALGDietTemplate = { ...body, id: prev?.id ?? algGenId('dt'), category: t.category.trim(), builtin: prev?.builtin, createdAt: prev?.createdAt ?? now, updatedAt: now };
   return { db: { ...db, dietTemplates: prev ? db.dietTemplates.map(x => (x.id === prev.id ? template : x)) : [...db.dietTemplates, template] }, template };
 }
@@ -64,6 +65,7 @@ export function algAssignDiet(db: ALGDb, patientId: string, templateId: string, 
 }
 
 export function algUpdateAssignment(db: ALGDb, id: string, content: ALGDietContent, language: ALGDietLanguage): ALGDb {
+  if (!db.dietAssignments.some(a => a.id === id)) throw new Error('This diet chart no longer exists. It may have been removed on another device.');
   const err = algValidateContent(content); if (err) throw new Error(err);
   return { ...db, dietAssignments: db.dietAssignments.map(a => (a.id === id ? { ...a, content: algCleanContent(content), language } : a)) };
 }

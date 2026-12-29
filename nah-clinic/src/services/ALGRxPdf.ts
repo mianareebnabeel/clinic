@@ -2,7 +2,7 @@ import { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
 import type { ALGDb, ALGRxLanguage } from '../types/ALGTypes';
 import { algPrintHtml, type ALGPrintPaperSize } from './ALGPrintService';
-import { ALG_RX_CSS, ALG_RX_FIT_LEVELS, ALG_RX_UR_CSS, algRxBottom, algRxDiagVitals, algRxDiscountRow, algRxFeeBlock, algRxFitBottomMm, algRxFitClass, algRxHeader, algRxInstructions, algRxMaxMoneyLenForView, algRxOverflowDetails, algRxPatientBlock, algRxPrintOf, algRxRows, algRxSign, algRxSubtotalAmount, algRxTableOpen, algRxPrintedTotalAmount, algRxTotalRow, algRxViewLanguage, type ALGRxView } from './ALGRxTemplate';
+import { ALG_RX_CSS, ALG_RX_FIT_LEVELS, ALG_RX_UR_CSS, algRxBottom, algRxDiagVitals, algRxDiscountRow, algRxFeeBlock, algRxFitBottomMm, algRxFitClass, algRxHeader, algRxInstructions, algRxMaxMoneyLenForView, algRxOverflowDetails, algRxPaidRows, algRxPatientBlock, algRxPrintOf, algRxRoundingNote, algRxRows, algRxSign, algRxSubtotalAmount, algRxTableOpen, algRxPrintedTotalAmount, algRxTotalRow, algRxViewLanguage, type ALGRxView } from './ALGRxTemplate';
 import { algBuildBillPages } from './ALGBillPdf';
 
 const MM = 96 / 25.4;
@@ -127,8 +127,12 @@ function algBuildRxPagesAt(v: ALGRxView, fit: number, lang: ALGRxLanguage): { pa
   }
   // C2/P1: dose/frequency text that cannot fit in the one-line cells is printed
   // in full here, below the table — it flows to a new page like any other block.
+  const paidHtml = algRxPaidRows(v, total);
+  if (paidHtml) { const holder = document.createElement('table'); holder.innerHTML = paidHtml; Array.from(holder.querySelectorAll('tr')).forEach(tr => place(tr as HTMLElement, 'row')); }
   const det = algRxOverflowDetails(v);
   if (det) place(toNode(det, 'div'), 'block');
+  const rounding = algRxRoundingNote(v);
+  if (rounding) place(toNode(rounding, 'div'), 'block');
   const fee = algRxFeeBlock(v), ins = algRxInstructions(v);
   if (fee) place(toNode(fee, 'div'), 'block');
   if (ins) place(toNode(ins, 'div'), 'block');

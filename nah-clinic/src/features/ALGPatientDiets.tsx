@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { ALGDb, ALGDietAssignment, ALGDietContent, ALGDietLanguage, ALGPatient } from '../types/ALGTypes';
 import { algAssignDiet, algClone, algPatientDiets, algRemoveAssignment, algUpdateAssignment } from '../services/ALGDietService';
 import ALGDietEditor from './ALGDietEditor';
@@ -6,6 +6,8 @@ import ALGDietOutput from './ALGDietOutput';
 const algToast = (message: string, actionLabel?: string, onAction?: () => void) => window.dispatchEvent(new CustomEvent('alg-toast', { detail: { message, actionLabel, onAction } }));
 const algFmtDate = (iso?: string) => { if (!iso) return '—'; const d = new Date(`${iso}T12:00`); return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); };
 
+import { algUndoOf } from '../utils/ALGUndo';
+import { algCancelDirty, useBusyGuard, useDirtyForm } from '../utils/ALGBusyGuard';
 import '../styles/ALGDiet.css';
 
 export default function ALGPatientDiets({ db, patient, onChange }: { db: ALGDb; patient: ALGPatient; onChange: (d: ALGDb) => void }) {
@@ -14,13 +16,18 @@ export default function ALGPatientDiets({ db, patient, onChange }: { db: ALGDb; 
   const [editing, setEditing] = useState<{ id: string; content: ALGDietContent; language: ALGDietLanguage }>();
   const [langOverride, setLangOverride] = useState<Record<string, ALGDietLanguage>>({});
 
-  function assign() {
+  const guard = useBusyGuard();
+  const baselineRef = useRef('');
+  const editDirty = !!editing && JSON.stringify(editing) !== baselineRef.current;
+  useDirtyForm('diet-editor', editDirty);
+  useDirtyForm('diet-assign', !!tplId);
+  function assign() { guard.run(() => {
     try { onChange(algAssignDiet(db, patient.id, tplId, newLang).db); setTplId(''); setErr(''); algToast(`Diet chart added for ${patient.name}.`); } catch (e) { setErr((e as Error).message); }
-  }
-  function saveEdit() {
+  }); }
+  function saveEdit() { guard.run(() => {
     if (!editing) return;
-    try { onChange(algUpdateAssignment(db, editing.id, editing.content, editing.language)); setEditing(undefined); setErr(''); } catch (e) { setErr((e as Error).message); }
-  }
+    try { onChange(algUpdateAssignment(db, editing.id, editing.content, editing.language)); setEditing(undefined); setErr(''); algToast('Diet chart saved.'); } catch (e) { setErr((e as Error).message); }
+  }); }
 
   return (
     <div>
@@ -32,7 +39,7 @@ export default function ALGPatientDiets({ db, patient, onChange }: { db: ALGDb; 
           <select className="alg-select" value={newLang} onChange={e => setNewLang(e.target.value as ALGDietLanguage)}>
             <option value="both">English + Urdu</option><option value="en">English</option><option value="ur">اردو (Urdu)</option></select></label>
         {err && <em className="alg-err alg-wide" role="alert">{err}</em>}
-        <div className="alg-wide"><button className="alg-btn" disabled={!tplId} onClick={assign}>Add diet chart</button>{!tplId && <span className="alg-hint"> Choose a template first.</span>}</div>
+        <div className="alg-wide"><button className="alg-btn" disabled={!tplId || guard.busy} onClick={assign}>Add diet chart</button>{!tplId && <span className="alg-hint"> Choose a template first.</span>}</div>
       </div>
 
       {editing && (
@@ -41,8 +48,8 @@ export default function ALGPatientDiets({ db, patient, onChange }: { db: ALGDb; 
           <p>Changes here apply only to {patient.name}. The template stays as it is.</p>
           <ALGDietEditor value={editing.content} onChange={content => setEditing({ ...editing, content })} />
           <div className="alg-row" style={{ marginTop: '1rem' }}>
-            <button className="alg-btn" onClick={saveEdit}>Save changes</button>
-            <button className="alg-btn alg-ghost" onClick={() => setEditing(undefined)}>Cancel</button></div>
+            <button className="alg-btn" disabled={guard.busy} onClick={saveEdit}>{guard.busy ? 'Saving…' : 'Save changes'}</button>
+            <button className="alg-btn alg-ghost" onClick={() => algCancelDirty(editDirty, () => setEditing(undefined))}>Cancel</button></div>
         </div>
       )}
 
@@ -58,8 +65,8 @@ export default function ALGPatientDiets({ db, patient, onChange }: { db: ALGDb; 
                 <ALGDietOutput content={a.content} language={language} onLanguage={l => setLangOverride({ ...langOverride, [a.id]: l })} patient={patient} startDate={a.startDate}
                   fileName={`diet-${patient.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}-${a.startDate}.pdf`} />
                 <div className="alg-actions">
-                  <button className="alg-btn alg-sm alg-ghost" onClick={() => setEditing({ id: a.id, content: algClone(a.content), language })}>Edit for this patient</button>
-                  <button className="alg-btn alg-sm alg-btn-danger-ghost" onClick={() => { if (window.confirm('Remove this chart from the patient?')) { const before = db; onChange(algRemoveAssignment(db, a.id)); algToast('Diet chart removed.', 'Undo', () => onChange(before)); } }}>Remove</button>
+                  <button className="alg-btn alg-sm alg-ghost" onClick={() => { const e = { id: a.id, content: algClone(a.content), language }; baselineRef.current = JSON.stringify(e); setEditing(e); }}>Edit for this patient</button>
+                  <button className="alg-btn alg-sm alg-btn-danger-ghost" onClick={() => { if (window.confirm('Remove this chart from the patient?')) { const before = db; const after = algRemoveAssignment(db, a.id); onChange(after); algToast('Diet chart removed.', 'Undo', algUndoOf(before, after, onChange)); } }}>Remove</button>
                 </div>
               </div>
             );

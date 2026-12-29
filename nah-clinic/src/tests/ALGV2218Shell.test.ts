@@ -82,13 +82,18 @@ describe('U1 — unsaved-draft registry', () => {
 
 describe('C3 — logout clears the local clinic data', () => {
   it('the key list is exactly the clinic-data keys (v2.2.20 adds the Rx draft key — a draft holds patient data, so logout clears it too; v2.2.37 adds the waiting age/gender fill; v2.2.39 adds the Aria chat + the carried document; v2.2.41 adds the threads record)', () => {
+    // v2.2.55 (D3): legacy patient-data keys and dashboard checklist keys
+    // clear on logout too — the dialog promises every trace goes.
     expect([...ALG_LOCAL_DATA_KEYS]).toEqual([
       'nahClinicData_v2', 'nahClinicDirty_v1', 'nahClinicData_beforeImport', 'nahClinicData_corruptCopy', 'nahClinicRxDraft_v1',
       'nahClinicPendingPatientFill_v1', 'nahClinicAssistantChat_v1', 'nahClinicAssistantLastFile_v1', 'nahClinicAssistantThreads_v1',
+      'naseemClinicData_v1', 'nahClinicData_legacyCopy',
+      'nahClinicDashboardShown_v3', 'nahClinicDashboardHidden_v1', 'nahClinicDashboardShown_v2',
+      'alg-last-backup-at',
     ]);
   });
 
-  it('removes only the clinic-data keys, keeping theme, session and legacy keys', () => {
+  it('removes clinic-data and legacy keys, keeping theme and session', () => {
     const s = memStorage();
     for (const k of ALG_LOCAL_DATA_KEYS) s.setItem(k, '{"patients":[]}');
     s.setItem('nahClinicTheme', 'dark');
@@ -99,8 +104,8 @@ describe('C3 — logout clears the local clinic data', () => {
     for (const k of ALG_LOCAL_DATA_KEYS) expect(s.getItem(k)).toBeNull();
     expect(s.getItem('nahClinicTheme')).toBe('dark');
     expect(s.getItem('sb-fghttqedbwqfkigvfwcz-auth-token')).not.toBeNull();
-    expect(s.getItem('naseemClinicData_v1')).not.toBeNull();
-    expect(s.getItem('nahClinicData_legacyCopy')).not.toBeNull();
+    expect(s.getItem('naseemClinicData_v1')).toBeNull();
+    expect(s.getItem('nahClinicData_legacyCopy')).toBeNull();
   });
 
   it('keeps clearing when one remove throws', () => {

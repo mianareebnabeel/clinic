@@ -449,6 +449,19 @@ function parseDietMeals(v: unknown): { name: ALGAssistantBilingualText; time?: s
 }
 
 /** The JSON envelope, parsed defensively: the Edge Function already returns structured data, but a bad response must never crash the chat. */
+
+/**
+ * F9 output guard: Aria must not diagnose or direct treatment. When a
+ * reply slips into that phrasing, a plain note is appended so the doctor
+ * reads it as information to check, never as an instruction. Legitimate
+ * summaries (visits, prices, counts) do not match and pass untouched.
+ */
+export function algGuardAriaReply(reply: string): string {
+  const directive = /\b(you have|the patient has|diagnosis is|diagnosed with|i prescribe|prescribe|take \d|should take|start taking|stop taking|treatment is|you must take)\b/i;
+  if (!directive.test(reply)) return reply;
+  return `${reply}\n\nNote: Aria does not diagnose or prescribe. Please check this against your own clinical judgement before acting.`;
+}
+
 export function algParseAssistantReply(data: unknown): { envelope: ALGAssistantEnvelope } | { error: string } {
   let obj: unknown = data;
   if (typeof obj === 'string') {
@@ -460,9 +473,10 @@ export function algParseAssistantReply(data: unknown): { envelope: ALGAssistantE
   }
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return { error: 'Aria gave an answer I could not use. Please ask again.' };
   const o = obj as Record<string, unknown>;
-  const reply = clean(o.reply);
+  const reply = algGuardAriaReply(clean(o.reply).slice(0, 8000));
   if (!reply) return { error: 'Aria gave an empty answer. Please ask again.' };
-  const rawActions = Array.isArray(o.actions) ? o.actions : [];
+  // F11: hard caps — a runaway reply can never propose hundreds of writes.
+  const rawActions = Array.isArray(o.actions) ? o.actions.slice(0, 20) : [];
   const actions: ALGAssistantAction[] = [];
   for (const a of rawActions) {
     if (!a || typeof a !== 'object') continue;
@@ -515,7 +529,7 @@ export function algParseAssistantReply(data: unknown): { envelope: ALGAssistantE
     } else if (t === 'save_template') {
       const name = clean(r.name).slice(0, 120);
       if (!name) continue;
-      const items = Array.isArray(r.items) ? r.items.map(parseMedicineLine).filter((x): x is ALGAssistantMedicineLine => x !== undefined) : [];
+      const items = Array.isArray(r.items) ? r.items.slice(0, 50).map(parseMedicineLine).filter((x): x is ALGAssistantMedicineLine => x !== undefined) : [];
       actions.push({
         type: 'save_template', name,
         rxNumber: clean(r.rxNumber) || undefined,
@@ -528,8 +542,8 @@ export function algParseAssistantReply(data: unknown): { envelope: ALGAssistantE
       if (!patientName || !title) continue;
       const meals = parseDietMeals(r.meals);
       if (meals.length === 0) continue;
-      const dos = Array.isArray(r.dos) ? r.dos.map(parseBilingual).filter((x): x is ALGAssistantBilingualText => x !== undefined) : [];
-      const donts = Array.isArray(r.donts) ? r.donts.map(parseBilingual).filter((x): x is ALGAssistantBilingualText => x !== undefined) : [];
+      const dos = Array.isArray(r.dos) ? r.dos.slice(0, 20).map(parseBilingual).filter((x): x is ALGAssistantBilingualText => x !== undefined) : [];
+      const donts = Array.isArray(r.donts) ? r.donts.slice(0, 20).map(parseBilingual).filter((x): x is ALGAssistantBilingualText => x !== undefined) : [];
       actions.push({
         type: 'create_diet_plan', patientName, title, meals,
         language: clean(r.language) || undefined,
@@ -601,7 +615,7 @@ export function algParseAssistantReply(data: unknown): { envelope: ALGAssistantE
     } else if (t === 'create_visit') {
       const patientName = clean(r.patientName);
       if (!patientName) continue;
-      const medicines = Array.isArray(r.medicines) ? r.medicines.map(parseMedicineLine).filter((x): x is ALGAssistantMedicineLine => x !== undefined) : [];
+      const medicines = Array.isArray(r.medicines) ? r.medicines.slice(0, 50).map(parseMedicineLine).filter((x): x is ALGAssistantMedicineLine => x !== undefined) : [];
       if (medicines.length === 0 && !clean(r.complaint) && !clean(r.diagnosis)) continue;
       actions.push({
         type: 'create_visit', patientName, medicines,
@@ -1439,7 +1453,7 @@ export function algFriendlyAssistantError(error: unknown): string {
   const e = error as { message?: string; status?: number; context?: { status?: number } } | null;
   const status = typeof e?.status === 'number' ? e.status : typeof e?.context?.status === 'number' ? e.context.status : undefined;
   const m = String(e?.message ?? error ?? '').toLowerCase();
-  if (status === 404 || m.includes('function not found') || m.includes('404')) return 'Aria is not set up yet — the Edge Function is not deployed. Ask Muse for the setup steps.';
+  if (status === 404 || m.includes('function not found') || m.includes('404')) return 'Aria is not available right now. Please contact the clinic owner, or try again later.';
   if (status === 401 || m.includes('jwt') || m.includes('not authenticated') || m.includes('invalid token')) return 'Your login has expired. Log out and sign in again, then try Aria.';
   if (status === 429 || m.includes('429') || m.includes('too many requests') || m.includes('quota')) return 'Aria is busy right now. Wait a minute and try again.';
   // v2.2.38: supabase-js's FunctionsFetchError says "Failed to send a
@@ -1447,7 +1461,17 @@ export function algFriendlyAssistantError(error: unknown): string {
   // fetch'/'network'/'fetch', so it used to fall through and show raw
   // (seen live 2026-11-17). It is a network failure like the rest.
   if (m.includes('failed to fetch') || m.includes('failed to send a request') || m.includes('network') || m.includes('fetch')) return 'Could not reach Aria. Check your internet connection and try again.';
-  return String(e?.message ?? '') || 'Aria could not answer. Please try again.';
+  // Owner-actionable failures in plain words — provider names, secret
+  // names and raw provider text never reach the screen (D25/F10).
+  if (status === 402 || m.includes('credits are finished') || m.includes('insufficient credits')) return 'Aria\u2019s AI credits are finished. Please contact the clinic owner to top up.';
+  if (m.includes('_api_key') || m.includes('is not set on this function')) return 'Aria is not available right now. Please contact the clinic owner to finish the setup.';
+  if (m.includes('rejected the request') || m.includes('api key not valid') || m.includes('no auth credentials')) return 'Aria could not answer because the AI service rejected the request. Please contact the clinic owner.';
+  // The proxy's own already-friendly sentences pass through; anything
+  // carrying provider or internal detail does not.
+  const rawText = String(e?.message ?? '').trim();
+  if (/^Aria\b/.test(rawText) && rawText.length <= 300
+    && !/gemini|openrouter|api_key|edge function|supabase|model/i.test(rawText)) return rawText;
+  return 'Aria could not answer. Please try again.';
 }
 
 /**

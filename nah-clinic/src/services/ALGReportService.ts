@@ -1,9 +1,9 @@
 import type { ALGDb, ALGPrescription, ALGVisitType } from '../types/ALGTypes';
 import { algChargeableFee, algDiscountAmount, algGrandTotal, algWaivedFeeAmount } from './ALGDiscount';
-import { algRxPaid } from './ALGPatientService';
 import { algVisitType } from './ALGPrescriptionService';
 import { algInRange, type ALGRange } from './ALGMonitoringService';
 import { algNum } from '../utils/ALGUtils';
+import { algMatchesSearch } from '../utils/ALGSearch';
 
 /**
  * One prescription's money, split into its parts: the pre-discount subtotal
@@ -33,29 +33,36 @@ function algBilled(rx: ALGPrescription): number {
 /* ---------- Daily visit register ---------- */
 export interface ALGRegRow {
   visitId: string; rxId: string; date: string; rxNumber: string; patientId: string; patientName: string; patientCode: string; contact: string;
-  summary: string; medCount: number; billed: number; paid: number; due: number; firstVisit: boolean; visitType: ALGVisitType;
+  summary: string; medCount: number; billed: number; paid: number; due: number; credit: number; firstVisit: boolean; visitType: ALGVisitType;
 }
 
 export function algRegisterRows(db: ALGDb, range: ALGRange, query = ''): ALGRegRow[] {
-  const q = query.trim().toLowerCase();
   const firstDate = new Map<string, string>();
   db.visits.forEach(v => { const f = firstDate.get(v.patientId); if (!f || v.date < f) firstDate.set(v.patientId, v.date); });
+  const rxById = new Map(db.prescriptions.map(r => [r.id, r]));
+  const patientById = new Map(db.patients.map(p => [p.id, p]));
+  const paidByRx = new Map<string, number>();
+  for (const p of db.payments) paidByRx.set(p.rxId, (paidByRx.get(p.rxId) ?? 0) + p.amount);
   const rows: ALGRegRow[] = [];
   for (const v of algInRange(db.visits, range)) {
-    const rx = db.prescriptions.find(r => r.id === v.rxId); const p = db.patients.find(x => x.id === v.patientId);
+    const rx = v.rxId ? rxById.get(v.rxId) : undefined; const p = patientById.get(v.patientId);
     if (!rx || !p) continue;
-    const billed = algBilled(rx), paid = algRxPaid(db, rx.id);
-    const hay = [p.name, p.patientCode, p.contact, rx.rxNumber, rx.diagnosis, rx.complaint, ...rx.medicines.map(m => String(m.name ?? ''))].join(' ').toLowerCase();
-    if (q && !hay.includes(q)) continue;
+    const billed = algBilled(rx), paid = paidByRx.get(rx.id) ?? 0;
+    const hay = [p.name, p.patientCode, p.contact, rx.rxNumber, rx.diagnosis, rx.complaint, ...rx.medicines.map(m => String(m.name ?? ''))].join(' ');
+    if (query.trim() && !algMatchesSearch(hay, query)) continue;
     rows.push({ visitId: v.id, rxId: rx.id, date: v.date, rxNumber: rx.rxNumber, patientId: p.id, patientName: p.name, patientCode: p.patientCode, contact: p.contact,
-      summary: rx.diagnosis || rx.complaint || '', medCount: rx.medicines.length, billed, paid, due: Math.max(0, billed - paid), firstVisit: firstDate.get(p.id) === v.date, visitType: algVisitType(rx) });
+      summary: rx.diagnosis || rx.complaint || '', medCount: rx.medicines.length, billed, paid, due: Math.max(0, billed - paid), credit: Math.max(0, paid - billed), firstVisit: firstDate.get(p.id) === v.date, visitType: algVisitType(rx) });
   }
   return rows.sort((a, b) => b.date.localeCompare(a.date) || b.rxNumber.localeCompare(a.rxNumber));
 }
 
 export function algRegisterSummary(rows: ALGRegRow[]) {
-  return { visits: rows.length, patients: new Set(rows.map(r => r.patientId)).size, newPatients: rows.filter(r => r.firstVisit).length,
-    billed: rows.reduce((s, r) => s + r.billed, 0), paid: rows.reduce((s, r) => s + r.paid, 0), due: rows.reduce((s, r) => s + r.due, 0) };
+  // New patients = distinct people whose first visit is in the rows (B7):
+  // two visits on a first day are one new patient, not two.
+  return { visits: rows.length, patients: new Set(rows.map(r => r.patientId)).size,
+    newPatients: new Set(rows.filter(r => r.firstVisit).map(r => r.patientId)).size,
+    billed: rows.reduce((s, r) => s + r.billed, 0), paid: rows.reduce((s, r) => s + r.paid, 0),
+    due: rows.reduce((s, r) => s + r.due, 0), credit: rows.reduce((s, r) => s + (r.credit ?? 0), 0) };
 }
 
 /* ---------- Daily summary (v2.2.15) ---------- */
@@ -103,16 +110,20 @@ export interface ALGLedgerRow { date: string; kind: 'charge' | 'payment'; patien
 
 /** Charges (bill at the visit date) and payments, linked to patient and prescription. With a patient chosen, a running balance is added. */
 export function algLedger(db: ALGDb, range: ALGRange, patientId = ''): ALGLedgerRow[] {
-  const name = (id: string) => db.patients.find(p => p.id === id)?.name ?? 'Unknown';
+  const patientById = new Map(db.patients.map(p => [p.id, p]));
+  const rxById = new Map(db.prescriptions.map(r => [r.id, r]));
+  const name = (id: string) => patientById.get(id)?.name ?? 'Unknown patient (needs checking)';
   const rows: ALGLedgerRow[] = [];
   db.prescriptions.filter(r => !patientId || r.patientId === patientId).forEach(r => {
     const billed = algBilled(r); if (billed <= 0) return;
     rows.push({ date: r.date, kind: 'charge', patientId: r.patientId, patientName: name(r.patientId), rxNumber: r.rxNumber, method: '', charge: billed, payment: 0, note: '' });
   });
   db.payments.filter(p => !patientId || p.patientId === patientId).forEach(p => {
-    const rx = db.prescriptions.find(r => r.id === p.rxId);
+    const rx = rxById.get(p.rxId);
     rows.push({ date: p.date, kind: 'payment', patientId: p.patientId, patientName: name(p.patientId), rxNumber: rx?.rxNumber ?? '', method: p.method, charge: 0, payment: p.amount,
-      note: p.migrated ? 'Carried over from old app (date = visit date)' : p.note });
+      // Orphan payment (B6): flagged in the ledger, never silently dropped.
+      note: !rx ? 'Payment with no matching prescription (needs checking)'
+        : p.migrated ? 'Carried over from old app (date = visit date)' : p.note });
   });
   rows.sort((a, b) => a.date.localeCompare(b.date) || (a.kind === b.kind ? 0 : a.kind === 'charge' ? -1 : 1));
   if (patientId) { let bal = 0; rows.forEach(r => { bal += r.charge - r.payment; r.balance = bal; }); }
@@ -129,8 +140,9 @@ export function algDailyFinance(db: ALGDb, range: ALGRange): ALGDayRow[] {
   // whose prescription is missing is skipped, like the register does.
   // v2.2.19 (m17): discounts and waived fees are summed per day too, so
   // Finance can finally report what the clinic chose not to charge.
+  const rxById = new Map(db.prescriptions.map(r => [r.id, r]));
   algInRange(db.visits, range).forEach(v => {
-    const rx = db.prescriptions.find(r => r.id === v.rxId);
+    const rx = v.rxId ? rxById.get(v.rxId) : undefined;
     if (!rx) return;
     const parts = algRxMoneyParts(rx);
     const x = get(v.date);
@@ -148,19 +160,51 @@ export interface ALGDueRow { patientId: string; patientName: string; patientCode
 /** Everyone who still owes money, all time. Largest balance first. */
 export function algOutstanding(db: ALGDb): ALGDueRow[] {
   const m = new Map<string, ALGDueRow>();
+  const patientById = new Map(db.patients.map(p => [p.id, p]));
+  const paidByRx = new Map<string, number>();
+  for (const p of db.payments) paidByRx.set(p.rxId, (paidByRx.get(p.rxId) ?? 0) + p.amount);
   db.prescriptions.forEach(r => {
-    const due = Math.max(0, algBilled(r) - algRxPaid(db, r.id)); if (due <= 0) return;
-    const p = db.patients.find(x => x.id === r.patientId); if (!p) return;
+    const due = Math.max(0, algBilled(r) - (paidByRx.get(r.id) ?? 0)); if (due <= 0) return;
+    const p = patientById.get(r.patientId); if (!p) return;
     const x = m.get(p.id) ?? { patientId: p.id, patientName: p.name, patientCode: p.patientCode, contact: p.contact, visits: 0, due: 0, oldest: r.date };
     x.visits++; x.due += due; if (r.date < x.oldest) x.oldest = r.date; m.set(p.id, x);
   });
   return [...m.values()].sort((a, b) => b.due - a.due);
 }
+/** Patients in credit (paid more than billed), all time (B5). */
+export function algCreditRows(db: ALGDb): ALGDueRow[] {
+  const m = new Map<string, ALGDueRow>();
+  const patientById = new Map(db.patients.map(p => [p.id, p]));
+  const paidByRx = new Map<string, number>();
+  for (const p of db.payments) paidByRx.set(p.rxId, (paidByRx.get(p.rxId) ?? 0) + p.amount);
+  db.prescriptions.forEach(r => {
+    const credit = Math.max(0, (paidByRx.get(r.id) ?? 0) - algBilled(r)); if (credit <= 0) return;
+    const p = patientById.get(r.patientId); if (!p) return;
+    const x = m.get(p.id) ?? { patientId: p.id, patientName: p.name, patientCode: p.patientCode, contact: p.contact, visits: 0, due: 0, oldest: r.date };
+    x.visits++; x.due += credit; if (r.date < x.oldest) x.oldest = r.date; m.set(p.id, x);
+  });
+  return [...m.values()].sort((a, b) => b.due - a.due);
+}
+
+/** Records that do not join up (B6): flagged for checking, never hidden. */
+export function algOrphanReport(db: ALGDb): { rxWithoutPatient: number; paymentsWithoutRx: number; visitsWithoutRx: number; rxWithoutVisit: number } {
+  const patientIds = new Set(db.patients.map(p => p.id));
+  const rxIds = new Set(db.prescriptions.map(r => r.id));
+  const visitRxIds = new Set(db.visits.map(v => v.rxId).filter(Boolean));
+  return {
+    rxWithoutPatient: db.prescriptions.filter(r => !patientIds.has(r.patientId)).length,
+    paymentsWithoutRx: db.payments.filter(p => !rxIds.has(p.rxId)).length,
+    visitsWithoutRx: db.visits.filter(v => !v.rxId || !rxIds.has(v.rxId)).length,
+    rxWithoutVisit: db.prescriptions.filter(r => !visitRxIds.has(r.id)).length,
+  };
+}
+
 export function algFinanceTotals(db: ALGDb, range: ALGRange) {
   const days = algDailyFinance(db, range);
   return { billed: days.reduce((s, d) => s + d.billed, 0), collected: days.reduce((s, d) => s + d.collected, 0), visits: days.reduce((s, d) => s + d.visits, 0),
     discounts: days.reduce((s, d) => s + d.discounts, 0), waived: days.reduce((s, d) => s + d.waived, 0),
-    outstandingAll: algOutstanding(db).reduce((s, d) => s + d.due, 0) };
+    outstandingAll: algOutstanding(db).reduce((s, d) => s + d.due, 0),
+    creditAll: algCreditRows(db).reduce((s, d) => s + d.due, 0) };
 }
 
 /** CSV with quotes escaped. Cells that start with = + - @ get a leading ' so spreadsheets never run them as formulas. */

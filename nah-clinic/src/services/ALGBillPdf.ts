@@ -6,7 +6,7 @@ import { ALG_CLINIC, algResolveClinic } from './ALGClinicInfo';
 import { ALG_RX_FIT_LEVELS, algRxFitBottomMm, algRxFitClass } from './ALGRxTemplate';
 import {
   ALG_BILL_CSS, algBillBottom, algBillDiscountRow, algBillFeeRow, algBillHead, algBillMaxMoneyLen, algBillPaymentSection, algBillQr, algBillRows,
-  algBillTableOpen, algBillTotal, algBillTotalRow, algBillWaivedFeeRow, algResolvePayment, type ALGBillView,
+  algBillOverflowDetails, algBillPaidRows, algBillTableOpen, algBillTotal, algBillTotalRow, algBillWaivedFeeRow, algResolvePayment, type ALGBillView,
 } from './ALGBillTemplate';
 
 const MM = 96 / 25.4;
@@ -38,6 +38,7 @@ export async function algBuildBillPages(db: ALGDb, rx: ALGPrescription, patient:
     patient, rx, payment,
     qr: await algBillQr(payment),
     hideNames: hideNames ?? !!rx.hideNames,
+    paidAmount: (db.payments || []).filter(pay => pay.rxId === rx.id).reduce((sum, pay) => sum + (Number(pay.amount) || 0), 0),
   };
   ensureStyle();
   let last: { pages: HTMLElement[]; dispose: () => void } | null = null;
@@ -105,7 +106,12 @@ function algBuildBillPagesAt(v: ALGBillView, fit: number): { pages: HTMLElement[
       const last = rowsOnPg[rowsOnPg.length - 1];
       if (last && rowsOnPg.length > 1) { totalRow.remove(); last.remove(); pg = newPage(); tbody(pg).appendChild(last); tbody(pg).appendChild(totalRow); pg.count = 2; }
     }
-    place(toNode(algBillPaymentSection(v), 'div'), 'block');
+    const paidHtml = algBillPaidRows(v);
+    if (paidHtml) { const holder = document.createElement('table'); holder.innerHTML = paidHtml; Array.from(holder.querySelectorAll('tr')).forEach(tr => place(tr as HTMLElement, 'row')); }
+    const billDet = algBillOverflowDetails(v);
+    if (billDet) place(toNode(billDet, 'div'), 'block');
+    const paySection = algBillPaymentSection(v);
+    if (paySection) place(toNode(paySection, 'div'), 'block');
 
     pages.forEach((p, i) => { const note = pages.length > 1 ? `Page ${i + 1} of ${pages.length}` : ''; const b = document.createElement('div'); b.innerHTML = algBillBottom(v, note); p.el.appendChild(b.firstElementChild!); });
 

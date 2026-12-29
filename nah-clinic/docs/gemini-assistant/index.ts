@@ -49,10 +49,12 @@
 // On failure it returns { error: "<friendly message>" } with an HTTP
 // status the app translates (see geminiError / openRouterError).
 //
-// NO allowlist: the app may send any system prompt, any tools, any
-// generation config. That is deliberate — this is one clinic, one
-// signed-in user, his own API keys, and JWT verification stays ON
-// (the default), so only the signed-in clinic user can call it at all.
+// Allowlist (v2.2.55, deep-audit F10): only the models the app actually
+// sends may be requested, and every part of the request is size-capped,
+// so a stolen session cannot spend the owner's keys on other models or
+// huge payloads. JWT verification stays ON (the default), so only the
+// signed-in clinic user can call it at all. When the app's model chain
+// changes (ALGAriaPrompts.ts), update ALLOWED_MODELS here and redeploy.
 //
 // SECRETS (Edge Functions → Secrets, set by the clinic owner):
 //   GEMINI_API_KEY      — from Google AI Studio
@@ -91,6 +93,19 @@
 // spend more of the doctor's credits on the same overloaded moment.
 
 const DEFAULT_MODEL = "gemini-3.8-flash";
+const ALLOWED_MODELS = new Set([
+  "gemini-3.8-flash",
+  "gemini-3.5-flash-lite",
+  "gemini-3.6-flash",
+  "gemini-3.1-flash-lite",
+  "meta/muse-spark-1.3",
+]);
+const MAX_SYSTEM_PROMPT_CHARS = 60000;
+const MAX_MESSAGES = 30;
+const MAX_MESSAGE_CHARS = 20000;
+const MAX_CONTEXT_CHARS = 400000;
+const MAX_FILE_BASE64_CHARS = 8 * 1024 * 1024;
+const ALLOWED_FILE_TYPES = new Set(["image/png", "image/jpeg", "image/webp", "application/pdf"]);
 const DEFAULT_FALLBACK_MODEL = "gemini-3.5-flash-lite";
 const GEMINI_URL = (model: string) =>
   `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
@@ -364,6 +379,22 @@ Deno.serve(async (req: Request): Promise<Response> => {
   const fallbackModel = typeof input.fallbackModel === "string" && input.fallbackModel.trim()
     ? input.fallbackModel.trim()
     : DEFAULT_FALLBACK_MODEL;
+  if (!ALLOWED_MODELS.has(model) || !ALLOWED_MODELS.has(fallbackModel)) {
+    return json({ error: "That model is not allowed." }, 400);
+  }
+  if (systemPrompt.length > MAX_SYSTEM_PROMPT_CHARS || messages.length > MAX_MESSAGES
+    || messages.some((m) => typeof m?.text !== "string" || m.text.length > MAX_MESSAGE_CHARS)) {
+    return json({ error: "The request is too large." }, 413);
+  }
+  if (input.context !== undefined && JSON.stringify(input.context).length > MAX_CONTEXT_CHARS) {
+    return json({ error: "The request is too large." }, 413);
+  }
+  if (input.file?.data) {
+    if (typeof input.file.data !== "string" || input.file.data.length > MAX_FILE_BASE64_CHARS
+      || !ALLOWED_FILE_TYPES.has(String(input.file.mimeType ?? ""))) {
+      return json({ error: "That file type or size is not allowed." }, 413);
+    }
+  }
 
   // Route by model name: "meta/" models go to OpenRouter (Muse Spark);
   // everything else goes to Gemini. Each provider's key is checked

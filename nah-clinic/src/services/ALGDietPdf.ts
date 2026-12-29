@@ -155,12 +155,12 @@ export async function algBuildDietPages(content: ALGDietContent, lang: ALGDietLa
   const stage = el('div', 'position:fixed;left:-10000px;top:0;z-index:-1');
   document.body.appendChild(stage);
   const pages: HTMLElement[] = [];
-  const limit = PH - PAD_TOP - FOOT;
+  const limit = PH - PAD_TOP - FOOT - 10; // E3: extra clearance so content never reaches the footer
   const contentW = PW - 2 * PAD_X;
   const newPage = () => {
     const page = el('div', `width:${PW}px;height:${PH}px;background:#fff;position:relative;box-sizing:border-box;padding:${PAD_TOP}px ${PAD_X}px 0;overflow:hidden`);
     const inner = el('div'); page.appendChild(inner);
-    page.appendChild(el('div', `position:absolute;left:0;right:0;bottom:16px;text-align:center;font:italic 11px ${LATIN};color:${SOFT}`, algDietFooterText()));
+    page.appendChild(el('div', `position:absolute;left:0;right:0;bottom:0;padding:8px 32px 16px;background:#fff;text-align:center;font:italic 11px ${LATIN};color:${SOFT}`, algDietFooterText()));
     page.className = 'alg-diet-page'; stage.appendChild(page); pages.push(page);
     return inner;
   };
@@ -278,6 +278,21 @@ export async function algBuildDietPages(content: ALGDietContent, lang: ALGDietLa
     }
   }
 
+  // E4: continuation pages carry patient, title and date, and every page of
+  // a multi-page chart is numbered.
+  if (pages.length > 1) {
+    const titleText = (c.title.en || c.title.ur || 'Diet plan').trim();
+    pages.forEach((page, i) => {
+      page.appendChild(el('div', `position:absolute;right:32px;bottom:34px;font:400 10px ${LATIN};color:${SOFT}`, `Page ${i + 1} of ${pages.length}`));
+      if (i > 0) {
+        const innerEl = page.children[0] as HTMLElement;
+        const strip = el('div', `display:flex;justify-content:space-between;gap:12px;padding:4px 0;border-bottom:1px solid ${LINE};margin-bottom:5px;font:600 12px ${LATIN};color:${INK}`);
+        strip.appendChild(el('div', 'word-break:break-word;overflow-wrap:anywhere', `${patient?.name ?? ''}${patient?.name ? ' · ' : ''}${titleText} (continued)`));
+        strip.appendChild(el('div', `font:400 12px ${LATIN};color:${SOFT};white-space:nowrap`, `Date: ${algDietDateText(startDate)}`));
+        innerEl.insertBefore(strip, innerEl.children[1] ?? null);
+      }
+    });
+  }
   return { pages, scale, height, dispose: () => stage.remove() };
 }
 

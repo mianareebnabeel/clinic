@@ -119,7 +119,7 @@ describe('visit detail grouped actions (v2.2.17) — REDESIGNED in v2.2.45 (item
   const html = renderToStaticMarkup(createElement(ALGRxActions, { db, rx, patient }));
   it('has two primary buttons + one More actions menu instead of the four-group button grid', () => {
     expect(html).toContain('alg-rx-primary');
-    expect(html).toContain('⋯ More actions');
+    expect(html).toContain('More actions');
     expect(html).not.toContain('alg-agroups');
     expect(html).not.toContain('alg-agroup-lbl');
   });
@@ -141,7 +141,7 @@ describe('visit detail grouped actions (v2.2.17) — REDESIGNED in v2.2.45 (item
     expect(html).toContain('class="alg-btn">Print</button>');
     expect(html).toContain('class="alg-btn">Download</button>');
     expect(html).toContain('class="alg-btn alg-ghost alg-rowmenu-more"');
-    expect(html).toContain('>⋯ More actions</button>');
+    expect(html).toContain('More actions</button>');
   });
   it('the codes-only checkbox is still there', () => {
     // v2.2.24 (item 4): the label is bare now — the explanation moved to

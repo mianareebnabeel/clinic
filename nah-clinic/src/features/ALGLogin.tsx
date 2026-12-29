@@ -33,6 +33,7 @@ export default function ALGLogin({ theme, onToggleTheme, notice, onAbandon }: {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (busy) return;
     if (!email.trim() || !password) {
       setErr('Enter your email and password.');
       return;
@@ -106,7 +107,7 @@ export default function ALGLogin({ theme, onToggleTheme, notice, onAbandon }: {
           <button className="alg-login-btn" type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Log in'}</button>
           {onAbandon && <p className="alg-login-hint"><button type="button" className="alg-link" onClick={onAbandon}>Sign out instead — this discards your unsaved changes</button></p>}
         </form>
-        <p className="alg-login-foot">Your data stays on this device and syncs to the clinic cloud when you are online.<br />Forgot your password? The clinic owner can reset it in the Supabase dashboard (Authentication → Users).</p>
+        <p className="alg-login-foot">Your data stays on this device and syncs to the clinic cloud when you are online.<br />Forgot your password? Please contact the clinic owner to reset it.</p>
       </main>
     </div>
   );

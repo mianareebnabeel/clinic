@@ -11,6 +11,8 @@ import { algClearFormDirty, algConfirmLeave, algIsFormDirty, algSetFormDirty } f
 import { algHapticSuccess } from '../services/ALGHaptics';
 import ALGCombo from '../components/ALGCombo';
 import ALGRowMenu from '../components/ALGRowMenu';
+import { algMatchesSearch } from '../utils/ALGSearch';
+import { algCancelDirty, algEnterSubmits, algMenuKeyDown, useBusyGuard } from '../utils/ALGBusyGuard';
 import '../styles/ALGPatients.css';
 import '../styles/ALGVisit.css';
 
@@ -54,14 +56,14 @@ export default function ALGMedicines({ db, onChange }: { db: ALGDb; onChange: (d
   // render (each keystroke included) with a fresh localeCompare per
   // comparison. One shared collator, one memo per list.
   const meds = useMemo(() => algFilterMedicinesByForm(
-    db.medicines.filter(m => !t || m.name.toLowerCase().includes(t) || m.code.toLowerCase().includes(t)).sort(algCompareName),
+    db.medicines.filter(m => algMatchesSearch(`${m.name} ${m.code}`, debouncedQ)).sort(algCompareName),
     formFilter), [db.medicines, t, formFilter]);
   // v2.2.20: "My combinations" shows ONLY user-made combinations — the 102
   // seeded Dr. Masood HR products live on their own tab. The visit builder
   // still offers both (algPrescribableCompounds is unchanged).
   const { userMade, masood } = useMemo(() => algSplitCompounds(db.compounds), [db.compounds]);
   const cpds = useMemo(() => (mode === 'hr' ? masood : userMade)
-    .filter(c => !t || c.name.toLowerCase().includes(t) || c.code.toLowerCase().includes(t))
+    .filter(c => algMatchesSearch(`${c.name} ${c.code}`, debouncedQ))
     .sort((a, b) => algNatural(a.name, b.name) || algNatural(a.code, b.code)),
     [mode, masood, userMade, t]);
   const forms = useMemo(() => algMedicineForms(db.medicines), [db.medicines]);
@@ -84,7 +86,7 @@ export default function ALGMedicines({ db, onChange }: { db: ALGDb; onChange: (d
           {(mode === 'single' || mode === 'combo') && <button className="alg-btn alg-sm" onClick={() => openEdit('new')}>{mode === 'single' ? 'Add medicine' : 'Add combination'}</button>}
           <button className="alg-btn alg-sm alg-ghost" onClick={() => algSavePdf(algBuildMedicineChartPdf(db), `medicine-reference-${algToday()}.pdf`)}>Download reference chart</button>
         </div></div>
-      <div className="alg-tabs alg-tabs-wrap" role="tablist" ref={tabsRef} aria-label="Medicine lists">
+      <div className="alg-tabs alg-tabs-wrap" role="tablist" ref={tabsRef} aria-label="Medicine lists" onKeyDown={algMenuKeyDown}>
         <button role="tab" aria-selected={mode === 'single'} className={mode === 'single' ? 'is-on' : ''} onClick={() => switchMode('single')}>Single remedies ({db.medicines.length})</button>
         <button role="tab" aria-selected={mode === 'combo'} className={mode === 'combo' ? 'is-on' : ''} onClick={() => switchMode('combo')}>My combinations ({userMade.length})</button>
         <button role="tab" aria-selected={mode === 'hr'} className={mode === 'hr' ? 'is-on' : ''} onClick={() => switchMode('hr')}>Masood combinations ({masood.length})</button>
@@ -268,8 +270,10 @@ function MedForm({ db, med, onSave, onCancel }: { db: ALGDb; med?: ALGMedicine; 
   }, [dirty]);
   // Drops get the standard potency dropdown; a saved potency outside the list (e.g. "30C") stays selectable.
   const potencyOptions = v.potency && !ALG_POTENCIES.includes(v.potency) ? [v.potency, ...ALG_POTENCIES] : ALG_POTENCIES;
+  const guard = useBusyGuard();
+  const save = () => guard.run(() => { try { onSave(algSaveMedicine(db, { ...v, perTabletPrice: v.perTabletPrice === '' ? undefined : Number(v.perTabletPrice) }, med?.id)); } catch (e) { setErr((e as Error).message); } });
   return (
-    <div className="alg-card alg-form">
+    <div className="alg-card alg-form" onKeyDown={e => algEnterSubmits(e, save)}>
       <p className="alg-wide">{med ? <>Code <b>{med.code}</b> stays the same when you rename.</> : 'A permanent code is given when you save.'}</p>
       <label>Name<input value={v.name} onChange={e => setV({ ...v, name: e.target.value })} autoFocus /></label>
       {v.form === 'Syrup' ? (
@@ -296,8 +300,8 @@ function MedForm({ db, med, onSave, onCancel }: { db: ALGDb; med?: ALGMedicine; 
       <Variants list={v.priceVariants} requirePrices onList={priceVariants => { setAutoVariants(false); setV({ ...v, priceVariants }); }} />
       {err && <em className="alg-err alg-wide">{err}</em>}
       <div className="alg-wide alg-row">
-        <button className="alg-btn" onClick={() => { try { onSave(algSaveMedicine(db, { ...v, perTabletPrice: v.perTabletPrice === '' ? undefined : Number(v.perTabletPrice) }, med?.id)); } catch (e) { setErr((e as Error).message); } }}>Save medicine</button>
-        <button className="alg-btn alg-ghost" onClick={onCancel}>Cancel</button></div>
+        <button className="alg-btn" disabled={guard.busy} onClick={save}>{guard.busy ? 'Saving…' : 'Save medicine'}</button>
+        <button className="alg-btn alg-ghost" onClick={() => algCancelDirty(dirty, onCancel)}>Cancel</button></div>
     </div>
   );
 }
@@ -328,8 +332,10 @@ function CpdForm({ db, cpd, onSave, onCancel }: { db: ALGDb; cpd?: ALGCompound; 
   // every keystroke also defeated the picker's own memo (new array identity
   // each render).
   const options = useMemo(() => [...db.medicines].sort(algCompareName).map(m => ({ value: m.name, label: algMedicinePickerLabel(m) })), [db.medicines]);
+  const guard = useBusyGuard();
+  const save = () => guard.run(() => { try { onSave(algSaveCompound(db, { name, components: isBrand ? [] : comps, priceVariants: pv, active, brand: isBrand }, cpd?.id)); } catch (e) { setErr((e as Error).message); } });
   return (
-    <div className="alg-card alg-form">
+    <div className="alg-card alg-form" onKeyDown={e => algEnterSubmits(e, save)}>
       <p className="alg-wide">{cpd ? <>Code <b>{cpd.code}</b> stays the same when you rename.</> : 'A permanent code (NAH-2xx) is given when you save.'}</p>
       <label className="alg-wide">Name<input value={name} onChange={e => setName(e.target.value)} autoFocus /></label>
       {isBrand ? (
@@ -355,8 +361,8 @@ function CpdForm({ db, cpd, onSave, onCancel }: { db: ALGDb; cpd?: ALGCompound; 
       <label className="alg-check alg-wide"><input type="checkbox" checked={active} onChange={e => setActive(e.target.checked)} /> Active (can be prescribed — untick to deactivate this combination)</label>
       {err && <em className="alg-err alg-wide">{err}</em>}
       <div className="alg-wide alg-row">
-        <button className="alg-btn" onClick={() => { if (pv.some(p => (p.price ?? 0) <= 0) && !window.confirm('One size has a price of Rs 0 — save anyway?')) return; try { onSave(algSaveCompound(db, { name, components: isBrand ? [] : comps, priceVariants: pv, active, brand: isBrand }, cpd?.id)); } catch (e) { setErr((e as Error).message); } }}>Save combination</button>
-        <button className="alg-btn alg-ghost" onClick={onCancel}>Cancel</button></div>
+        <button className="alg-btn" disabled={guard.busy} onClick={save}>{guard.busy ? 'Saving…' : 'Save combination'}</button>
+        <button className="alg-btn alg-ghost" onClick={() => algCancelDirty(dirty, onCancel)}>Cancel</button></div>
     </div>
   );
 }

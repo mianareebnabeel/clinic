@@ -1,7 +1,6 @@
 import type { ALGDb } from '../types/ALGTypes';
 import { algOutstanding, algRegisterRows } from './ALGReportService';
 import { algRxBilled } from './ALGMigration';
-import { algRxPaid } from './ALGPatientService';
 import { algApptsOn } from './ALGAppointmentService';
 import { algLowStockItems } from './ALGInventoryService';
 
@@ -55,26 +54,47 @@ export function algRegDate(db: ALGDb, patientId: string): string {
   const p = db.patients.find(x => x.id === patientId);
   return v ?? (p?.createdAt || '').slice(0, 10);
 }
-export function algRecentPatients(db: ALGDb, n = 8) {
-  return db.patients.map(p => ({ p, date: algRegDate(db, p.id) })).sort((a, b) => b.date.localeCompare(a.date)).slice(0, n);
+/** Registration dates for every patient in one pass (D16). */
+export function algRegDates(db: ALGDb): Map<string, string> {
+  const first = new Map<string, string>();
+  for (const v of db.visits) {
+    const f = first.get(v.patientId);
+    if (!f || v.date < f) first.set(v.patientId, v.date);
+  }
+  const out = new Map<string, string>();
+  for (const p of db.patients) out.set(p.id, first.get(p.id) ?? (p.createdAt || '').slice(0, 10));
+  return out;
 }
-const month = (iso: string, year: number) => (iso.startsWith(String(year)) ? parseInt(iso.slice(5, 7), 10) - 1 : -1);
+export function algRecentPatients(db: ALGDb, n = 8) {
+  const dates = algRegDates(db);
+  return db.patients.map(p => ({ p, date: dates.get(p.id) ?? '' })).sort((a, b) => b.date.localeCompare(a.date)).slice(0, n);
+}
+const month = (iso: string, year: number) => {
+  // Invalid dates never land in a month bucket (B12): 2026-13-01 used to
+  // index past December and vanish or corrupt the chart.
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso ?? ''));
+  if (!m || Number(m[1]) !== year) return -1;
+  const mo = Number(m[2]) - 1; const d = Number(m[3]);
+  return mo >= 0 && mo <= 11 && d >= 1 && d <= 31 ? mo : -1;
+};
 function bucket(items: { date: string; v: number }[], year: number): number[] {
   const out = Array(12).fill(0); items.forEach(i => { const m = month(i.date, year); if (m >= 0) out[m] += i.v; }); return out;
 }
-export const algMonthlyNewPatients = (db: ALGDb, year: number) => bucket(db.patients.map(p => ({ date: algRegDate(db, p.id), v: 1 })), year);
+export const algMonthlyNewPatients = (db: ALGDb, year: number) => { const dates = algRegDates(db); return bucket(db.patients.map(p => ({ date: dates.get(p.id) ?? '', v: 1 })), year); };
 export const algMonthlyCollected = (db: ALGDb, year: number) => bucket(db.payments.map(p => ({ date: p.date, v: p.amount })), year);
 export const algMonthlyExpenses = (db: ALGDb, year: number) => bucket(db.expenses.map(e => ({ date: e.date, v: e.amount })), year);
 export function algYears(db: ALGDb, current: number): number[] {
   const ys = new Set<number>([current]);
-  [...db.visits.map(v => v.date), ...db.payments.map(p => p.date), ...db.expenses.map(e => e.date), ...db.patients.map(p => algRegDate(db, p.id))].forEach(d => { const y = parseInt(d.slice(0, 4), 10); if (y > 1999) ys.add(y); });
+  [...db.visits.map(v => v.date), ...db.payments.map(p => p.date), ...db.expenses.map(e => e.date), ...algRegDates(db).values()].forEach(d => { const y = parseInt(d.slice(0, 4), 10); if (y > 1999) ys.add(y); });
   return [...ys].sort((a, b) => b - a);
 }
 
 export interface ALGSlice { label: string; value: number; color: string }
 export function algPaymentSlices(db: ALGDb, year: number): ALGSlice[] {
   let paid = 0, partial = 0, unpaid = 0;
-  db.prescriptions.filter(r => r.date.startsWith(String(year))).forEach(r => { const b = algRxBilled(r), p = algRxPaid(db, r.id); if (b <= 0 || p >= b) paid++; else if (p > 0) partial++; else unpaid++; });
+  const paidByRx = new Map<string, number>();
+  for (const p of db.payments) paidByRx.set(p.rxId, (paidByRx.get(p.rxId) ?? 0) + p.amount);
+  db.prescriptions.filter(r => r.date.startsWith(String(year))).forEach(r => { const b = algRxBilled(r), p = paidByRx.get(r.id) ?? 0; if (b <= 0 || p >= b) paid++; else if (p > 0) partial++; else unpaid++; });
   return [{ label: 'Paid', value: paid, color: 'var(--alg-c-green)' }, { label: 'Partial', value: partial, color: 'var(--alg-c-gold)' }, { label: 'Unpaid', value: unpaid, color: 'var(--alg-c-red)' }];
 }
 /* ---------- Follow-ups due (v2.2.15) ---------- */
@@ -165,7 +185,6 @@ export function algWeeklyCollection(db: ALGDb, today: string): ALGWeekCollection
  * and never syncs. The old synced `settings.dashboardHidden` is stripped by
  * the shell at boot (ALGApp) after the Dashboard seeds from it once.
  */
-export const ALG_DASHBOARD_HIDDEN_KEY = 'nahClinicDashboardHidden_v1';
 /**
  * v2.2.52: the checklist now stores which widgets are SHOWN, under a new
  * key. Devices upgrading from the old hidden-list start once from the
@@ -214,25 +233,4 @@ export function algToggleShown(shown: string[], id: string): string[] {
 /** This device's storage for per-device preferences — undefined outside a browser (node tests, SSR). */
 export function algLocalStorage(): Storage | undefined {
   try { return typeof localStorage !== 'undefined' ? localStorage : undefined; } catch { return undefined; }
-}
-
-/** The hidden widget ids on this device. Seeds once from the old synced setting (v2.2.18 and earlier) so an upgrade keeps the user's layout. */
-export function algLoadDashboardHidden(storage: Storage | undefined, seedFromSettings?: string[]): string[] {
-  if (!storage) return Array.isArray(seedFromSettings) ? [...seedFromSettings] : [];
-  try {
-    const raw = storage.getItem(ALG_DASHBOARD_HIDDEN_KEY);
-    if (raw) { const parsed = JSON.parse(raw); if (Array.isArray(parsed)) return parsed.filter(x => typeof x === 'string'); }
-  } catch { /* fall through to the seed */ }
-  return Array.isArray(seedFromSettings) ? [...seedFromSettings] : [];
-}
-
-/** Persists the hidden widget ids on this device. Never throws — a preference that fails to save is not worth crashing over. */
-export function algSaveDashboardHidden(storage: Storage | undefined, hidden: string[]): void {
-  if (!storage) return;
-  try { storage.setItem(ALG_DASHBOARD_HIDDEN_KEY, JSON.stringify(hidden)); } catch { /* keep the in-memory state; it just won't survive a reload */ }
-}
-
-/** Toggles one widget id in a hidden list (pure, so it is unit-testable). */
-export function algToggleHidden(hidden: string[], id: string): string[] {
-  return hidden.includes(id) ? hidden.filter(x => x !== id) : [...hidden, id];
 }

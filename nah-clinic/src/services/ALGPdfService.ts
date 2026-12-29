@@ -63,31 +63,60 @@ export function algAddLogoToPdf(doc: jsPDF, logo: string, x: number, y: number, 
 /** Internal chart: real medicine names against their codes. Never given to patients. */
 export function algBuildMedicineChartPdf(db: ALGDb): jsPDF {
   const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+  const today = new Date();
+  const dateText = `${today.getDate()} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][today.getMonth()]} ${today.getFullYear()}`;
   let y = 18;
-  const row = (a: string, b: string, c: string, bold = false) => {
-    if (y > 280) { doc.addPage('a4', 'portrait'); y = 18; }
-    doc.setFont('helvetica', bold ? 'bold' : 'normal').setFontSize(10).setTextColor(29, 42, 36);
-    doc.text(a, 14, y); doc.text(b, 40, y); doc.text(c, 150, y); y += 6;
+  let headCells: [string, string, string] | null = null;
+  const pageHead = () => {
+    doc.setFont('helvetica', 'bold').setFontSize(14).setTextColor(15, 61, 42);
+    doc.text(`${ALG_CLINIC.name} — Medicine reference (internal)`, 14, 14);
+    doc.setFont('helvetica', 'normal').setFontSize(9).setTextColor(93, 107, 99);
+    doc.text(dateText, 196, 14, { align: 'right' });
+    y = 22;
   };
-  doc.setFont('helvetica', 'bold').setFontSize(14).setTextColor(15, 61, 42);
-  doc.text(`${ALG_CLINIC.name} — Medicine reference (internal)`, 14, y); y += 9;
-  row('Code', 'Medicine', 'Potency / form', true);
-  [...db.medicines].sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true })).forEach(m => row(m.code, m.name, `${m.potency || ''} ${m.form}`.trim()));
-  if (db.compounds.length) { y += 4; row('Code', 'Combination (contains)', '', true); }
-  // v2.2.45 (potency gap): the chart used to drop component potencies
-  // (medName only) while the app's own Combinations list shows medName +
-  // potency per component. The chart is internal ("never given to
-  // patients"), so potencies here are safe — the patient-facing Rx still
-  // never shows them (that would expose the recipe and defeat the
-  // codes-only privacy mode). Same format as the list's Contains column.
-  db.compounds.forEach(c => row(c.code, `${c.name}: ${c.components.length ? c.components.map(k => `${k.medName}${k.potency ? ` ${k.potency}` : ''}`).join(', ') : (c.indication || 'Dr. Masood combination')}`.slice(0, 80), ''));
+  // E6: names and component lists wrap in full — nothing is silently cut —
+  // and the table header repeats on every page. Inactive items are excluded.
+  const row = (a: string, b: string, c: string, bold = false) => {
+    if (bold) headCells = [a, b, c];
+    doc.setFont('helvetica', bold ? 'bold' : 'normal').setFontSize(10).setTextColor(29, 42, 36);
+    const bLines = doc.splitTextToSize(b, 104) as string[];
+    const cLines = doc.splitTextToSize(c, 44) as string[];
+    const lines = Math.max(1, bLines.length, cLines.length);
+    if (y + lines * 5 > 282) {
+      doc.addPage('a4', 'portrait'); pageHead();
+      if (headCells && !bold) { const h = headCells; headCells = null; row(h[0], h[1], h[2], true); }
+      doc.setFont('helvetica', bold ? 'bold' : 'normal').setFontSize(10).setTextColor(29, 42, 36);
+    }
+    doc.text(a, 14, y);
+    bLines.forEach((line, i) => doc.text(line, 40, y + i * 5));
+    cLines.forEach((line, i) => doc.text(line, 150, y + i * 5));
+    y += Math.max(6, lines * 5 + 1);
+  };
+  pageHead();
+  row('Code', 'Medicine', 'Potency / size', true);
+  [...db.medicines].filter(m => m.active).sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }))
+    .forEach(m => row(m.code, m.name, m.form === 'Syrup'
+      ? `${(m.priceVariants ?? []).map(v => `${v.qty}${v.unit}`).join(', ') || m.size || ''} Syrup`.trim()
+      : `${m.potency || ''} ${m.form}`.trim()));
+  const compounds = db.compounds.filter(c => c.active);
+  if (compounds.length) { y += 4; row('Code', 'Combination (contains)', 'Form', true); }
+  compounds.forEach(c => row(c.code,
+    `${c.name}: ${c.components.length ? c.components.map(k => `${k.medName}${k.potency ? ` ${k.potency}` : ''}`).join(', ') : (c.indication || 'Combination')}`,
+    (c.priceVariants ?? []).map(v => `${v.form} ${v.qty}${v.unit}`).join(', ')));
+  const n = doc.getNumberOfPages();
+  for (let i = 1; i <= n; i++) {
+    doc.setPage(i);
+    doc.setFont('helvetica', 'italic').setFontSize(8).setTextColor(93, 107, 99);
+    doc.text(`Page ${i} of ${n}`, 105, 291, { align: 'center' });
+  }
   return doc;
 }
 
 /** In the Android APK the PDF goes to Downloads via the bridge (blob downloads do not work in a WebView); in a browser it saves normally. */
 export function algSavePdf(doc: jsPDF, filename: string): void {
-  if (algBridgeDownload(filename, doc.output('blob'))) return;
-  doc.save(filename);
+  const safe = filename.replace(/_/g, '-');
+  if (algBridgeDownload(safe, doc.output('blob'))) return;
+  doc.save(safe);
 }
 
 /**

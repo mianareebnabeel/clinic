@@ -3,6 +3,7 @@ import { algGenId, algNum, algToday } from '../utils/ALGUtils';
 import { algGrandTotal, algResolveDiscount, algWaivedFeeAmount } from './ALGDiscount';
 import { algLineDefaultUnitPrice, algLineTotal } from './ALGMedicineService';
 import { algParseRxNumber } from './ALGMigration';
+import { algIsValidDate } from '../utils/ALGValidate';
 
 /** The clinic's fixed consultation fee: pre-filled on every new prescription (still editable per visit). Kept as the fallback when no default is saved in Settings (v2.2.19, m31). */
 export const ALG_DEFAULT_CONSULT_FEE = 500;
@@ -120,7 +121,11 @@ export function algEditRxItem(items: ALGRxItem[], index: number, patch: ALGRxIte
     // current unit price, old lines reading as 1 × the line price).
     if (patch.qty !== undefined || patch.unitPrice !== undefined) {
       const q = Math.max(1, Math.round(algNum(patch.qty !== undefined ? patch.qty : it.qty) || 1));
-      const unit = patch.unitPrice !== undefined ? Math.max(0, algNum(patch.unitPrice)) : (it.unitPrice ?? algNum(it.price));
+      // Old lines may carry qty without unitPrice: the unit is price/qty,
+      // not the whole line price (B12 — editing qty used to multiply wrongly).
+      const oldQty = Math.max(1, Math.round(algNum(it.qty) || 1));
+      const unit = patch.unitPrice !== undefined ? Math.max(0, algNum(patch.unitPrice))
+        : (it.unitPrice !== undefined && it.unitPrice !== null ? algNum(it.unitPrice) : algNum(it.price) / oldQty);
       next.qty = q;
       next.unitPrice = unit;
       next.price = algLineTotal(q, unit);
@@ -129,7 +134,7 @@ export function algEditRxItem(items: ALGRxItem[], index: number, patch: ALGRxIte
   });
 }
 /** Pre-discount sum: medicines + consultation fee. */
-export function algInputSubtotal(i: ALGRxInput): number { return algItemsTotal(i.items) + algNum(i.consultFee); }
+export function algInputSubtotal(i: ALGRxInput): number { return algItemsTotal(i.items) + Math.max(0, algNum(i.consultFee)); }
 /** Grand total after discount and any waived consultation fee — the amount the patient actually owes. */
 export function algInputTotal(i: ALGRxInput): number { return algGrandTotal(algInputSubtotal(i), i.discount, algWaivedFeeAmount(i.feeWaived, i.consultFee)); }
 
@@ -171,8 +176,15 @@ export function algDivideTotal(items: ALGRxItem[], total: number): { items: ALGR
   // = Rs 800"). The unit price is the divided price ÷ qty (4 decimals max,
   // so algLineTotal(qty, unit) still reproduces the price exactly).
   const withPrice = (it: ALGRxItem, price: number): ALGRxItem => {
-    const q = Math.max(1, Math.round(algNum(it.qty) || 1));
-    return { ...it, price, unitPrice: Math.round((price / q) * 10000) / 10000 };
+    const q = Math.min(100000, Math.max(1, Math.round(algNum(it.qty) || 1)));
+    // Enough decimals that qty x unit reproduces the price exactly even at
+    // extreme quantities (B12 invariant); verified before returning.
+    let unit = price / q;
+    for (const dp of [4, 6, 8, 10]) {
+      unit = Math.round((price / q) * 10 ** dp) / 10 ** dp;
+      if (algLineTotal(q, unit) === price) break;
+    }
+    return { ...it, qty: q, price, unitPrice: unit };
   };
   if (items.length === 1) return { items: [withPrice(items[0], t)] };
   const weights = items.map(i => Math.max(0, algNum(i.price)));
@@ -241,6 +253,8 @@ export function algValidateRx(db: ALGDb, i: ALGRxInput, editingRxId?: string): R
   const e: Record<string, string> = {};
   if (!db.patients.some(p => p.id === i.patientId)) e.patientId = 'Choose a patient.';
   if (!i.date) e.date = 'Choose the visit date.';
+  else if (!algIsValidDate(i.date)) e.date = 'Enter a real visit date.';
+  if (i.followup && !algIsValidDate(i.followup)) e.followup = 'Enter a real follow-up date.';
   if (algNum(i.consultFee) < 0) e.consultFee = 'Fee cannot be negative.';
   if (algNum(i.discount.value) < 0) e.discount = 'Discount cannot be negative.';
   else if (i.discount.type === 'percent' && algNum(i.discount.value) > 100) e.discount = 'Percent discount cannot be more than 100%.';
@@ -257,7 +271,7 @@ export function algValidateRx(db: ALGDb, i: ALGRxInput, editingRxId?: string): R
   // non-negative per-tablet price. The line total itself is checked above.
   // v2.2.22 (bug 1): every line is quantity-priced now (tablets per tablet,
   // the rest per bottle/unit) — the same rule covers all of them.
-  if (i.items.some(it => it.qty !== undefined && it.qty !== null && (!Number.isInteger(algNum(it.qty)) || algNum(it.qty) < 1))) e.items = 'Quantity must be a whole number (at least 1).';
+  if (i.items.some(it => it.qty !== undefined && it.qty !== null && (!Number.isInteger(algNum(it.qty)) || algNum(it.qty) < 1 || algNum(it.qty) > 100000))) e.items = 'Quantity must be a whole number between 1 and 100,000.';
   else if (i.items.some(it => it.unitPrice !== undefined && it.unitPrice !== null && algNum(it.unitPrice) < 0)) e.items = 'Unit price cannot be negative.';
   const fixed = editingRxId ? db.payments.filter(p => p.rxId === editingRxId && !p.auto).reduce((s, p) => s + p.amount, 0) : 0;
   // v2.2.18 ($7): on the edit form paidNow is the TOTAL paid (auto + fixed), so
@@ -266,6 +280,7 @@ export function algValidateRx(db: ALGDb, i: ALGRxInput, editingRxId?: string): R
   // payments: those were recorded on the patient profile and cannot be
   // un-recorded from this screen.
   if (algNum(i.paidNow) < 0) e.paidNow = 'Amount cannot be negative.';
+  else if (algNum(i.paidNow) > 10000000) e.paidNow = 'Paid amount looks too large — please check the amount.';
   else if (algNum(i.paidNow) < fixed) e.paidNow = 'Paid amount cannot be less than payments already recorded.';
   // Paid now may exceed the total: the excess is change to return, and only the total is recorded as paid (the auto payment is clamped below).
   return e;
@@ -327,9 +342,9 @@ export function algSaveRx(db: ALGDb, i: ALGRxInput, existingRxId?: string): { db
     paymentStatus: total <= 0 || paid >= total ? 'Paid' : paid > 0 ? 'Partial' : 'Unpaid', paidAmount: paid,
   };
   const prescriptions = prev ? db.prescriptions.map(r => (r.id === rxId ? rx : r)) : [...db.prescriptions, rx];
-  const visits = prev
-    ? db.visits.map(v => (v.id === visitId ? { ...v, date: i.date, patientId: i.patientId, visitType: i.visitType } : v))
-    : [...db.visits, { id: visitId, patientId: i.patientId, date: i.date, rxId, createdAt: new Date().toISOString(), visitType: i.visitType }];
+  const visits = prev && db.visits.some(v => v.id === visitId)
+    ? db.visits.map(v => (v.id === visitId ? { ...v, date: i.date, patientId: i.patientId, visitType: i.visitType, rxId } : v))
+    : [...db.visits.filter(v => v.rxId !== rxId), { id: visitId, patientId: i.patientId, date: i.date, rxId, createdAt: prev?.createdAt || new Date().toISOString(), visitType: i.visitType }];
   const payments = db.payments.filter(p => !(p.rxId === rxId && p.auto));
   if (autoPaid > 0) payments.push({ id: algGenId('pay'), patientId: i.patientId, rxId, date: i.date, amount: autoPaid, method: i.paymentMethod, note: '', auto: true });
   return { db: { ...db, counters, prescriptions, visits, payments }, rx };

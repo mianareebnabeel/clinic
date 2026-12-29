@@ -114,7 +114,7 @@ describe('v2.2.42 — the parhez fallback: ungrounded, marked, parhez-only', () 
     await expect(algInvokeParhezSearch(
       queueClient([{ data: null, error: fnErr(404, 'Function not found') }], seen),
       'Esk lye kia prhez hona chahye', 'x',
-    )).rejects.toThrow('not set up yet');
+    )).rejects.toThrow('not available right now');
     expect(seen).toHaveLength(1);
   });
 
@@ -123,7 +123,7 @@ describe('v2.2.42 — the parhez fallback: ungrounded, marked, parhez-only', () 
     await expect(algInvokeParhezSearch(
       queueClient([{ data: null, error: fnErr(502, 'Gemini rejected the request: API key not valid. Please pass a valid API key.') }], seen),
       'Esk lye kia prhez hona chahye', 'x',
-    )).rejects.toThrow('Gemini rejected the request');
+    )).rejects.toThrow('AI service rejected the request');
     expect(seen).toHaveLength(1);
   });
 
@@ -293,15 +293,15 @@ describe('v2.2.42 — the duplicate-patient guard', () => {
 });
 
 describe('v2.2.42 — version pins', () => {
-  it('the app version constant is 2.2.45', () => { expect(ALG_APP_VERSION).toBe('2.2.54'); });
+  it('the app version constant is 2.2.45', () => { expect(ALG_APP_VERSION).toBe('2.2.55'); });
   it('package.json and the manifest agree on 2.2.45 / versionCode 46', () => {
-    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.54');
+    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.55');
     const xml = src('../../../nahc-android/app/src/main/AndroidManifest.xml');
-    expect(xml).toContain('android:versionCode="56"');
-    expect(xml).toContain('android:versionName="2.2.54"');
+    expect(xml).toContain('android:versionCode="57"');
+    expect(xml).toContain('android:versionName="2.2.55"');
   });
   it('the service-worker cache name is bumped to v2.2.42', () => {
-    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.54');
+    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.55');
   });
 });
 

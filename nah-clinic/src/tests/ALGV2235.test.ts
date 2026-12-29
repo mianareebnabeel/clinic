@@ -271,7 +271,7 @@ describe('v2.2.35 — the function call: success, and friendly failures', () => 
   });
   it('a 404 means the function is not deployed yet', async () => {
     await expect(algInvokeAssistant(clientWith(null, { status: 404, message: 'Function not found' }), payload))
-      .rejects.toThrow('not set up yet');
+      .rejects.toThrow('not available right now');
   });
   it('a 401 means the login expired', async () => {
     await expect(algInvokeAssistant(clientWith(null, { status: 401, message: 'Invalid JWT' }), payload))
@@ -314,18 +314,18 @@ describe('v2.2.35 — no API key anywhere in the app (the key lives in the Edge 
 });
 
 describe('v2.2.35 — version pins (bumped to 2.2.41 by v2.2.41)', () => {
-  it('the app version constant is 2.2.45', () => { expect(ALG_APP_VERSION).toBe('2.2.54'); });
+  it('the app version constant is 2.2.45', () => { expect(ALG_APP_VERSION).toBe('2.2.55'); });
   it('the manifest declares versionCode 46 / versionName 2.2.45', () => {
     const xml = src('../../../nahc-android/app/src/main/AndroidManifest.xml');
-    expect(xml).toContain('android:versionCode="56"');
-    expect(xml).toContain('android:versionName="2.2.54"');
+    expect(xml).toContain('android:versionCode="57"');
+    expect(xml).toContain('android:versionName="2.2.55"');
   });
   it('the web package version is 2.2.45 and the desktop package stays 2.2.30 until the 2.2.45 exe build (APK-only release)', () => {
-    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.54');
-    expect(JSON.parse(src('../../../nah-clinic-desktop/package.json')).version).toBe('2.2.54');
+    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.55');
+    expect(JSON.parse(src('../../../nah-clinic-desktop/package.json')).version).toBe('2.2.55');
   });
   it('the service-worker cache name is bumped to v2.2.42', () => {
-    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.54');
+    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.55');
   });
 });
 
@@ -340,7 +340,8 @@ describe('v2.2.35 — the assistant page is wired into the navigation', () => {
   });
   it('the app renders the assistant page', () => {
     const app = src('../ALGApp.tsx');
-    expect(app).toContain("import ALGAssistant from './features/ALGAssistant'");
+    // v2.2.55 (D17): Aria is lazy-loaded.
+    expect(app).toContain("const ALGAssistant = lazy(() => import('./features/ALGAssistant'))");
     expect(app).toContain("page === 'assistant'");
   });
 });

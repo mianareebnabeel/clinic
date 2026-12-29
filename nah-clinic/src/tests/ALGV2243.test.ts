@@ -127,13 +127,13 @@ describe('v2.2.43 — OpenRouter failures: credits, missing secret, rejection', 
       { data: null, error: fnErr(402, 'Aria\u2019s OpenRouter credits are finished. Add credits at openrouter.ai to use Muse again.') },
     ], seen), {
       messages: [{ role: 'user', text: 'hi' }], context: algAssistantContext(dbOf(), 'hi'),
-    })).rejects.toThrow('OpenRouter credits are finished');
+    })).rejects.toThrow('AI credits are finished');
     expect(seen).toHaveLength(3);
   });
   it('the classifier treats a 402 as non-retryable', async () => {
     const c = await algClassifyProxyError(fnErr(402, 'Aria\u2019s OpenRouter credits are finished. Add credits at openrouter.ai to use Muse again.'));
     expect(c.retryable).toBe(false);
-    expect(c.message).toContain('credits are finished');
+    expect(c.message).toContain('AI credits are finished');
   });
   it('a missing OPENROUTER_API_KEY secret does NOT retry and names the secret', async () => {
     const seen: Record<string, unknown>[] = [];
@@ -142,7 +142,7 @@ describe('v2.2.43 — OpenRouter failures: credits, missing secret, rejection', 
       { data: null, error: fnErr(500, 'OPENROUTER_API_KEY is not set on this function. Add it in Edge Functions → Secrets.') },
     ], seen), {
       messages: [{ role: 'user', text: 'hi' }], context: algAssistantContext(dbOf(), 'hi'),
-    })).rejects.toThrow('OPENROUTER_API_KEY is not set');
+    })).rejects.toThrow('contact the clinic owner to finish the setup');
     expect(seen).toHaveLength(3);
   });
   it('an OpenRouter rejection (400/401/403) does NOT retry — the same payload would fail on any model', async () => {
@@ -153,7 +153,7 @@ describe('v2.2.43 — OpenRouter failures: credits, missing secret, rejection', 
       { data: okEnvelope, error: null },
     ], seen), {
       messages: [{ role: 'user', text: 'hi' }], context: algAssistantContext(dbOf(), 'hi'),
-    })).rejects.toThrow('OpenRouter rejected the request');
+    })).rejects.toThrow('AI service rejected the request');
     expect(seen).toHaveLength(3);
   });
   it('the classifier treats an OpenRouter rejection as non-retryable (and a Gemini one still is too)', async () => {
@@ -244,14 +244,14 @@ describe('v2.2.43 — no secrets, no endpoints, no Contributor tier anywhere in 
 });
 
 describe('v2.2.43 — version pins', () => {
-  it('the app version constant is 2.2.45', () => { expect(ALG_APP_VERSION).toBe('2.2.54'); });
+  it('the app version constant is 2.2.45', () => { expect(ALG_APP_VERSION).toBe('2.2.55'); });
   it('package.json and the manifest agree on 2.2.45 / versionCode 46', () => {
-    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.54');
+    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.55');
     const xml = src('../../../nahc-android/app/src/main/AndroidManifest.xml');
-    expect(xml).toContain('android:versionCode="56"');
-    expect(xml).toContain('android:versionName="2.2.54"');
+    expect(xml).toContain('android:versionCode="57"');
+    expect(xml).toContain('android:versionName="2.2.55"');
   });
   it('the service-worker cache name is bumped to v2.2.43', () => {
-    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.54');
+    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.55');
   });
 });

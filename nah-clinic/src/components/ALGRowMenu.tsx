@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import ALGIcon from './ALGIcons';
+import { algMenuKeyDown } from '../utils/ALGBusyGuard';
+import { algRegisterSystemBackCloser } from '../utils/ALGSystemBack';
 
 /**
  * The ⋮ overflow menu (v2.2.45, item 2): one small button per list row that
@@ -32,14 +35,31 @@ export default function ALGRowMenu({ items, ariaLabel, triggerText, triggerClass
 
   // Closes on Escape / scroll / resize while open — the menu is fixed to
   // the button's rect at open time, so any scroll would leave it floating.
+  const menuRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
+    // A10: opening one menu closes every other; focus lands on the first
+    // item and returns to the trigger on close. Hardware back closes it.
+    window.dispatchEvent(new CustomEvent('alg-rowmenu-open', { detail: btnRef.current }));
+    const onOther = (e: Event) => {
+      if ((e as CustomEvent<HTMLElement>).detail !== btnRef.current) setOpen(false);
+    };
+    window.addEventListener('alg-rowmenu-open', onOther);
     const close = () => setOpen(false);
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); btnRef.current?.focus(); } };
     window.addEventListener('keydown', onKey);
     window.addEventListener('scroll', close, true);
     window.addEventListener('resize', close);
-    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('scroll', close, true); window.removeEventListener('resize', close); };
+    const unregister = algRegisterSystemBackCloser(50, () => { setOpen(false); return true; });
+    const t = window.setTimeout(() => menuRef.current?.querySelector<HTMLElement>('[role="menuitem"]:not([disabled])')?.focus(), 0);
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener('alg-rowmenu-open', onOther);
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('scroll', close, true);
+      window.removeEventListener('resize', close);
+      unregister();
+    };
   }, [open]);
 
   function toggle(e: React.MouseEvent) {
@@ -63,13 +83,14 @@ export default function ALGRowMenu({ items, ariaLabel, triggerText, triggerClass
       <button ref={btnRef} type="button" className={triggerText ? (triggerClassName ?? 'alg-btn alg-ghost') : 'alg-rowmenu-btn'}
         aria-label={ariaLabel} aria-haspopup="menu" aria-expanded={open}
         onClick={toggle}>
-        {triggerText ?? '⋮'}
+        {triggerText ?? <ALGIcon name="moreVertical" size={20} />}
       </button>
       {open && (
         <>
           <div className="alg-rowmenu-backdrop" onClick={e => { e.stopPropagation(); setOpen(false); }} />
-          <div className="alg-rowmenu" role="menu" aria-label={ariaLabel}
+          <div ref={menuRef} className="alg-rowmenu" role="menu" aria-label={ariaLabel}
             style={{ left: pos.left, top: pos.top, width: MENU_WIDTH }}
+            onKeyDown={algMenuKeyDown}
             onClick={e => e.stopPropagation()}>
             {items.map(item => (
               <button key={item.label} type="button" role="menuitem" disabled={item.disabled}

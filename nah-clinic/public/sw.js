@@ -5,7 +5,7 @@
  * which the app already handles — localStorage is the working copy).
  * Version the cache name on every release so updates replace old files.
  */
-const CACHE = 'nahc-clinic-v2.2.54';
+const CACHE = 'nahc-clinic-v2.2.55';
 const SHELL = ['./', './index.html'];
 
 self.addEventListener('install', (event) => {
@@ -30,6 +30,21 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.endsWith('/sw.js')) return;
 
+  // D15: navigations and the index are network-first, so a new release is
+  // picked up on the next load instead of serving a stale shell forever;
+  // the cache is only the offline fallback. Hashed assets stay cache-first.
+  if (req.mode === 'navigate' || url.pathname.endsWith('/index.html') || url.pathname.endsWith('/')) {
+    event.respondWith(
+      fetch(req).then((res) => {
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE).then((cache) => cache.put('./index.html', copy));
+        }
+        return res;
+      }).catch(() => caches.match('./index.html')),
+    );
+    return;
+  }
   event.respondWith(
     caches.match(req, { ignoreSearch: true }).then((cached) => {
       if (cached) return cached;

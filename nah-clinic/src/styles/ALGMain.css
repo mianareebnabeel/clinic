@@ -38,8 +38,8 @@
   /* Text — navy ink with a quiet secondary scale. */
   --alg-ink: #12283f;
   --alg-text-2: #33475e;
-  --alg-soft: #5d7186;
-  --alg-faint: #8496a9;
+  --alg-soft: #4f6478;
+  --alg-faint: #5f7488;
   /* Surfaces. */
   --alg-bg: #f5f7fa;
   --alg-surface: #ffffff;
@@ -88,8 +88,8 @@
   --alg-navy: #0a2038;
   --alg-navy-hover: #123a63;
   --alg-navy-deep: #06182c;
-  --alg-teal: #2fb3b1;
-  --alg-teal-hover: #45c4c2;
+  --alg-teal: #3ec6c3;
+  --alg-teal-hover: #5ad2cf;
   --alg-teal-soft: #10333a;
   --alg-forest: #e8eef5;
   --alg-forest-hover: #2fb3b1;
@@ -106,8 +106,8 @@
   --alg-card: #10263e;
   --alg-ink: #eef3f8;
   --alg-text-2: #c3d2e0;
-  --alg-soft: #93a9bd;
-  --alg-faint: #6d8499;
+  --alg-soft: #a9bfd2;
+  --alg-faint: #93a9bd;
   --alg-bg: #081a2e;
   --alg-surface: #10263e;
   --alg-surface-2: #16304a;

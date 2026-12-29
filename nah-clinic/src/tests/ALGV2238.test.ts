@@ -49,9 +49,9 @@ describe('v2.2.38 — the error-mapping gap (supabase-js says "Failed to send a 
     expect(algFriendlyAssistantError(new Error('Failed to fetch'))).toBe('Could not reach Aria. Check your internet connection and try again.');
     expect(algFriendlyAssistantError(new Error('Network request failed'))).toBe('Could not reach Aria. Check your internet connection and try again.');
   });
-  it('a 404 says Aria is not set up yet', () => {
+  it('a 404 says Aria is not available', () => {
     expect(algFriendlyAssistantError({ status: 404, message: 'Function not found' }))
-      .toBe('Aria is not set up yet — the Edge Function is not deployed. Ask Muse for the setup steps.');
+      .toBe('Aria is not available right now. Please contact the clinic owner, or try again later.');
   });
   it('a 401 says the login expired and names Aria', () => {
     expect(algFriendlyAssistantError({ status: 401, message: 'Invalid JWT' }))

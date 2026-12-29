@@ -17,6 +17,7 @@ import ALGRxActions from './ALGRxActions';
 import ALGCombo from '../components/ALGCombo';
 import ALGSuggestInput from '../components/ALGSuggestInput';
 import ALGCdsPanel from '../components/ALGCdsPanel';
+import ALGIcon from '../components/ALGIcons';
 import '../styles/ALGPatients.css';
 import '../styles/ALGVisit.css';
 
@@ -585,8 +586,8 @@ function ALGItemBuilder({ db, items, onItems, onAddForm }: { db: ALGDb; items: A
                     line's position, and these buttons move it up/down (the
                     printed Rx numbers the lines in this order). The first
                     line cannot move up, the last cannot move down. */}
-                <button className="alg-move" aria-label={`Move ${String(it.name)} up`} title="Move up" disabled={i === 0} onClick={() => onItems(algMoveRxItem(items, i, -1))}>↑</button>
-                <button className="alg-move" aria-label={`Move ${String(it.name)} down`} title="Move down" disabled={i === items.length - 1} onClick={() => onItems(algMoveRxItem(items, i, 1))}>↓</button>
+                <button className="alg-move" aria-label={`Move ${String(it.name)} up`} title="Move up" disabled={i === 0} onClick={() => onItems(algMoveRxItem(items, i, -1))}><ALGIcon name="chevronUp" size={16} /></button>
+                <button className="alg-move" aria-label={`Move ${String(it.name)} down`} title="Move down" disabled={i === items.length - 1} onClick={() => onItems(algMoveRxItem(items, i, 1))}><ALGIcon name="chevronDown" size={16} /></button>
                 {/* v2.2.36 (item 1): edit this line in place — no more
                     remove-and-re-add to fix a dose. */}
                 <button className="alg-link" aria-label={`Edit ${String(it.name)}`} onClick={() => openEdit(i)}>Edit</button>

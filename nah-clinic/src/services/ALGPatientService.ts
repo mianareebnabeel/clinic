@@ -2,6 +2,8 @@ import type { ALGDb, ALGNote, ALGPatient, ALGPayment, ALGPrescription } from '..
 import { algRxBilled } from './ALGMigration';
 import { algFormatPatientCode, algNextPatientNumber } from './ALGPatientCodes';
 import { algGenId, algNum, algToday } from '../utils/ALGUtils';
+import { algDigitsOnly, algNormalizeDigits, algPatientSearchMatch } from '../utils/ALGSearch';
+import { algIsValidDate, algParseAgeYears, algWholeRupeeError } from '../utils/ALGValidate';
 
 export type ALGPatientInput = Pick<ALGPatient, 'name' | 'age' | 'gender' | 'contact' | 'address' | 'dob' | 'notes' | 'heightCm' | 'allergies'>;
 
@@ -11,16 +13,26 @@ export function algValidatePatient(v: ALGPatientInput): Record<string, string> {
   // v2.2.19 (m37/m40): the age number is captured so it can be range-checked
   // (150 and 200 were accepted silently), and "years" is accepted alongside
   // "yrs" — "34 years" was rejected while "34 yrs" passed.
-  const age = v.age.trim();
+  const age = algNormalizeDigits(v.age).trim();
   if (age) {
     const m = /^(\d{1,3})(\s*(years?|yrs?|months?|y|m))?$/i.exec(age);
     if (!m) e.age = 'Use a number, e.g. 34.';
-    else if (Number(m[1]) > 120) e.age = 'Age cannot be more than 120.';
+    else if (Number(m[1]) > 120 && !/months?|^m$/i.test(m[3] ?? '')) e.age = 'Age cannot be more than 120.';
+    else if (Number(m[1]) > 1440) e.age = 'Age cannot be more than 120 years.';
   }
-  // v2.2.19 (m38): a date of birth after today is a typo, not a patient.
-  if (v.dob && v.dob > algToday()) e.dob = 'Date of birth cannot be in the future.';
+  // v2.2.55 (B9): a real calendar date, not in the future, and consistent
+  // with a typed age (a year of slack for birthdays/rounding).
+  if (v.dob && !algIsValidDate(v.dob)) e.dob = 'Enter a real date of birth.';
+  else if (v.dob && v.dob > algToday()) e.dob = 'Date of birth cannot be in the future.';
+  else if (v.dob && age && !e.age) {
+    const fromDob = algAgeFromDob(v.dob);
+    const typed = algParseAgeYears(age);
+    if (fromDob !== '' && typed !== null && Math.abs(Number(fromDob) - typed) > 1) {
+      e.age = `Age does not match the date of birth (about ${fromDob} years). Correct one of them.`;
+    }
+  }
   // v2.2.19 (m39): at least 10 DIGITS — the old check counted characters, so a 7-character number passed.
-  if (v.contact.trim() && (!/^[+\d][\d\s-]{6,}$/.test(v.contact.trim()) || v.contact.replace(/\D/g, '').length < 10)) e.contact = 'Enter a valid phone number (at least 10 digits).';
+  if (v.contact.trim() && (!/^[+\d][\d\s-]{6,}$/.test(algNormalizeDigits(v.contact).trim()) || algDigitsOnly(v.contact).length < 10 || algDigitsOnly(v.contact).length > 15)) e.contact = 'Enter a valid phone number (at least 10 digits).';
   if (v.heightCm !== undefined && (!Number.isFinite(v.heightCm) || v.heightCm < 50 || v.heightCm > 250)) e.heightCm = 'Height should be 50–250 cm.';
   return e;
 }
@@ -38,6 +50,7 @@ export function algAgeFromDob(dob: string, today: string = algToday()): string {
   if (!m || !t) return '';
   const by = Number(m[1]); const bm = Number(m[2]); const bd = Number(m[3]);
   const ty = Number(t[1]); const tm = Number(t[2]); const td = Number(t[3]);
+  if (!algIsValidDate(dob)) return '';
   if (bm < 1 || bm > 12 || bd < 1 || bd > 31) return '';
   if (by > ty || (by === ty && (bm > tm || (bm === tm && bd > td)))) return '';
   let age = ty - by;
@@ -49,25 +62,30 @@ export function algAgeFromDob(dob: string, today: string = algToday()): string {
  * so "0300-1234567" matches "03001234567"). Used only as a warning — never blocks saving. */
 export function algFindDuplicatePatients(db: ALGDb, v: Pick<ALGPatientInput, 'name' | 'contact'>, excludeId?: string): ALGPatient[] {
   const name = v.name.trim().toLowerCase();
-  const phone = v.contact.replace(/\D/g, '');
-  if (!name || !phone) return [];
-  return db.patients.filter(p => p.id !== excludeId && p.name.trim().toLowerCase() === name && p.contact.replace(/\D/g, '') === phone);
+  const phone = algDigitsOnly(v.contact);
+  if (!phone) return [];
+  // v2.2.55 (B12): the same phone under a DIFFERENT name warns too — a
+  // family phone is common, but so is re-registering the same person with
+  // a spelling change. It stays a warning, never a block.
+  return db.patients.filter(p => p.id !== excludeId && algDigitsOnly(p.contact) === phone
+    && (p.name.trim().toLowerCase() === name || (name !== '' && phone.length >= 7)));
 }
 
 /** Creates a patient with a permanent id and the next NHC-code. Returns a new db (input untouched). */
 export function algAddPatient(db: ALGDb, v: ALGPatientInput): { db: ALGDb; patient: ALGPatient } {
   const counter = algNextPatientNumber(db.counters.patient);
+  const errors = algValidatePatient(v);
+  if (Object.keys(errors).length) throw new Error(Object.values(errors)[0]);
   const patient: ALGPatient = {
-    ...v, name: v.name.trim(), id: algGenId('p'), patientCode: algFormatPatientCode(counter), createdAt: new Date().toISOString(),
+    ...v, name: v.name.trim(), age: algNormalizeDigits(v.age).trim(), contact: algNormalizeDigits(v.contact).trim(),
+    id: algGenId('p'), patientCode: algFormatPatientCode(counter), createdAt: new Date().toISOString(),
   };
   return { db: { ...db, patients: [...db.patients, patient], counters: { ...db.counters, patient: counter } }, patient };
 }
 
 /** True when a patient matches a search query: name, registration number (full 'NHC-102' or just '102'), or phone. */
 export function algPatientMatchesQuery(p: ALGPatient, q: string): boolean {
-  const t = q.trim().toLowerCase();
-  if (!t) return true;
-  return p.name.toLowerCase().includes(t) || p.patientCode.toLowerCase().includes(t) || p.contact.includes(t);
+  return algPatientSearchMatch(p, q);
 }
 
 /**
@@ -78,11 +96,7 @@ export function algPatientMatchesQuery(p: ALGPatient, q: string): boolean {
  * everyone (the picker opens on the first patients).
  */
 export function algPatientPickerMatches(p: ALGPatient, q: string): boolean {
-  const t = q.trim().toLowerCase();
-  if (!t) return true;
-  if (p.name.toLowerCase().includes(t) || p.patientCode.toLowerCase().includes(t)) return true;
-  const digits = t.replace(/\D/g, '');
-  return digits.length > 0 && String(p.contact ?? '').replace(/\D/g, '').includes(digits);
+  return algPatientSearchMatch(p, q);
 }
 
 /** Patients matching the picker query, in db order (no silent re-sorting — the doctor's register order stays). */
@@ -102,7 +116,10 @@ export function algPatientPickerPage<T>(matches: T[], shown: number): { page: T[
 
 /** id and patientCode are permanent: they are never changed by an edit. */
 export function algUpdatePatient(db: ALGDb, id: string, v: ALGPatientInput): ALGDb {
-  return { ...db, patients: db.patients.map(p => (p.id === id ? { ...p, ...v, name: v.name.trim() } : p)) };
+  if (!db.patients.some(p => p.id === id)) throw new Error('This patient no longer exists. They may have been deleted on another device.');
+  const errors = algValidatePatient(v);
+  if (Object.keys(errors).length) throw new Error(Object.values(errors)[0]);
+  return { ...db, patients: db.patients.map(p => (p.id === id ? { ...p, ...v, name: v.name.trim(), age: algNormalizeDigits(v.age).trim(), contact: algNormalizeDigits(v.contact).trim() } : p)) };
 }
 
 export function algRxPaid(db: ALGDb, rxId: string): number {
@@ -112,21 +129,58 @@ export function algRxOutstanding(db: ALGDb, rx: ALGPrescription): number {
   return Math.max(0, algRxBilled(rx) - algRxPaid(db, rx.id));
 }
 
-export interface ALGPatientStats { visits: number; billed: number; paid: number; outstanding: number; lastVisit?: string }
+export interface ALGPatientStats { visits: number; billed: number; paid: number; outstanding: number; credit: number; lastVisit?: string }
 
 export function algPatientRx(db: ALGDb, patientId: string): ALGPrescription[] {
   return db.prescriptions.filter(r => r.patientId === patientId).sort((a, b) => b.date.localeCompare(a.date) || b.rxNumber.localeCompare(a.rxNumber));
 }
 
 export function algPatientStats(db: ALGDb, patientId: string): ALGPatientStats {
-  const rxs = algPatientRx(db, patientId);
-  const billed = rxs.reduce((s, r) => s + algRxBilled(r), 0);
-  const paid = rxs.reduce((s, r) => s + algRxPaid(db, r.id), 0);
-  const visitDates = db.visits.filter(v => v.patientId === patientId).map(v => v.date).sort();
-  return { visits: visitDates.length, billed, paid, outstanding: Math.max(0, billed - paid), lastVisit: visitDates[visitDates.length - 1] };
+  return algPatientAggregates(db).get(patientId)
+    ?? { visits: 0, billed: 0, paid: 0, outstanding: 0, credit: 0 };
+}
+
+/**
+ * Per-patient totals for the whole clinic in ONE pass (v2.2.55, D16/B5):
+ * the patients list used to recompute billed/paid per row by scanning every
+ * prescription and payment (O(patients x prescriptions)). Overpayment is
+ * reported as credit instead of masking what another visit still owes:
+ * outstanding and credit are computed per prescription, then summed.
+ */
+export function algPatientAggregates(db: ALGDb): Map<string, ALGPatientStats> {
+  const paidByRx = new Map<string, number>();
+  for (const p of db.payments) paidByRx.set(p.rxId, (paidByRx.get(p.rxId) ?? 0) + algNum(p.amount));
+  const out = new Map<string, ALGPatientStats>();
+  const blank = (): ALGPatientStats => ({ visits: 0, billed: 0, paid: 0, outstanding: 0, credit: 0 });
+  for (const rx of db.prescriptions) {
+    const st = out.get(rx.patientId) ?? blank();
+    const billed = algRxBilled(rx);
+    const paid = paidByRx.get(rx.id) ?? 0;
+    st.billed += billed; st.paid += paid;
+    st.outstanding += Math.max(0, billed - paid);
+    st.credit += Math.max(0, paid - billed);
+    out.set(rx.patientId, st);
+  }
+  for (const v of db.visits) {
+    const st = out.get(v.patientId) ?? blank();
+    st.visits += 1;
+    if (!st.lastVisit || v.date > st.lastVisit) st.lastVisit = v.date;
+    out.set(v.patientId, st);
+  }
+  return out;
+}
+
+/** Balance for one prescription: due and credit are separate, never netted silently (B5). */
+export function algRxBalance(db: ALGDb, rx: ALGPrescription): { billed: number; paid: number; due: number; credit: number } {
+  const billed = algRxBilled(rx);
+  const paid = algRxPaid(db, rx.id);
+  return { billed, paid, due: Math.max(0, billed - paid), credit: Math.max(0, paid - billed) };
 }
 
 export function algAddNote(db: ALGDb, patientId: string, title: string, description: string, date = algToday()): ALGDb {
+  if (!db.patients.some(p => p.id === patientId)) throw new Error('This patient no longer exists.');
+  if (!title.trim() && !description.trim()) throw new Error('Write a note title or description first.');
+  if (!algIsValidDate(date)) throw new Error('Enter a real date for the note.');
   const note: ALGNote = { id: algGenId('n'), patientId, date, title: title.trim(), description: description.trim(), createdAt: new Date().toISOString() };
   return { ...db, notes: [...db.notes, note] };
 }
@@ -137,6 +191,9 @@ export function algAddPayment(db: ALGDb, rxId: string, amount: number, method: s
   if (!rx) throw new Error('Prescription not found.');
   const amt = algNum(amount);
   if (amt <= 0) throw new Error('Enter an amount greater than zero.');
+  const moneyErr = algWholeRupeeError(amt);
+  if (moneyErr) throw new Error(moneyErr);
+  if (!algIsValidDate(date)) throw new Error('Enter a real payment date.');
   const due = algRxOutstanding(db, rx);
   if (amt > due) throw new Error(`This is more than the balance due (Rs ${Math.round(due)}).`);
   const pay: ALGPayment = { id: algGenId('pay'), patientId: rx.patientId, rxId, date, amount: amt, method, note };
@@ -152,5 +209,6 @@ export function algAddPayment(db: ALGDb, rxId: string, amount: number, method: s
 }
 
 export function algCompleteFollowup(db: ALGDb, rxId: string): ALGDb {
+  if (!db.prescriptions.some(r => r.id === rxId)) throw new Error('This prescription no longer exists.');
   return { ...db, prescriptions: db.prescriptions.map(r => (r.id === rxId ? { ...r, followupStatus: 'Completed' } : r)) };
 }

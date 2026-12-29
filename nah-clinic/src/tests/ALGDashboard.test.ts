@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { algMigrateLegacy, algNormalizeAny } from '../services/ALGMigration';
 import { algCheckInWalkIn, algDeleteAppt, algSaveAppt, algSetApptStatus, algValidateAppt } from '../services/ALGAppointmentService';
 import { algDeleteExpense, algExpenseByCategory, algSaveExpense, algValidateExpense } from '../services/ALGExpenseService';
-import { ALG_DEFAULT_WIDGETS, algApptSlices, algDashStats, algFollowupSlices, algGenderSlices, algLoadDashboardHidden, algLoadDashboardShown, algMonthlyCollected, algMonthlyExpenses, algMonthlyNewPatients, algPaymentSlices, algRecentPatients, algSaveDashboardHidden, algSaveDashboardShown, algSaveNote, algToggleHidden, algToggleShown, algWaiting, algWeeklyCollection, algYears } from '../services/ALGDashboardService';
+import { ALG_DEFAULT_WIDGETS, algApptSlices, algDashStats, algFollowupSlices, algGenderSlices, algLoadDashboardShown, algMonthlyCollected, algMonthlyExpenses, algMonthlyNewPatients, algPaymentSlices, algRecentPatients, algSaveDashboardShown, algSaveNote, algToggleShown, algWaiting, algWeeklyCollection, algYears } from '../services/ALGDashboardService';
 
 const db0 = algMigrateLegacy({
   patients: [{ id: 'p_1', patientCode: 'NHC-101', name: 'Ali', gender: 'Male', contact: '0300111' }, { id: 'p_2', patientCode: 'NHC-102', name: 'Sara', gender: 'Female' }, { id: 'p_3', patientCode: 'NHC-103', name: 'Noor', createdAt: '2025-06-01T00:00:00.000Z' }],
@@ -53,14 +53,7 @@ describe('dashboard numbers', () => {
   it('recent patients, years, note and widget toggles', () => {
     expect(algRecentPatients(db0, 2)).toHaveLength(2); expect(algYears(db0, 2026)).toContain(2026);
     expect(algSaveNote(db0, 'Order drops').dashNote?.text).toBe('Order drops');
-    // v2.2.19 (m30): widget visibility is per-device (localStorage), not a synced setting.
-    expect(algToggleHidden([], 'growth')).toEqual(['growth']);
-    expect(algToggleHidden(['growth'], 'growth')).toEqual([]);
-    const mem = new Map<string, string>();
-    const storage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => { mem.set(k, v); }, removeItem: (k: string) => { mem.delete(k); }, clear: () => mem.clear(), key: () => null, length: 0 } as Storage;
-    expect(algLoadDashboardHidden(storage, ['growth'])).toEqual(['growth']); // seeds once from the old synced setting
-    algSaveDashboardHidden(storage, ['growth', 'notes']);
-    expect(algLoadDashboardHidden(storage, [])).toEqual(['growth', 'notes']); // the saved local list wins over the seed
+    // G11: the dead dashboard-hidden helpers are removed; the shown checklist below is the live mechanism.
   });
   it('simple dashboard default and checklist persistence (v2.2.53)', () => {
     const mem = new Map<string, string>();

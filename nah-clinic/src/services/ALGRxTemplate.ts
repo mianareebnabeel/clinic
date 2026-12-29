@@ -406,6 +406,8 @@ export interface ALGRxView {
   printOverrides?: Partial<ALGRxPrintOptions>;
   /** Prescription language (v2.2.24, item 5): 'en' (default) or 'ur'. Absent = English. */
   language?: ALGRxLanguage;
+  /** Amount already paid against this prescription (E1). Absent = unknown, no paid/balance rows print. */
+  paidAmount?: number;
 }
 
 /** The language this view prints in — anything that is not 'ur' reads as English. */
@@ -634,7 +636,11 @@ export function algRxOverflowDetails(v: ALGRxView): string {
     const freq = ur ? algRxFreqTextUrdu(m) : algRxFreqText(m);
     const doseOver = has('dose') && dose !== '' && !algTextFits(dose, doseW, cellPx, false, ur);
     const freqOver = has('freq') && freq !== '' && !algTextFits(freq, freqW, cellPx, false, ur);
-    if (!doseOver && !freqOver) return;
+    // E2: an over-long medicine name also prints in full here — the table
+    // cell ellipsizes it, and a truncated name must never be the only copy.
+    const label0 = v.hideNames ? (m.code || '—') : String(m.name ?? '');
+    const nameOver = label0 !== '' && !algTextFits(label0 + algRxQtySuffix(m), algRxColAvail(layout, 'medicine'), ur ? 12 : 10.5, true);
+    if (!doseOver && !freqOver && !nameOver) return;
     const label = v.hideNames ? (m.code || '—') : String(m.name ?? '');
     const detail = [dose, freq].filter(Boolean).join(ur ? '، ' : ', ');
     lines.push(`<div>${i + 1}. <b>${algEsc(label)}${algEsc(algRxQtySuffix(m))}</b> — ${algEsc(detail)}</div>`);
@@ -686,9 +692,9 @@ export function algRxPatientBlock(v: ALGRxView): string {
   // RTL run inside the embedding, so it still renders correctly.
   const nameHtml = ur ? `<span class="lat">${algEsc(p.name)}</span>` : algEsc(p.name);
   const dateHtml = ur ? `<span class="lat">${algEsc(algRxDate(v.rx.date))}</span>` : algEsc(algRxDate(v.rx.date));
-  const rxNoHtml = v.rx.rxNumber ? (ur ? `<span class="lat">${algEsc(algFormatRxNumber(v.rx.rxNumber))}</span>` : algEsc(algFormatRxNumber(v.rx.rxNumber))) : '____';
+  const rxNoHtml = v.rx.rxNumber ? (ur ? `<span class="lat">${algEsc(algFormatRxNumber(v.rx.rxNumber))}</span>` : algEsc(algFormatRxNumber(v.rx.rxNumber))) : '—';
   return '<table>' +
-    `<tr><td><b style="font-size:${ur ? 14 : 13}px">${nameHtml}</b>${meta ? ` <span class="lbl">&middot; ${meta}</span>` : ''}${visit}</td>` +
+    `<tr><td style="word-break:break-word;overflow-wrap:anywhere${ur ? ';text-align:right' : ''}"><b style="font-size:${ur ? 14 : 13}px">${nameHtml}</b>${meta ? ` <span class="lbl">&middot; ${meta}</span>` : ''}${visit}</td>` +
       `<td class="r"><span class="lbl">${ur ? L.date : 'Date:'}</span> <b>${dateHtml}</b></td></tr>` +
     `<tr><td style="padding-top:5px">${contact}</td>` +
       `<td class="r" style="padding-top:5px"><span class="lbl">${ur ? L.rxNo : 'Rx No:'}</span> <b>${rxNoHtml}</b></td></tr></table>`;
@@ -777,6 +783,17 @@ export function algRxFeeBlock(v: ALGRxView): string {
   return `<div class="h">${head}</div><div class="t">${money(fee)} ${included}</div>`;
 }
 /** The instructions block: a plain "INSTRUCTIONS" label + the text below it, like the fee block. v2.2.32 (item 3) put it in a bordered box matching the vitals box — the user had it removed in v2.2.33 (item 2: the box looked bad and the prescription overdone), so the plain presentation is back. v2.2.32 (item 4): the instruction text itself is the general homeopathic instruction by default (auto-filled when the first medicine is added; v2.2.33 item 1 migrates old saved visits to it); when the field still holds it verbatim, the Urdu prescription prints the Urdu version — like dose strings, which are stored in English and translated at print. Edited text prints exactly as typed. */
+/** E7: when a percent discount lands on paisa, the printed total is rounded to whole rupees — say so, so the rows reconcile. */
+export function algRxRoundingNote(v: ALGRxView): string {
+  if (v.rx.showPrice === false) return '';
+  const rows = (v.rx.medicines || []).map(m => ({ html: '', price: Number(m.price) || 0 }));
+  const subtotal = algRxSubtotalAmount(rows, v.rx.consultFee, true, !!v.rx.feeWaived);
+  const amt = algDiscountAmount(v.rx.discount, subtotal, 0);
+  if (amt <= 0 || Number.isInteger(amt)) return '';
+  const ur = algRxViewLanguage(v) === 'ur';
+  return `<div class="sub">${ur ? 'کل رقم قریب ترین روپے تک مکمل کی گئی ہے۔' : 'Total rounded to the nearest rupee.'}</div>`;
+}
+
 export const algRxInstructions = (v: ALGRxView): string => {
   if (!rpOf(v).instructions) return '';
   const text = v.rx.instructions?.trim();
@@ -860,6 +877,27 @@ export function algRxBottom(v: ALGRxView, pageNote = ''): string {
  *  then the consultation fee as a block BELOW the table. The table holds medicines + Total only —
  *  the waived fee is gone from the table (its state lives in the fee block) and the diagnosis
  *  moved up from the bottom. */
+/**
+ * Paid / balance-due rows under the Total (E1). Only when the caller knows
+ * the paid amount and prices show. Overpayment prints as credit, never as a
+ * negative balance.
+ */
+export function algRxPaidRows(v: ALGRxView, total: number): string {
+  const sp = v.rx.showPrice !== false;
+  if (!sp || v.paidAmount === undefined || v.paidAmount === null) return '';
+  const paid = Math.max(0, algNum(v.paidAmount));
+  const rp = rpOf(v); const lang = algRxViewLanguage(v); const ur = lang === 'ur'; const L = ALG_RX_UR_LABELS;
+  const span = algRxMedLayout(rp, sp, 12, !!v.hideNames, lang).span;
+  const money = (n: number) => algRxMoney(n);
+  const row = (label: string, amount: string) =>
+    `<tr>${algRxSummaryCells(span, algEsc(label))}<td class="r${ur ? ' lat' : ''}">${amount}</td></tr>`;
+  if (paid <= 0) return row(ur ? L.balanceDue : 'Balance due', money(total));
+  const due = total - paid;
+  if (due > 0) return row(ur ? L.paid : 'Paid', money(paid)) + row(ur ? L.balanceDue : 'Balance due', money(due));
+  if (due < 0) return row(ur ? L.paid : 'Paid', money(paid)) + row(ur ? L.credit : 'Credit (extra paid)', money(-due));
+  return row(ur ? L.paidInFull : 'Paid in full', money(paid));
+}
+
 export function algRxSinglePage(v: ALGRxView): string {
   const rows = algRxRows(v); const sp = v.rx.showPrice !== false;
   const rp = rpOf(v);
@@ -869,6 +907,6 @@ export function algRxSinglePage(v: ALGRxView): string {
   // $5: the total hides the fee only when the fee line is off AND the fee is charged.
   const feeHidden = !rp.feeLine && (Number(v.rx.consultFee) || 0) > 0 && !v.rx.feeWaived;
   const codesOnly = !!v.hideNames;
-  return algRxHeader(v) + algRxPatientBlock(v) + algRxDiagVitals(v) + algRxSign() + algRxTableOpen(sp, rp, algRxMaxMoneyLenForView(v), codesOnly, lang) + rows.map(r => r.html).join('') + algRxDiscountRow(v.rx.discount, subtotal, sp, rp, 0, codesOnly, lang) + algRxTotalRow(total, sp, rp, feeHidden, codesOnly, lang) + '</table>' +
-    algRxOverflowDetails(v) + algRxFeeBlock(v) + algRxInstructions(v) + algRxBottom(v);
+  return algRxHeader(v) + algRxPatientBlock(v) + algRxDiagVitals(v) + algRxSign() + algRxTableOpen(sp, rp, algRxMaxMoneyLenForView(v), codesOnly, lang) + rows.map(r => r.html).join('') + algRxDiscountRow(v.rx.discount, subtotal, sp, rp, 0, codesOnly, lang) + algRxTotalRow(total, sp, rp, feeHidden, codesOnly, lang) + algRxPaidRows(v, total) + '</table>' +
+    algRxOverflowDetails(v) + algRxRoundingNote(v) + algRxFeeBlock(v) + algRxInstructions(v) + algRxBottom(v);
 }

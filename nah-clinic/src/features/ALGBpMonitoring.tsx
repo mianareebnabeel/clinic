@@ -8,6 +8,7 @@ import { algBuildBpReportPdf } from '../services/ALGMonitorPdf';
 import { algLoadLogo, algPrintPdf, algSavePdf } from '../services/ALGPdfService';
 import { algOpenPrintTab } from '../services/ALGPrintService';
 import { algToday } from '../utils/ALGUtils';
+import { algCancelDirty, algEnterSubmits, useBusyGuard, useDirtyForm } from '../utils/ALGBusyGuard';
 import '../styles/ALGMonitoring.css';
 
 const nowTime = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
@@ -18,13 +19,16 @@ export default function ALGBpMonitoring({ db, patient, onChange }: { db: ALGDb; 
   const [f, setF] = useState<ALGBpInput>(blank());
   const [editId, setEditId] = useState<string>();
   const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
+  const guard = useBusyGuard();
+  const formDirty = !!editId || Object.entries(f).some(([k, v]) => typeof v === 'string' && v.trim() !== '' && k !== 'date' && k !== 'time' && k !== 'slot' && k !== 'type');
+  useDirtyForm('monitoring', formDirty);
   const list = algPatientBp(db, patient.id, range);
   const prevRange = algPrevRange(range);
   const set = (k: keyof ALGBpInput, v: string) => setF(p => ({ ...p, [k]: v, ...(k === 'time' && !editId ? { slot: algSlotForTime(v) } : {}) }));
 
-  function save() {
+  function save() { guard.run(() => {
     try { onChange(algSaveBp(db, patient.id, f, editId)); setF(blank()); setEditId(undefined); setErr(''); } catch (e) { setErr((e as Error).message); }
-  }
+  }); }
   function edit(r: ALGBpReading) { setEditId(r.id); setF({ date: r.date, time: r.time, slot: r.slot, systolic: String(r.systolic), diastolic: String(r.diastolic), pulse: r.pulse ? String(r.pulse) : '', note: r.note }); window.scrollTo({ top: 0 }); }
   async function report(kind: 'download' | 'print') {
     const tab = kind === 'print' ? algOpenPrintTab() : null;
@@ -36,7 +40,7 @@ export default function ALGBpMonitoring({ db, patient, onChange }: { db: ALGDb; 
 
   return (
     <div>
-      <div className="alg-card alg-form">
+      <div className="alg-card alg-form" onKeyDown={e => algEnterSubmits(e, save)}>
         <label>Date<input type="date" value={f.date} max={algToday()} onChange={e => set('date', e.target.value)} /></label>
         <label>Time<input type="time" value={f.time} onChange={e => set('time', e.target.value)} /></label>
         <label>Time of day<select value={f.slot} onChange={e => set('slot', e.target.value)}>{ALG_BP_SLOTS.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}</select></label>
@@ -46,8 +50,8 @@ export default function ALGBpMonitoring({ db, patient, onChange }: { db: ALGDb; 
         <label className="alg-wide">Note<input value={f.note} onChange={e => set('note', e.target.value)} /></label>
         {err && <em className="alg-err alg-wide" role="alert">{err}</em>}
         <div className="alg-wide alg-row">
-          <button className="alg-btn" onClick={save}>{editId ? 'Update reading' : 'Add reading'}</button>
-          {editId && <button className="alg-btn alg-ghost" onClick={() => { setEditId(undefined); setF(blank()); setErr(''); }}>Cancel edit</button>}
+          <button className="alg-btn" disabled={guard.busy} onClick={save}>{editId ? 'Update reading' : 'Add reading'}</button>
+          {editId && <button className="alg-btn alg-ghost" onClick={() => algCancelDirty(true, () => { setEditId(undefined); setF(blank()); setErr(''); })}>Cancel edit</button>}
         </div>
       </div>
 

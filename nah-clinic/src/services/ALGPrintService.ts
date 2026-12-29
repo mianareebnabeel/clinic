@@ -45,6 +45,9 @@ export async function algPrintHtml(pagesHtml: string, size: ALGPrintPaperSize): 
 
   const frame = document.createElement('iframe');
   frame.setAttribute('aria-hidden', 'true'); frame.setAttribute('data-alg-print', size);
+  // D6: sandboxed print frame — same-origin so the print call can reach it,
+  // modals so print is allowed, and nothing else (no scripts run in it).
+  frame.setAttribute('sandbox', 'allow-same-origin allow-modals');
   frame.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none';
   await new Promise<void>((res, rej) => { frame.onload = () => res(); frame.onerror = () => rej(new Error('The print page could not be prepared.')); frame.srcdoc = doc; document.body.appendChild(frame); });
   const w = frame.contentWindow;
@@ -58,6 +61,8 @@ export async function algPrintHtml(pagesHtml: string, size: ALGPrintPaperSize): 
 /** For reports saved as PDF: open a tab right at the click (so pop-up blockers allow it), fill it once the PDF is ready. */
 export function algOpenPrintTab(): Window | null {
   const w = window.open('', '_blank');
+  // D6: the report tab gets no handle back into the app.
+  if (w) { try { w.opener = null; } catch { /* some browsers refuse; the tab is same-app content */ } }
   if (w) w.document.body.innerHTML = '<p style="font:16px sans-serif;padding:24px">Preparing your report…</p>';
   return w;
 }

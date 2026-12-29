@@ -120,16 +120,49 @@ export function algRxLineSize(kind: 'single' | 'compound', isSyrup: boolean, siz
   return undefined;
 }
 
-/** Finds the medicine or compound a prescription line came from: by its permanent code first, then by name (old lines may carry no code). */
-function algLineSource(db: ALGDb, item: ALGRxItem): { variants: ALGPriceVariant[]; medicine?: ALGMedicine } | undefined {
+/**
+ * Finds the medicine or compound a prescription line came from (v2.2.55,
+ * B1/B2): by permanent code first; without a code match, by name AND form
+ * (Alfalfa Drops and Alfalfa Syrup are different medicines — the old
+ * code-or-name find returned whichever same-name record came first, so a
+ * syrup line re-priced from the drops record). A bare name matches only
+ * when it is unambiguous. No match means "keep the line's stored price".
+ */
+export function algLineSource(db: ALGDb, item: ALGRxItem): { variants: ALGPriceVariant[]; medicine?: ALGMedicine } | undefined {
   const code = String(item.code ?? '').trim();
   const name = String(item.name ?? '').trim().toLowerCase();
+  const form = typeof item.form === 'string' ? item.form : undefined;
   if (item.itemType === 'compound') {
-    const c = db.compounds.find(x => (code && x.code === code) || x.name.trim().toLowerCase() === name);
+    const byCode = code ? db.compounds.find(x => x.code === code) : undefined;
+    if (byCode) return { variants: byCode.priceVariants ?? [] };
+    const named = db.compounds.filter(x => x.name.trim().toLowerCase() === name);
+    const c = named.length === 1 ? named[0] : undefined;
     return c ? { variants: c.priceVariants ?? [] } : undefined;
   }
-  const m = db.medicines.find(x => (code && x.code === code) || x.name.trim().toLowerCase() === name);
+  const byCode = code ? db.medicines.find(x => x.code === code) : undefined;
+  if (byCode) return { variants: byCode.priceVariants ?? [], medicine: byCode };
+  const named = db.medicines.filter(x => x.name.trim().toLowerCase() === name);
+  const m = form ? named.find(x => String(x.form || '') === form)
+    : named.length === 1 ? named[0] : undefined;
   return m ? { variants: m.priceVariants ?? [], medicine: m } : undefined;
+}
+
+/**
+ * The variant a line's size/form names (v2.2.55, B1): size label first
+ * ("30 ml", "120ml" vs a 120 ml variant), then the line's form, never just
+ * "the first variant" when the line says which size it is.
+ */
+export function algVariantForLine(variants: ALGPriceVariant[], item: { form?: unknown; size?: unknown }): ALGPriceVariant | undefined {
+  const form = typeof item.form === 'string' ? item.form : undefined;
+  const size = String(item.size ?? '').trim().toLowerCase().replace(/\s+/g, '');
+  const ofForm = form ? variants.filter(v => v.form === form) : variants;
+  if (size) {
+    const bySize = (ofForm.length ? ofForm : variants).find(v =>
+      `${v.qty}${v.unit}`.toLowerCase().replace(/\s+/g, '') === size
+      || `${v.qty} ${v.unit}`.trim().toLowerCase() === String(item.size).trim().toLowerCase());
+    if (bySize) return bySize;
+  }
+  return ofForm[0] ?? variants[0];
 }
 
 /** The size label a variant gives a line — the same "10 ml" text algRxLineSize stores. */
@@ -172,14 +205,30 @@ export function algLineSizeOptions(db: ALGDb, item: ALGRxItem): ALGLineSizeOptio
 export function algLineDefaultUnitPrice(db: ALGDb, item: ALGRxItem): number | undefined {
   const src = algLineSource(db, item);
   if (!src) return undefined;
-  if (item.itemType !== 'compound' && item.form === 'Tablet' && src.medicine) return algPerTabletPrice(src.medicine);
+  // An old line without a form keeps the per-tablet rule when the resolved
+  // medicine is a tablet (the source is unambiguous by then).
+  const effectiveForm = item.form ?? src.medicine?.form;
+  if (item.itemType !== 'compound' && effectiveForm === 'Tablet' && src.medicine) return algPerTabletPrice(src.medicine);
+  // Old template/visit lines carry no form: only tablet lines had a quantity
+  // with a small per-tablet unit price, so that shape keeps the per-tablet
+  // rule even when the medicine's own form is Drops.
+  if (item.itemType !== 'compound' && item.form === undefined && src.medicine
+    && algNum(src.medicine.perTabletPrice) > 0
+    && algNum(item.qty) > 1 && item.unitPrice !== undefined && item.unitPrice !== null
+    && algNum(item.unitPrice) > 0
+    && src.variants.every(v => algNum(item.unitPrice) < algNum(v.price))) {
+    return algPerTabletPrice(src.medicine);
+  }
   const form = item.itemType === 'compound' ? 'Bottle' : item.form;
   const ofForm = src.variants.filter(v => v.form === form);
   const size = String(item.size ?? '').trim();
-  const bySize = size ? ofForm.find(v => algVariantSizeLabel(v) === size) : undefined;
+  const bySize = size ? algVariantForLine(ofForm.length ? ofForm : src.variants, { size }) : undefined;
   const unit = item.unitPrice !== undefined && item.unitPrice !== null ? algNum(item.unitPrice) : undefined;
   const byPrice = unit !== undefined ? ofForm.find(v => algNum(v.price) === unit) : undefined;
-  const v = bySize ?? byPrice ?? ofForm[0];
+  // Size wins over price: a 30 ml line resets to the 30 ml price even when
+  // its current unit price happens to equal another size's price (B2).
+  const v = (size ? bySize : undefined) ?? byPrice ?? ofForm[0]
+    ?? (form === undefined ? algVariantForLine(src.variants, item) : undefined);
   return v ? Math.max(0, algNum(v.price)) : undefined;
 }
 
@@ -321,7 +370,7 @@ export function algSplitCompounds(compounds: ALGCompound[]): { userMade: ALGComp
 function cleanVariants(v: ALGPriceVariant[], form: string): ALGPriceVariant[] {
   // A new single remedy with no prices entered gets the clinic's default rates; combinations ('Bottle') keep one Rs 0 row to fill in.
   const list = v.length ? v : (form === 'Bottle' ? [{ id: algGenId('pv'), form, qty: 1, unit: 'unit', price: 0 }] : algDefaultSingleVariants());
-  return list.map(x => ({ ...x, id: x.id || algGenId('pv'), price: algNum(x.price) }));
+  return list.map(x => ({ ...x, id: x.id || algGenId('pv'), price: Math.round(algNum(x.price)) }));
 }
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
@@ -336,7 +385,10 @@ export function algValidateMedicine(db: ALGDb, i: ALGMedicineInput, editingId?: 
   // Powder cascade fills Rs 0 by default (no standard clinic price exists
   // for them, and none is invented here). Every size needs a real price.
   if (i.priceVariants.some(v => algNum(v.price) <= 0)) return 'Enter a price above Rs 0 for every size — a Rs 0 size prints with no price on prescriptions.';
+  if (i.priceVariants.some(v => !Number.isInteger(algNum(v.price)))) return 'Prices must be in whole rupees (no paisa).';
+  if (i.priceVariants.some(v => algNum(v.price) > 10000000)) return 'A price looks too large — please check the amount.';
   if (i.perTabletPrice !== undefined && algNum(i.perTabletPrice) < 0) return 'Price per tablet cannot be negative.';
+  if (i.perTabletPrice !== undefined && algNum(i.perTabletPrice) > 0 && !Number.isInteger(algNum(i.perTabletPrice))) return 'Price per tablet must be in whole rupees.';
 }
 
 /** New medicines get the next code. Editing never touches `code`. */
@@ -348,6 +400,8 @@ export function algSaveMedicine(db: ALGDb, i: ALGMedicineInput, editingId?: stri
   const size = i.form === 'Syrup' ? (i.size ?? '').trim() : '';
   const perTablet = i.perTabletPrice !== undefined && algNum(i.perTabletPrice) > 0 ? algNum(i.perTabletPrice) : undefined;
   if (editingId) {
+    // Ghost edit guard (B12): never report success for a record that is gone.
+    if (!db.medicines.some(m => m.id === editingId)) throw new Error('This medicine no longer exists. It may have been deleted on another device.');
     return { ...db, medicines: db.medicines.map(m => (m.id === editingId ? { ...m, name: i.name.trim(), potency: i.potency, form: i.form, category: i.category, active: i.active, priceVariants: pv, price: pv[0].price, size, ...(perTablet !== undefined ? { perTabletPrice: perTablet } : {}) } : m)) };
   }
   const counters = { ...db.counters };
@@ -362,6 +416,11 @@ export function algValidateCompound(db: ALGDb, i: ALGCompoundInput, editingId?: 
   // Seeded brand combinations (Dr. Masood HR) have no listed ingredients — the
   // ≥2-components rule is relaxed ONLY for them. User-made combinations still need two.
   if (!i.brand && i.components.filter(c => c.medName).length < 2) return 'A combination needs at least two medicines.';
+  // v2.2.55 (B10): a combination priced Rs 0 prints with no price, exactly
+  // like a single remedy — refused at save, whole rupees only.
+  if (i.priceVariants.length > 0 && i.priceVariants.some(v => algNum(v.price) <= 0)) return 'Enter a price above Rs 0 for every size — a Rs 0 size prints with no price on prescriptions.';
+  if (i.priceVariants.some(v => !Number.isInteger(algNum(v.price)))) return 'Prices must be in whole rupees (no paisa).';
+  if (i.priceVariants.some(v => algNum(v.price) > 10000000)) return 'A price looks too large — please check the amount.';
 }
 
 export function algSaveCompound(db: ALGDb, i: ALGCompoundInput, editingId?: string): ALGDb {
@@ -370,6 +429,7 @@ export function algSaveCompound(db: ALGDb, i: ALGCompoundInput, editingId?: stri
   const components = i.components.filter(c => c.medName).map(c => ({ id: algGenId('cc'), medName: c.medName, qty: c.qty, potency: c.potency || '' }));
   const now = new Date().toISOString();
   if (editingId) {
+    if (!db.compounds.some(c => c.id === editingId)) throw new Error('This combination no longer exists. It may have been deleted on another device.');
     // A brand combination keeps its (empty) components list and its source/indication:
     // editing one only ever changes its name, price or active flag.
     return { ...db, compounds: db.compounds.map(c => (c.id === editingId
