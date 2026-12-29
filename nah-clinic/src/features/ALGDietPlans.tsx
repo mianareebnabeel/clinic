@@ -4,10 +4,13 @@ import { algAssignDiet, algBlankContent, algClone, algDeleteTemplate, algDuplica
 import { algToday } from '../utils/ALGUtils';
 import ALGDietEditor from './ALGDietEditor';
 import ALGDietOutput from './ALGDietOutput';
+import ALGCombo from '../components/ALGCombo';
 import '../styles/ALGPatients.css';
 import '../styles/ALGDiet.css';
 
 interface Draft extends ALGDietContent { id?: string; category: string }
+const algToast = (message: string, actionLabel?: string, onAction?: () => void) => window.dispatchEvent(new CustomEvent('alg-toast', { detail: { message, actionLabel, onAction } }));
+
 
 export default function ALGDietPlans({ db, onChange }: { db: ALGDb; onChange: (d: ALGDb) => void }) {
   const [draft, setDraft] = useState<Draft>();
@@ -19,10 +22,10 @@ export default function ALGDietPlans({ db, onChange }: { db: ALGDb; onChange: (d
   const edit = (t: ALGDietTemplate) => { setDraft(algClone({ ...t })); setErr(''); };
   function save() {
     if (!draft) return;
-    try { onChange(algSaveTemplate(db, draft).db); setDraft(undefined); setErr(''); } catch (e) { setErr((e as Error).message); }
+    try { onChange(algSaveTemplate(db, draft).db); setDraft(undefined); setErr(''); algToast('Diet template saved.'); } catch (e) { setErr((e as Error).message); }
   }
   function assign(t: ALGDietTemplate) {
-    try { onChange(algAssignDiet(db, patientId, t.id, lang).db); setMsg(`Assigned to ${db.patients.find(p => p.id === patientId)?.name}. Open the patient's profile, Diet charts tab, to download it.`); }
+    try { onChange(algAssignDiet(db, patientId, t.id, lang).db); const name = db.patients.find(p => p.id === patientId)?.name; setMsg(`Assigned to ${name}. Open the patient's profile, Diet charts tab, to download it.`); algToast(`Diet chart assigned to ${name}.`); }
     catch (e) { setMsg((e as Error).message); }
   }
 
@@ -47,7 +50,7 @@ export default function ALGDietPlans({ db, onChange }: { db: ALGDb; onChange: (d
 
   return (
     <section>
-      <div className="alg-head"><h1>Diet plans</h1><button className="alg-btn" onClick={() => setDraft({ ...algBlankContent(), category: '' })}>New template</button></div>
+      <div className="alg-head"><h1>Diet plans</h1><button className="alg-btn" onClick={() => setDraft({ ...algBlankContent(), category: '' })}>Add diet chart template</button></div>
       <p>Templates are in English and Urdu. Edit them, copy them, or make your own. When you assign one to a patient, the patient gets their own copy to change.</p>
       {db.dietTemplates.length === 0 && <p className="alg-empty">No templates. Click “New template”.</p>}
       <div className="alg-diet-list">
@@ -56,11 +59,11 @@ export default function ALGDietPlans({ db, onChange }: { db: ALGDb; onChange: (d
             <h2>{t.title.en || t.title.ur}</h2>
             {t.title.ur && <div className="alg-ur" dir="rtl">{t.title.ur}</div>}
             <div><span className="alg-tag">{t.category || 'No category'}</span><span className="alg-tag">{t.meals.length} meals</span></div>
-            <div className="alg-actions">
-              <button className="alg-link" onClick={() => edit(t)}>Edit</button>
-              <button className="alg-link" onClick={() => onChange(algDuplicateTemplate(db, t.id))}>Duplicate</button>
-              <button className="alg-link" onClick={() => { if (window.confirm('Delete this template? Charts already given to patients are not affected.')) onChange(algDeleteTemplate(db, t.id)); }}>Delete</button>
-              <button className="alg-link" onClick={() => { setOpen(open === t.id ? undefined : t.id); setMsg(''); }}>{open === t.id ? 'Close' : 'Preview / assign'}</button>
+            <div className="alg-actions alg-diet-actions">
+              <button className="alg-btn alg-sm" onClick={() => { setOpen(open === t.id ? undefined : t.id); setMsg(''); }}>{open === t.id ? 'Close preview' : 'Preview / assign'}</button>
+              <button className="alg-btn alg-sm alg-ghost" onClick={() => edit(t)}>Edit</button>
+              <button className="alg-btn alg-sm alg-ghost" onClick={() => { onChange(algDuplicateTemplate(db, t.id)); algToast('Template duplicated.'); }}>Duplicate</button>
+              <button className="alg-btn alg-sm alg-btn-danger-ghost" onClick={() => { if (window.confirm('Delete this template? Charts already given to patients are not affected.')) { const before = db; onChange(algDeleteTemplate(db, t.id)); algToast('Template deleted.', 'Undo', () => onChange(before)); } }}>Delete</button>
             </div>
             {open === t.id && (
               <div className="alg-card" style={{ marginTop: '.6rem' }}>
@@ -68,9 +71,11 @@ export default function ALGDietPlans({ db, onChange }: { db: ALGDb; onChange: (d
                 <ALGDietOutput content={t} language={lang} onLanguage={setLang} fileName={`diet-${t.id}.pdf`} startDate={algToday()} />
                 <hr />
                 <div className="alg-row" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
-                  <select value={patientId} onChange={e => setPatientId(e.target.value)} aria-label="Patient">
-                    <option value="">Assign to patient…</option>{db.patients.map(p => <option key={p.id} value={p.id}>{p.patientCode} · {p.name}</option>)}</select>
-                  <button className="alg-btn alg-sm" onClick={() => assign(t)}>Assign</button>
+                  <div style={{ flex: '1 1 240px', maxWidth: 420 }}><ALGCombo ariaLabel="Assign to patient" placeholder="Assign to patient — search by name or code" pageSize={5} seeMoreStep={10}
+                    countText={(shown, total) => `${total} patients · showing ${shown}`}
+                    options={db.patients.map(p => ({ value: p.id, label: `${p.patientCode} · ${p.name}`, sub: p.contact || undefined, searchText: `${p.patientCode} ${p.name} ${p.contact}` }))}
+                    value={patientId} onChange={setPatientId} /></div>
+                  <button className="alg-btn alg-sm" disabled={!patientId} onClick={() => assign(t)}>Assign chart</button>
                 </div>
                 {msg && <p role="status">{msg}</p>}
               </div>

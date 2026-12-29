@@ -293,7 +293,7 @@ describe('v2.2.45 — Rx Actions redesign + ⋮ menus are in the markup', () => 
     expect(appts).toContain('Start visit');
     expect(appts).toContain('Delete');
     // The status select stays inline on Appointments (a quick control, not a button).
-    expect(appts).toContain('aria-label="Status"');
+    expect(appts).toContain('aria-label={`Status for');
   });
 
   it('Patients has no per-row buttons to move — the row itself opens the profile', () => {
@@ -304,14 +304,14 @@ describe('v2.2.45 — Rx Actions redesign + ⋮ menus are in the markup', () => 
 });
 
 describe('v2.2.45 — version pins', () => {
-  it('the app version constant is 2.2.45', () => { expect(ALG_APP_VERSION).toBe('2.2.53'); });
+  it('the app version constant is 2.2.45', () => { expect(ALG_APP_VERSION).toBe('2.2.54'); });
   it('package.json and the manifest agree on 2.2.45 / versionCode 47', () => {
-    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.53');
+    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.54');
     const xml = src('../../../nahc-android/app/src/main/AndroidManifest.xml');
-    expect(xml).toContain('android:versionCode="55"');
-    expect(xml).toContain('android:versionName="2.2.53"');
+    expect(xml).toContain('android:versionCode="56"');
+    expect(xml).toContain('android:versionName="2.2.54"');
   });
   it('the service-worker cache name is bumped to v2.2.45', () => {
-    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.53');
+    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.54');
   });
 });

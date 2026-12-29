@@ -76,13 +76,20 @@ export function algSuggestRemedies(db: ALGDb, text: string, limit: number = 8): 
     else if (!prev.reason.includes(s.reason)) byId.set(s.id, { ...prev, reason: `${prev.reason} ${s.reason}`.trim() });
   };
 
-  // (a) Compounds — indication word match.
+  // (a) Compounds — indication word match. A single generic symptom word
+  // (cough, cold, fever...) buried in a long indication list is not enough:
+  // "cough" alone must not pull an allergy combination that merely lists
+  // cough among many symptoms. It counts when the indication is short and
+  // centred on it (a cough combination), when a second word also matches,
+  // or when the matched word is specific (diabetes, piles...).
+  const GENERIC = new Set(['cough', 'cold', 'flu', 'fever', 'pain', 'weakness', 'skin', 'urine', 'headache', 'vomiting', 'acidity', 'gas', 'infection', 'inflammation']);
   for (const c of algPrescribableCompounds(db)) {
     const indication = String(c.indication ?? '').trim();
     if (!indication) continue;
     const indWords = cdsWords(indication).filter(w => w.length > 2 && !ALG_CDS_STOPWORDS.has(w));
     const matched = [...new Set(indWords)].filter(w => textWords.has(w));
     if (matched.length === 0) continue;
+    if (matched.length === 1 && GENERIC.has(matched[0]) && new Set(indWords).size > 8) continue;
     const snippet = indication.length > 100 ? `${indication.slice(0, 100)}…` : indication;
     add({
       itemType: 'compound', id: c.id, code: c.code, name: c.name,

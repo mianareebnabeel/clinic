@@ -1,8 +1,8 @@
 import QRCode from 'qrcode';
 import type { ALGClinicSettings, ALGPatient, ALGPaymentSettings, ALGPrescription } from '../types/ALGTypes';
-import { ALG_WAIVED_FEE_LABEL, algChargeableFee, algDiscountAmount, algDiscountLabel, algGrandTotal, algWaivedFeeAmount } from './ALGDiscount';
+import { algChargeableFee, algDiscountAmount, algDiscountLabel, algGrandTotal, algWaivedFeeAmount } from './ALGDiscount';
 import { algFooterForDoc } from './ALGClinicInfo';
-import { algNum } from '../utils/ALGUtils';
+import { algNum, algFormatRxNumber } from '../utils/ALGUtils';
 import { ALG_RX_CSS, algEllipsize, algEsc, algRxDate, algRxHeader, algRxMoney, type ALGRxView } from './ALGRxTemplate';
 
 /*
@@ -123,7 +123,7 @@ export function algBillHead(v: ALGBillView): string {
     `<div class="bill-title">BILL</div>` +
     '<table>' +
     `<tr><td><b style="font-size:13px">${algEsc(v.patient.name)}</b> <span class="lbl">&middot; Visit: ${visit}</span></td>` +
-    `<td class="r"><span class="lbl">Bill No:</span> <b>${v.rx.rxNumber ? algEsc(v.rx.rxNumber) : '____'}</b></td></tr>` +
+    `<td class="r"><span class="lbl">Bill No:</span> <b>${v.rx.rxNumber ? algEsc(algFormatRxNumber(v.rx.rxNumber)) : '____'}</b></td></tr>` +
     `<tr><td style="padding-top:5px"><span class="lbl">Date:</span> <b>${algEsc(algRxDate(v.rx.date))}</b></td><td class="r"></td></tr></table>`;
 }
 
@@ -173,7 +173,7 @@ export function algBillMaxMoneyLen(v: ALGBillView): number {
 
 export const algBillFeeRow = (v: ALGBillView): string =>
   (Number(v.rx.consultFee) || 0) > 0
-    ? `<tr><td></td><td>Consultation fee</td><td class="c">${algRxMoney(v.rx.consultFee)}</td></tr>`
+    ? `<tr><td></td><td>Consultation fee${v.rx.feeWaived ? ' (waived)' : ''}</td><td class="c">${algRxMoney(v.rx.consultFee)}</td></tr>`
     : '';
 
 /** The Discount row ("Discount (10%)" / "Discount"). Only when a discount applies. The percent is computed on what is actually charged ($2) — the waived fee is passed through. */
@@ -185,7 +185,7 @@ export const algBillDiscountRow = (v: ALGBillView): string => {
 /** The waived-fee row ("Discount — consultation fee not charged"). Only when the fee was waived and is above zero. */
 export const algBillWaivedFeeRow = (v: ALGBillView): string => {
   const amt = algWaivedFeeAmount(v.rx.feeWaived, v.rx.consultFee);
-  return amt > 0 ? `<tr><td></td><td>${algEsc(ALG_WAIVED_FEE_LABEL)}</td><td class="c">- ${algRxMoney(amt)}</td></tr>` : '';
+  return amt > 0 ? `<tr><td></td><td>Less: consultation fee waived (not charged)</td><td class="c">- ${algRxMoney(amt)}</td></tr>` : '';
 };
 
 export const algBillTotalRow = (total: number): string =>

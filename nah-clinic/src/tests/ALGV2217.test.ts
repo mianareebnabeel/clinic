@@ -96,7 +96,7 @@ describe('dashboard compact stat grid (v2.2.17)', () => {
     expect(html).toContain('alg-kpis');
     // v2.2.53 simple dashboard: four stat cards by default; the fifth
     // (New items required) is a Customize checklist item, hidden until ticked.
-    expect(html.match(/class="alg-kpi"/g)).toHaveLength(4);
+    expect(html.match(/class="alg-kpi[ "]/g)).toHaveLength(4);
     expect(html).not.toContain('New items required');
     expect(html).not.toContain('alg-kpi-foot');
     expect(html).not.toContain('Patients cared for since day one');
@@ -129,7 +129,7 @@ describe('visit detail grouped actions (v2.2.17) — REDESIGNED in v2.2.45 (item
     // slice starts at the menu itself: 'Print Rx + bill' is also named in
     // a comment near the top of the file.
     const f = src('../features/ALGRxActions.tsx');
-    const menu = f.slice(f.indexOf('ariaLabel="More prescription actions"'));
+    const menu = f.slice(f.indexOf('aria-label="More prescription actions"'));
     const order = ['Print Rx + bill', 'Download Rx + bill', 'Generate bill', 'Send Rx on WhatsApp', 'Send bill on WhatsApp', "'Share'", 'Show / hide details'];
     const idx = order.map(t => menu.indexOf(t));
     idx.forEach(i => expect(i).toBeGreaterThan(-1));

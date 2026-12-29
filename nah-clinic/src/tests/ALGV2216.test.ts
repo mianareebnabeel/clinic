@@ -95,7 +95,7 @@ describe('consultation fee below the total (v2.2.17 — back to the v2.2.15 layo
     expect(h).not.toContain(ALG_WAIVED_FEE_LABEL);
     expect(h).not.toContain('- Rs. 500.00');
     expect(h.indexOf('>Total<')).toBeLessThan(h.indexOf('CONSULTATION FEE'));
-    expect(h).toContain('Rs. 500.00 — Not charged');
+    expect(h).toContain('Fee waived — Rs. 500.00 not charged and not included in the total.');
     expect(h).toContain('Rs. 450.00'); // total excludes the waived fee
   });
   it('the fee block respects the fee toggle, the show-prices toggle and a zero fee', () => {

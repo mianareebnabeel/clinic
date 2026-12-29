@@ -207,6 +207,16 @@ export default function ALGApp() {
     if (!algConfirmLeave()) return;
     navTo({ page: p });
   };
+  /* Live-audit Area A: Follow-ups lives on the dashboard; both menus
+     land there and ask the dashboard to show and scroll to the list.
+     The timestamp lets a dashboard that mounts after navigation pick
+     the request up; it expires so a cancelled navigation cannot
+     trigger it much later. */
+  const openFollowups = () => {
+    try { sessionStorage.setItem('algOpenFollowupsAt', String(Date.now())); } catch { /* private mode */ }
+    if (page !== 'dashboard') navigateTo('dashboard');
+    window.setTimeout(() => window.dispatchEvent(new CustomEvent('alg-open-followups')), 60);
+  };
   const onShortcut = (sc: ALGShortcut) => {
     if (sc === 'newvisit') startVisit();
     else if (sc === 'backup') algExportBackup(db);
@@ -771,7 +781,7 @@ export default function ALGApp() {
       )}
     <ALGLayout patients={db.patients} onOpenPatient={openPatient} onShortcut={onShortcut} page={page} onNavigate={navigateTo} notice={notice} onDismissNotice={() => setNotice(undefined)}
       sync={syncUi} onSyncNow={() => void runSync()} onLogout={() => setLogoutOpen(true)} canGoBack={canGoBack} onBack={goBack} theme={theme} onToggleTheme={toggleTheme}
-      activeTab={highlightTab} onSwitchTab={switchTab}>
+      activeTab={highlightTab} onSwitchTab={switchTab} onFollowups={openFollowups}>
       {page === 'dashboard' && <ALGDashboard db={db} onChange={setDb} migration={initial.report} onOpenPatient={openPatient} onStartVisit={pid => startVisit(pid)} onNavigate={navigateTo} />}
       {page === 'patients' && (() => {
         const patient = db.patients.find(p => p.id === openId);
@@ -784,7 +794,7 @@ export default function ALGApp() {
           onClose={pid => { if (pid) openPatient(pid); else navigateTo('patients'); }} />
       )}
       {page === 'medicines' && <ALGMedicines db={db} onChange={setDb} />}
-      {page === 'more' && <ALGMore onNavigate={navigateTo} />}
+      {page === 'more' && <ALGMore onNavigate={navigateTo} onFollowups={openFollowups} theme={theme} onToggleTheme={toggleTheme} />}
       {page === 'inventory' && <ALGInventory db={db} onChange={setDb} />}
       {page === 'appointments' && <ALGAppointments key={flag.addAppt} startAdding={flag.addAppt > 0} db={db} onChange={setDb} onStartVisit={pid => startVisit(pid)} />}
       {page === 'expenses' && <ALGExpenses key={flag.addExpense} startAdding={flag.addExpense > 0} db={db} onChange={setDb} />}

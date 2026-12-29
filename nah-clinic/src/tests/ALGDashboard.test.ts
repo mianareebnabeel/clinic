@@ -93,17 +93,20 @@ describe('dashboard numbers', () => {
     mem.set('nahClinicDashboardShown_v3', 'not json');
     expect(algLoadDashboardShown(storage)).toEqual(ALG_DEFAULT_WIDGETS);
   });
-  it('collection this week totals Monday to Sunday vs last week', () => {
+  it('collection this week counts elapsed days only, vs the same days last week', () => {
     // 2026-12-28 is a Monday; week = 28 Dec 2026 to 3 Jan 2027.
     const d = { ...db0, payments: [
       { id: 'x1', date: '2026-12-28', amount: 1000 }, { id: 'x2', date: '2026-12-30', amount: 500 },
       { id: 'x3', date: '2027-01-03', amount: 250 }, { id: 'x4', date: '2026-12-22', amount: 1000 },
-      { id: 'x5', date: '2026-12-20', amount: 9999 },
+      { id: 'x5', date: '2026-12-20', amount: 9999 }, { id: 'x6', date: '2026-12-21', amount: 400 },
     ] } as typeof db0;
     const w = algWeeklyCollection(d, '2026-12-28');
     expect(w.days.map(x => x.amount)).toEqual([1000, 0, 500, 0, 0, 0, 250]);
     expect(w.days[0].isToday).toBe(true);
-    expect(w.total).toBe(1750); expect(w.lastWeekTotal).toBe(1000); expect(w.changePct).toBe(75);
+    // Monday only: future days (500 + 250) do not count, and last week is
+    // Monday 21 Dec only (400), not the whole week.
+    expect(w.elapsedDays).toBe(1);
+    expect(w.total).toBe(1000); expect(w.lastWeekTotal).toBe(400); expect(w.changePct).toBe(150);
     expect(algWeeklyCollection(db0, '2026-12-28').changePct).toBeNull();
   });
   it('older saved data gets empty appointments and expenses', () => {

@@ -158,7 +158,7 @@ describe('$5 — hiding the fee line keeps the Rx arithmetic explainable', () =>
     expect(h).toContain('>Total<');
     expect(h).not.toContain('includes consultation fee');
     expect(h).not.toContain(ALG_WAIVED_FEE_LABEL);
-    expect(h).toContain('Rs. 500.00 — Not charged');
+    expect(h).toContain('Fee waived — Rs. 500.00 not charged and not included in the total.');
     expect(algRxTotalRow(1500, true, ALG_RX_PRINT_DEFAULTS, false)).toContain('>Total<');
     expect(algRxTotalRow(1500, true, ALG_RX_PRINT_DEFAULTS, true)).toContain('Total (includes consultation fee)');
   });
@@ -211,11 +211,11 @@ describe('$7 — edit-visit shows the live paid amount (auto + fixed payments)',
     expect(pays.filter(p => p.auto).map(p => p.amount)).toEqual([200]);
     expect(rx2.paidAmount).toBe(700);
   });
-  it('paidNow cannot drop below the fixed payments, nor above the bill total', () => {
+  it('paidNow cannot drop below the fixed payments; above the bill total is change to return', () => {
     const { db, rx } = setup();
     const edit = algRxToInput(db, rx);
     expect(algValidateRx(db, { ...edit, paidNow: 400 }, rx.id).paidNow).toBeDefined();
-    expect(algValidateRx(db, { ...edit, paidNow: 1600 }, rx.id).paidNow).toBeDefined();
+    expect(algValidateRx(db, { ...edit, paidNow: 1600 }, rx.id).paidNow).toBeUndefined();
     expect(algValidateRx(db, { ...edit, paidNow: 500 }, rx.id).paidNow).toBeUndefined();
     expect(algValidateRx(db, { ...edit, paidNow: 1500 }, rx.id).paidNow).toBeUndefined();
   });

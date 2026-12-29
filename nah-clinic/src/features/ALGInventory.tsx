@@ -9,9 +9,12 @@ import { algMoney, algNum, algToday } from '../utils/ALGUtils';
 import { ALG_SEARCH_DEBOUNCE_MS, algUseDebouncedValue, algUsePagedList } from '../utils/ALGListPage';
 import ALGPageFooter from '../components/ALGPageFooter';
 import ALGRowMenu from '../components/ALGRowMenu';
+import ALGCombo from '../components/ALGCombo';
 import '../styles/ALGPatients.css';
 import '../styles/ALGMonitoring.css';
 
+const algToast = (message: string, actionLabel?: string, onAction?: () => void) => window.dispatchEvent(new CustomEvent('alg-toast', { detail: { message, actionLabel, onAction } }));
+const algFmtDate = (iso?: string) => { if (!iso) return '—'; const d = new Date(`${iso}T12:00`); return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); };
 const STATUS_LABEL: Record<ALGStockItem['status'], string> = { 'in-stock': 'In stock', low: 'Low', out: 'Out of stock', untracked: 'Not counted' };
 
 /** Selection key: medicine and combination ids come from different id spaces, so the type is part of the key. */
@@ -81,12 +84,12 @@ export default function ALGInventory({ db, onChange }: { db: ALGDb; onChange: (d
     setEditId(i.id); setEditQty(String(i.stockQty)); setEditLevel(String(i.reorderLevel)); setErr('');
   }
   function saveEdit(i: ALGStockItem) {
-    try { onChange(algSetStock(db, i.itemType, i.id, algNum(editQty), algNum(editLevel))); setEditId(undefined); setErr(''); }
+    try { onChange(algSetStock(db, i.itemType, i.id, algNum(editQty), algNum(editLevel))); setEditId(undefined); setErr(''); algToast(`Stock updated for ${i.name}.`); }
     catch (e) { setErr((e as Error).message); }
   }
   function saveMove() {
     if (!move.itemId) { setErr('Choose an item first.'); return; }
-    try { onChange(algRecordMovement(db, move)); setMove(algBlankMovement()); setMoveOpen(false); setErr(''); }
+    try { const itemName = nameOf(move.itemType, move.itemId); onChange(algRecordMovement(db, move)); setMove(algBlankMovement()); setMoveOpen(false); setErr(''); algToast(`Stock ${move.direction === 'in' ? 'in' : 'out'} recorded for ${itemName}.`); }
     catch (e) { setErr((e as Error).message); }
   }
   function quickMove(i: ALGStockItem, direction: 'in' | 'out') {
@@ -108,6 +111,7 @@ export default function ALGInventory({ db, onChange }: { db: ALGDb; onChange: (d
       <div className="alg-cards">
         {slices.map(s => <div key={s.label}><span>{s.label}</span><b>{s.value}</b><small>{s.label === 'Low stock' ? 'in stock, below reorder level' : s.label === 'Not counted yet' ? 'no stock entered yet' : 'items'}</small></div>)}
       </div>
+      <p className="alg-count-note" role="status">{items.length.toLocaleString('en-PK')} items in total: {db.medicines.length.toLocaleString('en-PK')} single remedies plus {db.compounds.length.toLocaleString('en-PK')} combinations{items.some(i => !i.active) ? `, including ${items.filter(i => !i.active).length} inactive` : ''}. The four cards above add up to this same total, so “Not counted yet” is smaller than the total once some items have been counted.</p>
 
       {low.length > 0 && (
         <div className="alg-card" role="alert">
@@ -119,10 +123,11 @@ export default function ALGInventory({ db, onChange }: { db: ALGDb; onChange: (d
       {moveOpen && (
         <div className="alg-card alg-form">
           <label className="alg-wide">Item
-            <select value={move.itemId} onChange={e => { const it = items.find(x => x.id === e.target.value); setMove({ ...move, itemId: e.target.value, itemType: it?.itemType ?? 'single' }); }}>
-              <option value="">Choose a medicine or combination…</option>
-              {items.map(i => <option key={i.id} value={i.id}>{i.code} · {i.name}{i.detail ? ` (${i.detail})` : ''} — in stock: {i.stockQty}</option>)}
-            </select>
+            <ALGCombo ariaLabel="Item" placeholder="Search by name or code…" pageSize={5} seeMoreStep={10}
+              countText={(shown, total) => `${total.toLocaleString('en-PK')} items · showing ${shown}`}
+              options={items.map(i => ({ value: keyOf(i), label: `${i.code} · ${i.name}`, sub: `In stock: ${i.stockQty}`, searchText: `${i.code} ${i.name} ${i.detail}` }))}
+              value={move.itemId ? `${move.itemType}:${move.itemId}` : ''}
+              onChange={v => { const it = items.find(x => keyOf(x) === v); setMove({ ...move, itemId: it?.id ?? '', itemType: it?.itemType ?? 'single' }); }} />
           </label>
           <label>Direction<select value={move.direction} onChange={e => setMove({ ...move, direction: e.target.value as 'in' | 'out' })}><option value="in">Stock in (+)</option><option value="out">Stock out (−)</option></select></label>
           <label>Quantity<input inputMode="decimal" value={move.qty} onChange={e => setMove({ ...move, qty: algNum(e.target.value) })} /></label>
@@ -153,7 +158,7 @@ export default function ALGInventory({ db, onChange }: { db: ALGDb; onChange: (d
       {priceMsg && <p className="alg-ok">{priceMsg}</p>}
 
       {rows.length === 0 ? <p className="alg-empty">No items match. Add medicines on the Medicines page first.</p> : (<>
-        <table className="alg-table alg-cardrows">
+        <table className="alg-table alg-cardrows alg-record-table">
           <thead><tr><th className="alg-c-sel"><SelectAllBox all={allSelected} some={someSelected} onToggle={toggleSelectAll} /></th><th>Code</th><th>Item</th><th>In stock</th><th>Reorder at</th><th>Status</th><th /></tr></thead>
           <tbody>{rowsPage.shown.map(i => (
             // v2.2.27 (P3/C3): the whole row opens the stock editor — except
@@ -199,7 +204,7 @@ export default function ALGInventory({ db, onChange }: { db: ALGDb; onChange: (d
       {priceOpen && (
         <BulkPriceDialog db={db} selection={selected.map(selOf)}
           onClose={() => setPriceOpen(false)}
-          onApplied={(n) => { setPriceOpen(false); setSelected([]); setPriceMsg(`Prices changed for ${n} medicine${n === 1 ? '' : 's'}.`); }}
+          onApplied={(n) => { setPriceOpen(false); setSelected([]); setPriceMsg(`Prices changed for ${n} medicine${n === 1 ? '' : 's'}.`); algToast(`Prices changed for ${n} medicine${n === 1 ? '' : 's'}.`); }}
           onChange={onChange} />
       )}
 
@@ -208,7 +213,7 @@ export default function ALGInventory({ db, onChange }: { db: ALGDb; onChange: (d
         <table className="alg-table alg-cardrows">
           <thead><tr><th>Date</th><th>Item</th><th>Change</th><th>Reason</th><th>Note</th></tr></thead>
           <tbody>{recent.map(m => (
-            <tr key={m.id}><td data-label="Date">{m.date || algToday()}</td><td data-label="Item">{nameOf(m.itemType, m.itemId)}</td>
+            <tr key={m.id}><td data-label="Date">{algFmtDate(m.date || algToday())}</td><td data-label="Item">{nameOf(m.itemType, m.itemId)}</td>
               <td data-label="Change" className={m.direction === 'out' ? 'alg-bad' : 'alg-ok'}>{m.direction === 'in' ? `+${m.qty}` : `−${m.qty}`}</td>
               <td data-label="Reason">{m.reason}</td><td data-label="Note">{m.note || '—'}</td></tr>))}
           </tbody>

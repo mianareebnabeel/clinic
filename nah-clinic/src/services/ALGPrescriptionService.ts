@@ -267,7 +267,7 @@ export function algValidateRx(db: ALGDb, i: ALGRxInput, editingRxId?: string): R
   // un-recorded from this screen.
   if (algNum(i.paidNow) < 0) e.paidNow = 'Amount cannot be negative.';
   else if (algNum(i.paidNow) < fixed) e.paidNow = 'Paid amount cannot be less than payments already recorded.';
-  else if (algNum(i.paidNow) > algInputTotal(i)) e.paidNow = 'Paid amount is more than the bill total.';
+  // Paid now may exceed the total: the excess is change to return, and only the total is recorded as paid (the auto payment is clamped below).
   return e;
 }
 
@@ -296,7 +296,7 @@ export function algSaveRx(db: ALGDb, i: ALGRxInput, existingRxId?: string): { db
   // mint RX-00NaN. Fall back to the highest Rx number actually in use.
   if (!prev) {
     if (!Number.isFinite(counters.rx)) counters.rx = Math.max(0, ...db.prescriptions.map(r => algParseRxNumber(r.rxNumber) ?? 0));
-    counters.rx += 1; rxNumber = 'RX-' + String(counters.rx).padStart(5, '0');
+    counters.rx += 1; rxNumber = 'RX-' + String(counters.rx).padStart(4, '0');
   }
   const rxId = prev?.id ?? algGenId('rx');
   const visitId = prev?.visitId ?? algGenId('v');

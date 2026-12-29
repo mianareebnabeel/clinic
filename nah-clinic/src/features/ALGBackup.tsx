@@ -5,6 +5,9 @@ import { algResolveClinic } from '../services/ALGClinicInfo';
 import { ALG_BEFORE_IMPORT_KEY, ALG_STORAGE_KEY } from '../services/ALGStorage';
 import { algLoadSyncState, algSaveSyncState } from '../services/ALGSyncService';
 
+const algToast = (message: string, actionLabel?: string, onAction?: () => void) => window.dispatchEvent(new CustomEvent('alg-toast', { detail: { message, actionLabel, onAction } }));
+const ALG_LAST_BACKUP_KEY = 'alg-last-backup-at';
+const algFmtWhen = (iso: string | null) => { if (!iso) return ''; const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : d.toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }); };
 const countTombstones = (t?: ALGParsedBackup['tombstones']): number =>
   t ? Object.values(t).reduce((s, m) => s + Object.keys(m).length, 0) : 0;
 
@@ -19,6 +22,14 @@ export default function ALGBackup({ db, onReplace, syncing }: { db: ALGDb; onRep
     try { return localStorage.getItem(ALG_BEFORE_IMPORT_KEY) !== null; } catch { return false; }
   });
   const [undoPending, setUndoPending] = useState<ALGParsedBackup>();
+  const [lastBackup, setLastBackup] = useState<string | null>(() => { try { return localStorage.getItem(ALG_LAST_BACKUP_KEY); } catch { return null; } });
+  function download() {
+    algExportBackup(db);
+    const now = new Date().toISOString();
+    try { localStorage.setItem(ALG_LAST_BACKUP_KEY, now); } catch { /* best effort */ }
+    setLastBackup(now);
+    algToast('Backup downloaded. Keep the file somewhere safe, outside this device.');
+  }
 
   async function pick(file?: File) {
     setError(undefined); setDone(undefined); setPending(undefined);
@@ -87,7 +98,8 @@ export default function ALGBackup({ db, onReplace, syncing }: { db: ALGDb; onRep
       <div className="alg-card">
         <h2>Download a backup</h2>
         <p>Saves everything (patients, prescriptions, medicines, payments) as one JSON file. Do this regularly and keep a copy outside this computer.</p>
-        <button className="alg-btn" onClick={() => algExportBackup(db)}>Download backup</button>
+        <p className="alg-hint" role="status">{lastBackup ? `Last backup downloaded on this device: ${algFmtWhen(lastBackup)}.` : 'No backup has been downloaded on this device yet, as far as this browser knows.'}</p>
+        <button className="alg-btn" onClick={download}>Download backup</button>
       </div>
       <div className="alg-card">
         <h2>Restore from a backup</h2>
@@ -115,20 +127,21 @@ export default function ALGBackup({ db, onReplace, syncing }: { db: ALGDb; onRep
             {pending.report && pending.report.possibleDuplicatePatients.length > 0 && (
               <p className="alg-warn">Possible duplicate patients (same name and contact), not merged: {pending.report.possibleDuplicatePatients.map(g => g.join(' / ')).join('; ')}</p>
             )}
-            <button className="alg-btn" disabled={syncing} onClick={confirmRestore}>Restore this backup</button>
+            <p className="alg-warn-box">Restoring replaces all data currently shown. A safety copy of the current data is kept in this browser so you can undo.</p>
+            <button className="alg-btn alg-btn-danger" disabled={syncing} onClick={() => { if (window.confirm("Restore this backup? It replaces all data currently shown.")) confirmRestore(); }}>Restore this backup</button>
           </div>
         )}
         {hasSafetyCopy && !undoPending && (
           <div>
             <p>A safety copy of the data from before the last restore is kept in this browser.</p>
-            <button className="alg-btn" onClick={startUndo}>Undo last restore</button>
+            <button className="alg-btn alg-btn-danger-ghost" onClick={startUndo}>Undo last restore</button>
           </div>
         )}
         {undoPending && (
           <div>
             <p>Undo the last restore? This brings back: {undoPending.summary}. The data currently shown will be replaced.</p>
-            <button className="alg-btn" disabled={syncing} onClick={confirmUndo}>Undo restore</button>{' '}
-            <button className="alg-btn" onClick={() => setUndoPending(undefined)}>Keep current data</button>
+            <button className="alg-btn alg-btn-danger" disabled={syncing} onClick={confirmUndo}>Undo restore</button>{' '}
+            <button className="alg-btn alg-ghost" onClick={() => setUndoPending(undefined)}>Keep current data</button>
           </div>
         )}
         {done && <p className="alg-ok">{done}</p>}

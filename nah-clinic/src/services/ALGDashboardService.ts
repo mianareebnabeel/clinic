@@ -126,9 +126,13 @@ export function algSaveNote(db: ALGDb, text: string): ALGDb { return { ...db, da
 /* ---------- Collection this week (v2.2.52, simple dashboard) ---------- */
 export interface ALGWeekCollection {
   days: { label: string; date: string; amount: number; isToday: boolean }[];
+  /** Days of this week that have arrived so far, today included. */
+  elapsedDays: number;
+  /** Collected on the elapsed days only; future days never count. */
   total: number;
+  /** Collected on the same weekdays last week, for a fair comparison. */
   lastWeekTotal: number;
-  /** Percent change vs last week; null when last week collected nothing. */
+  /** Percent change vs the same days last week; null when those days collected nothing. */
   changePct: number | null;
 }
 const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -144,10 +148,14 @@ export function algWeeklyCollection(db: ALGDb, today: string): ALGWeekCollection
     const date = isoDay(d);
     return { label, date, amount: byDate.get(date) ?? 0, isToday: date === today };
   });
+  /* Live-audit Area A: only elapsed days count, and last week is
+     compared over the same weekdays, so a Monday is never judged
+     against a full week. */
+  const elapsedDays = days.filter(d => d.date <= today).length;
   let lastWeekTotal = 0;
-  for (let i = 0; i < 7; i++) { const d = new Date(monday); d.setDate(monday.getDate() - 7 + i); lastWeekTotal += byDate.get(isoDay(d)) ?? 0; }
-  const total = days.reduce((s, d) => s + d.amount, 0);
-  return { days, total, lastWeekTotal, changePct: lastWeekTotal > 0 ? Math.round(((total - lastWeekTotal) / lastWeekTotal) * 100) : null };
+  for (let i = 0; i < elapsedDays; i++) { const d = new Date(monday); d.setDate(monday.getDate() - 7 + i); lastWeekTotal += byDate.get(isoDay(d)) ?? 0; }
+  const total = days.slice(0, elapsedDays).reduce((s, d) => s + d.amount, 0);
+  return { days, elapsedDays, total, lastWeekTotal, changePct: lastWeekTotal > 0 ? Math.round(((total - lastWeekTotal) / lastWeekTotal) * 100) : null };
 }
 
 /**

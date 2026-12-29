@@ -24,3 +24,11 @@
 .alg-dcard .alg-ur { color: var(--alg-forest); }
 .alg-block h3, .alg-diet-editor > h3 { color: var(--alg-forest); }
 .alg-warn-box { border-radius: 10px; }
+
+/* Live-audit Area C: the preview shows the actual chart content. */
+.alg-diet-preview { border: 1px solid var(--alg-line); border-radius: 12px; padding: .8rem .95rem; margin: .6rem 0; background: var(--alg-surface); }
+.alg-diet-preview h3 { margin: 0 0 .3rem; }
+.alg-diet-meal { margin: .55rem 0; }
+.alg-diet-meal ul { margin: .2rem 0 0; padding-left: 1.15rem; }
+.alg-diet-meal li { margin: .12rem 0; overflow-wrap: break-word; }
+.alg-diet-actions { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; }

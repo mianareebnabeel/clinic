@@ -15,7 +15,7 @@
 .alg-tabline { display: inline-flex; gap: .3rem; align-items: center; flex-wrap: wrap; }
 .alg-tabline .alg-qty { width: 3.6rem; font: inherit; padding: .3rem .4rem; border: 1px solid var(--alg-line); border-radius: 4px; background: var(--alg-surface); color: var(--alg-ink); }
 .alg-check { flex-direction: row !important; align-items: center; gap: .5rem !important; font-weight: 400 !important; }
-.alg-check input { width: auto; }
+.alg-check input { width: 24px; height: 24px; flex: none; }
 .alg-saved { border-color: var(--alg-ok); background: var(--alg-ok-soft); }
 .alg-actions { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin-top: .6rem; }
 /* Grouped action area (v2.2.17): the visit's five buttons used to stack as
@@ -86,7 +86,7 @@ table.alg-compact-rows th.alg-c-num, table.alg-compact-rows td.alg-c-num { width
 .alg-suggest input, .alg-suggest textarea { width: 100%; box-sizing: border-box; }
 @media (max-width: 860px) { .alg-b-med { grid-column: 1 / -1; } .alg-b-variant { grid-column: 1 / -1; } .alg-combo input { font-size: 16px; } }
 
-.alg-form .alg-check input, .alg-check input[type=checkbox], .alg-langs input[type=radio] { width: auto; min-width: 0; }
+.alg-form .alg-check input, .alg-check input[type=checkbox], .alg-langs input[type=radio] { width: 24px; height: 24px; min-width: 24px; flex: none; }
 
 /* v2.2.37: the inline smart-fill box is gone (its rules went with it)
    — the condition is typed in the assistant chat now. */
@@ -132,3 +132,20 @@ table.alg-compact-rows th.alg-c-num, table.alg-compact-rows td.alg-c-num { width
 .alg-move { color: var(--alg-forest); border-color: var(--alg-border-strong); }
 .alg-move:active:not(:disabled) { background: var(--alg-surface-2); }
 .alg-saved { border-color: var(--alg-teal); background: var(--alg-teal-soft); }
+
+/* Live-audit AREA B: picker names wrap instead of truncating, highlight is
+   unmistakable, inline More actions menu, aligned show/hide checklist,
+   on-screen print preview, change-to-return line. */
+.alg-combo-label { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; line-height: 1.3; }
+.alg-combo-list li { align-items: flex-start; gap: .5rem; }
+.alg-combo-list li.is-active { background: var(--alg-primary-soft); outline: 1px solid var(--alg-line); }
+.alg-combo-list li.is-chosen .alg-combo-label::after { content: " ✓"; color: var(--alg-teal); font-weight: 700; }
+.alg-more-menu { display: grid; gap: 2px; margin-top: .5rem; padding: 6px; background: var(--alg-surface); border: 1px solid var(--alg-line); border-radius: 12px; }
+.alg-more-menu button { display: flex; align-items: center; width: 100%; min-height: 44px; padding: .6rem .9rem; background: transparent; color: var(--alg-ink); border: 0; border-radius: 8px; font: inherit; font-size: .95rem; text-align: left; cursor: pointer; }
+.alg-more-menu button:hover, .alg-more-menu button:active { background: var(--alg-primary-soft); }
+.alg-more-menu button:disabled { opacity: .5; cursor: not-allowed; }
+.alg-toggle-row { display: flex; align-items: flex-start; gap: .65rem; min-height: 44px; padding: .35rem 0; cursor: pointer; }
+.alg-toggle-row input[type="checkbox"] { flex: none; margin-top: .15rem; }
+.alg-toggle-row span { line-height: 1.35; padding-top: .2rem; }
+.alg-print-preview { width: 100%; height: min(52vh, 460px); border: 1px solid var(--alg-line); border-radius: 10px; background: #e8e8e8; margin: .4rem 0 .7rem; }
+.alg-totals .alg-change dt, .alg-totals .alg-change dd { color: var(--alg-teal-hover, var(--alg-forest)); font-weight: 700; }

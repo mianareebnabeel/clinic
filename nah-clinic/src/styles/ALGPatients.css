@@ -98,7 +98,7 @@
 .alg-selbar b { font-size: .95rem; }
 .alg-selbar .alg-btn { margin-left: auto; }
 .alg-c-sel { width: 44px; text-align: center; }
-.alg-c-sel input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--alg-primary); cursor: pointer; vertical-align: middle; }
+.alg-c-sel input[type="checkbox"] { width: 24px; height: 24px; accent-color: var(--alg-primary); cursor: pointer; vertical-align: middle; }
 .alg-price-summary { margin: .8rem 0; padding: .7rem .9rem; background: var(--alg-surface-2); border: 1px solid var(--alg-line); border-radius: var(--alg-radius); font-size: .92rem; }
 .alg-price-summary p { margin: 0 0 .4rem; }
 .alg-price-summary ul { margin: .4rem 0 0; padding-left: 1.1rem; }
@@ -127,3 +127,14 @@
 .alg-pill-follow { background: var(--alg-gold-soft); color: var(--alg-warn); }
 .alg-pchev { flex: none; color: var(--alg-faint); display: flex; }
 @media (max-width: 700px) { .alg-pmeta { display: none; } .alg-prow { padding: .75rem .9rem; gap: .65rem; } .alg-pmain b { overflow: visible; text-overflow: clip; white-space: normal; line-height: 1.25; } .alg-pmain small { font-size: .78rem; } .alg-prow .alg-pill { padding: .18rem .5rem; font-size: .76rem; } }
+
+/* Live-audit AREA B: patient filter clear button, phone never wraps,
+   profile tabs never clip (no fade mask; last tab fully reachable). */
+.alg-searchwrap { position: relative; margin-bottom: .8rem; }
+.alg-searchwrap .alg-search { margin-bottom: 0; padding-right: 2.6rem; }
+.alg-search-x { position: absolute; right: .35rem; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; background: none; border: 0; font-size: 1.35rem; line-height: 1; color: var(--alg-soft); cursor: pointer; }
+.alg-pphone { white-space: nowrap; }
+.alg-profile .alg-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; mask-image: none; -webkit-mask-image: none; padding-right: .5rem; }
+.alg-profile .alg-tabs::-webkit-scrollbar { display: none; }
+.alg-profile .alg-tabs button { flex: none; white-space: nowrap; }
+@media (max-width: 700px) { .alg-pmain small { white-space: normal; } }

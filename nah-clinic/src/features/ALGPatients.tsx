@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ALGDb, ALGPatient } from '../types/ALGTypes';
 import { algAddPatient, algFindDuplicatePatients, algPatientMatchesQuery, algPatientStats, type ALGPatientInput } from '../services/ALGPatientService';
-import { algMoney, algToday } from '../utils/ALGUtils';
+import { algMoney, algReadableDate, algToday } from '../utils/ALGUtils';
 import ALGIcon from '../components/ALGIcons';
 import { algHapticSuccess } from '../services/ALGHaptics';
 import ALGPatientForm from './ALGPatientForm';
@@ -49,7 +49,9 @@ export default function ALGPatients({ db, onChange, onOpen, startAdding }: Props
       <div className="alg-head alg-head-sub">
         <div>
           <h1>Patients</h1>
-          <p className="alg-page-sub">{db.patients.length} registered patient{db.patients.length === 1 ? '' : 's'}</p>
+          <p className="alg-page-sub">{q.trim() || filter !== 'all'
+            ? `${rows.length} of ${db.patients.length} patient${db.patients.length === 1 ? '' : 's'} shown`
+            : `${db.patients.length} registered patient${db.patients.length === 1 ? '' : 's'}`}</p>
           <div className="alg-gold-rule" aria-hidden="true" />
         </div>
         <button className="alg-btn" onClick={() => setAdding(true)}>+ Register</button>
@@ -69,7 +71,10 @@ export default function ALGPatients({ db, onChange, onOpen, startAdding }: Props
           </div>
         </div>
       )}
-      <input className="alg-search" placeholder="Search name, phone or code" value={q} onChange={e => setQ(e.target.value)} aria-label="Search patients" />
+      <div className="alg-searchwrap">
+        <input className="alg-search" placeholder="Filter patients by name, phone or code" value={q} onChange={e => setQ(e.target.value)} aria-label="Filter patients by name, phone or code" />
+        {q && <button type="button" className="alg-search-x" aria-label="Clear patient filter" onClick={() => setQ('')}>×</button>}
+      </div>
       <div className="alg-chips" role="tablist" aria-label="Patient filter">
         {([['all', 'All'], ['due', 'Due balance'], ['followup', 'Follow-up due']] as const).map(([id, label]) => (
           <button key={id} role="tab" aria-selected={filter === id} className={filter === id ? 'is-on' : ''} onClick={() => setFilter(id)}>{label}</button>
@@ -87,9 +92,9 @@ export default function ALGPatients({ db, onChange, onOpen, startAdding }: Props
               <span className="alg-avatar alg-pavatar" aria-hidden="true">{p.name.split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase()}</span>
               <span className="alg-pmain">
                 <b>{p.name}</b>
-                <small>{p.patientCode}{p.contact ? ` · ${p.contact}` : ''}</small>
+                <small>{p.patientCode}{p.contact ? <> · <span className="alg-pphone">{p.contact}</span></> : ''}</small>
               </span>
-              <span className="alg-pmeta">{s.visits} visit{s.visits === 1 ? '' : 's'}{s.lastVisit ? ` · ${s.lastVisit}` : ''}</span>
+              <span className="alg-pmeta">{s.visits} visit{s.visits === 1 ? '' : 's'}{s.lastVisit ? ` · ${algReadableDate(s.lastVisit)}` : ''}</span>
               {s.outstanding > 0
                 ? <span className="alg-pill alg-pill-due">{algMoney(s.outstanding)} due</span>
                 : followup

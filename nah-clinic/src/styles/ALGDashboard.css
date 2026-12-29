@@ -181,3 +181,15 @@ html[data-large-text="true"] .alg-kpis-5 .alg-kpi:last-child { grid-column: auto
   .alg-dash-tools .alg-btn:not(.alg-ghost) { flex: 1; order: 0; }
   .alg-dash-tools label { flex: none; }
 }
+
+/* ===== Live-audit Area A: dashboard cards and Customize groups ===== */
+.alg-kpi-label { text-wrap: balance; }
+.alg-kpi-money b { font-size: min(1.55rem, 11.5cqw); }
+.alg-kpi b { max-width: 100%; }
+.alg-custom-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem 1.6rem; }
+.alg-custom-group h3 { margin: 0 0 .4rem; font-size: .82rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--alg-soft); }
+.alg-custom-group .alg-custom-list { grid-template-columns: 1fr; gap: .2rem; }
+.alg-custom-list label { align-items: flex-start; padding: .35rem 0; }
+.alg-custom-list input[type="checkbox"] { width: 24px; height: 24px; margin-top: .1rem; }
+.alg-custom-list label b { display: block; font-weight: 600; }
+.alg-custom-list label small { display: block; color: var(--alg-soft); font-size: .84rem; line-height: 1.35; margin-top: .1rem; }

@@ -381,7 +381,7 @@ describe('v2.2.41 — the new actions resolve and apply (or refuse, and never ru
     const next = applyAll(db, [ok]).db;
     expect(next.prescriptions).toHaveLength(1);
     const rx = next.prescriptions[0];
-    expect(rx.rxNumber).toBe('RX-00001');
+    expect(rx.rxNumber).toBe('RX-0001');
     expect(rx.medicines.map(m => m.price)).toEqual([450, 900]);
     expect(rx.consultFee).toBe(500);
     expect(rx.instructions).toContain('Take medicine half an hour before or after meals');
@@ -482,16 +482,16 @@ describe('v2.2.41 — the snapshot learns from his OWN prescription history', ()
 });
 
 describe('v2.2.41 — version pins', () => {
-  it('the app version constant is 2.2.45', () => { expect(ALG_APP_VERSION).toBe('2.2.53'); });
+  it('the app version constant is 2.2.45', () => { expect(ALG_APP_VERSION).toBe('2.2.54'); });
   it('the manifest declares versionCode 46 / versionName 2.2.45', () => {
     const xml = src('../../../nahc-android/app/src/main/AndroidManifest.xml');
-    expect(xml).toContain('android:versionCode="55"');
-    expect(xml).toContain('android:versionName="2.2.53"');
+    expect(xml).toContain('android:versionCode="56"');
+    expect(xml).toContain('android:versionName="2.2.54"');
   });
   it('the web package version is 2.2.45 and the desktop package stays 2.2.30 until the 2.2.45 exe build (APK-only release)', () => {
-    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.53');
+    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.54');
   });
   it('the service-worker cache name is bumped to v2.2.42', () => {
-    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.53');
+    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.54');
   });
 });

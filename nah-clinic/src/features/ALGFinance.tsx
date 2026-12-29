@@ -10,10 +10,14 @@ import { algOpenPrintTab } from '../services/ALGPrintService';
 import { algDownloadText, algMoney, algToday } from '../utils/ALGUtils';
 import ALGPageFooter from '../components/ALGPageFooter';
 import { algUsePagedList } from '../utils/ALGListPage';
+import ALGCombo from '../components/ALGCombo';
 import '../styles/ALGPatients.css';
 import '../styles/ALGMonitoring.css';
 
 type Tab = 'daily' | 'summary' | 'ledger' | 'due';
+const algToast = (message: string, actionLabel?: string, onAction?: () => void) => window.dispatchEvent(new CustomEvent('alg-toast', { detail: { message, actionLabel, onAction } }));
+const algFmtDate = (iso?: string) => { if (!iso) return '—'; const d = new Date(`${iso}T12:00`); return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); };
+
 
 export default function ALGFinance({ db, onOpen }: { db: ALGDb; onOpen: (patientId: string) => void }) {
   const [range, setRange] = useState(algRangeDays(30));
@@ -37,7 +41,7 @@ export default function ALGFinance({ db, onOpen }: { db: ALGDb; onOpen: (patient
   async function pdf(kind: 'download' | 'print') {
     const tab = kind === 'print' ? algOpenPrintTab() : null;
     setBusy(true); const doc = algBuildFinancePdf(db, range, await algLoadLogo());
-    if (kind === 'download') algSavePdf(doc, `financial-report-${algToday()}.pdf`); else algPrintPdf(doc, tab, 'report.pdf');
+    if (kind === 'download') { algSavePdf(doc, `financial-report-${algToday()}.pdf`); algToast('Financial report downloaded.'); } else algPrintPdf(doc, tab, 'report.pdf');
     setBusy(false);
   }
   function csv() {
@@ -52,12 +56,13 @@ export default function ALGFinance({ db, onOpen }: { db: ALGDb; onOpen: (patient
         <div className="alg-row"><button className="alg-btn alg-sm" disabled={busy} onClick={() => pdf('download')}>Download report (PDF)</button>
           <button className="alg-btn alg-sm alg-ghost" disabled={busy} onClick={() => pdf('print')}>Print report</button></div></div>
       <ALGRangePicker range={range} onRange={setRange} />
+      <p className="alg-count-note">Selected period: {algFmtDate(range.from)} to {algFmtDate(range.to)}. Every card below is for this period only, except “Owed by all patients”, which is always all time.</p>
       <div className="alg-cards">
-        <div><span>Visits</span><b>{totals.visits}</b></div><div><span>Billed</span><b>{algMoney(totals.billed)}</b></div>
-        <div><span>Collected</span><b>{algMoney(totals.collected)}</b></div><div><span>Owed by all patients</span><b>{algMoney(totals.outstandingAll)}</b><small>all time, {due.length} patient(s)</small></div>
-        <div><span>Discounts given</span><b>{algMoney(totals.discounts)}</b><small>in this period</small></div><div><span>Fees waived</span><b>{algMoney(totals.waived)}</b><small>in this period</small></div>
+        <div><span>Visits</span><b>{totals.visits}</b><small>in selected period</small></div><div><span>Billed</span><b>{algMoney(totals.billed)}</b><small>in selected period</small></div>
+        <div><span>Collected</span><b>{algMoney(totals.collected)}</b><small>in selected period</small></div><div><span>Owed by all patients</span><b>{algMoney(totals.outstandingAll)}</b><small>all time, ignores the period above · {due.length} patient{due.length === 1 ? '' : 's'}</small></div>
+        <div><span>Discounts given</span><b>{algMoney(totals.discounts)}</b><small>in selected period</small></div><div><span>Fees waived</span><b>{algMoney(totals.waived)}</b><small>in selected period</small></div>
       </div>
-      <div className="alg-tabs" role="tablist" ref={tabsRef}>
+      <div className="alg-tabs alg-tabs-wrap" role="tablist" ref={tabsRef} aria-label="Finance views">
         {([['daily', 'Daily summary'], ['summary', 'By day'], ['ledger', 'Ledger'], ['due', `Outstanding (${due.length})`]] as [Tab, string][]).map(([id, l]) => (
           <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'is-on' : ''} onClick={() => setTab(id)}>{l}</button>))}
       </div>
@@ -67,7 +72,7 @@ export default function ALGFinance({ db, onOpen }: { db: ALGDb; onOpen: (patient
           <>
             {days.length === 0 ? <p className="alg-empty">Nothing recorded in this period.</p> : (
               <table className="alg-table"><thead><tr><th>Date</th><th>Visits</th><th>Billed</th><th>Collected</th></tr></thead>
-                <tbody>{daysPage.shown.map(d => <tr key={d.date}><td>{d.date}</td><td>{d.visits}</td><td>{algMoney(d.billed)}</td><td>{algMoney(d.collected)}</td></tr>)}</tbody></table>
+                <tbody>{daysPage.shown.map(d => <tr key={d.date}><td>{algFmtDate(d.date)}</td><td>{d.visits}</td><td>{algMoney(d.billed)}</td><td>{algMoney(d.collected)}</td></tr>)}</tbody></table>
             )}
             <ALGPageFooter paged={daysPage} noun="days" />
             {methods.length > 0 && (<><h2 className="alg-sub">Collected by payment method</h2>
@@ -78,27 +83,32 @@ export default function ALGFinance({ db, onOpen }: { db: ALGDb; onOpen: (patient
         {tab === 'ledger' && (
           <>
             <div className="alg-row" style={{ alignItems: 'center', flexWrap: 'wrap', marginBottom: '.6rem' }}>
-              <select value={patientId} onChange={e => setPatientId(e.target.value)} aria-label="Patient" style={{ font: 'inherit', padding: '.4rem' }}>
-                <option value="">All patients</option>{db.patients.map(p => <option key={p.id} value={p.id}>{p.patientCode} · {p.name}</option>)}</select>
+              <div style={{ flex: '1 1 240px', maxWidth: 420 }}><ALGCombo ariaLabel="Patient" placeholder="All patients — search to filter" pageSize={5} seeMoreStep={10}
+                countText={(shown, total) => `${total} patients · showing ${shown}`}
+                options={db.patients.map(p => ({ value: p.id, label: `${p.patientCode} · ${p.name}`, sub: p.contact || undefined, searchText: `${p.patientCode} ${p.name} ${p.contact}` }))}
+                value={patientId} onChange={setPatientId} /></div>
               <button className="alg-btn alg-sm alg-ghost" disabled={!ledger.length} onClick={csv}>Download CSV</button>
               {patientId && <span className="alg-hint">Running balance is shown for one patient at a time.</span>}
             </div>
-            {ledger.length === 0 ? <p className="alg-empty">No entries in this period.</p> : (
-              <table className="alg-table alg-cardrows"><thead><tr><th>Date</th><th>Patient</th><th>Rx</th><th>Entry</th><th>Charge</th><th>Payment</th>{patientId && <th>Balance</th>}</tr></thead>
+            {ledger.length === 0 ? <p className="alg-empty">No entries in this period.</p> : (<>
+              <p className="alg-count-note">Ledger for the selected period ({algFmtDate(range.from)} to {algFmtDate(range.to)}), newest first.</p>
+              <table className="alg-table alg-cardrows alg-compact-rows alg-record-table"><thead><tr><th>Date</th><th>Patient</th><th>Rx</th><th>Entry</th><th>Charge</th><th>Payment</th>{patientId && <th>Balance</th>}</tr></thead>
                 <tbody>{ledgerPage.shown.map((r, i) => (
-                  <tr key={i}><td data-label="Date">{r.date}</td><td data-label="Patient">{r.patientName}</td><td data-label="Rx">{r.rxNumber}</td><td data-label="Entry">{r.kind === 'charge' ? 'Bill' : `Payment · ${r.method}`}{r.note && <small className="alg-hint"> {r.note}</small>}</td>
-                    <td data-label="Charge">{r.charge ? algMoney(r.charge) : ''}</td><td data-label="Payment">{r.payment ? algMoney(r.payment) : ''}</td>{patientId && <td data-label="Balance" className={(r.balance ?? 0) > 0 ? 'alg-bad' : ''}>{algMoney(r.balance ?? 0)}</td>}</tr>))}</tbody></table>
-            )}
+                  <tr key={i}><td data-label="Date" className="alg-c-code">{algFmtDate(r.date)}</td><td data-label="Patient" className="alg-c-name">{r.patientName}</td><td data-label="Rx" className="alg-c-sub">{r.rxNumber}</td><td data-label="Entry" className="alg-c-sub">{r.kind === 'charge' ? 'Bill' : `Payment · ${r.method}`}{r.note && <small className="alg-hint"> {r.note}</small>}</td>
+                    <td data-label="Charge" className="alg-c-rate">{r.charge ? algMoney(r.charge) : ''}</td><td data-label="Payment" className="alg-c-rate">{r.payment ? algMoney(r.payment) : ''}</td>{patientId && <td data-label="Balance" className={`alg-c-rate ${(r.balance ?? 0) > 0 ? 'alg-bad' : ''}`}>{algMoney(r.balance ?? 0)}</td>}</tr>))}</tbody></table>
+            </>)}
             <ALGPageFooter paged={ledgerPage} noun="entries" />
           </>
         )}
-        {tab === 'due' && (due.length === 0 ? <p className="alg-empty">Nobody owes anything.</p> : (<>
+        {tab === 'due' && (<>
+          <p className="alg-count-note" role="status">Outstanding is all time: changing the date range above does not change this list or its total ({algMoney(totals.outstandingAll)} owed by {due.length} patient{due.length === 1 ? '' : 's'}).</p>
+          {due.length === 0 ? <p className="alg-empty">Nobody owes anything.</p> : (<>
           <table className="alg-table alg-cardrows"><thead><tr><th>ID</th><th>Patient</th><th>Phone</th><th>Visits with balance</th><th>Oldest</th><th>Owes</th></tr></thead>
             <tbody>{duePage.shown.map(d => (
               <tr key={d.patientId} className="alg-click" tabIndex={0} onClick={() => onOpen(d.patientId)} onKeyDown={e => e.key === 'Enter' && onOpen(d.patientId)}>
-                <td data-label="ID">{d.patientCode}</td><td data-label="Patient">{d.patientName}</td><td data-label="Phone">{d.contact || '—'}</td><td data-label="Visits with balance">{d.visits}</td><td data-label="Oldest">{d.oldest}</td><td data-label="Owes" className="alg-bad">{algMoney(d.due)}</td></tr>))}</tbody></table>
+                <td data-label="ID">{d.patientCode}</td><td data-label="Patient">{d.patientName}</td><td data-label="Phone">{d.contact || '—'}</td><td data-label="Visits with balance">{d.visits}</td><td data-label="Oldest">{algFmtDate(d.oldest)}</td><td data-label="Owes" className="alg-bad">{algMoney(d.due)}</td></tr>))}</tbody></table>
           <ALGPageFooter paged={duePage} noun="patients" /></>
-        ))}
+          )}</>)}
       </div>
     </section>
   );

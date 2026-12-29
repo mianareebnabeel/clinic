@@ -27,6 +27,10 @@ export default function ALGCdsPanel({ db, patient, text, items, onAddLine }: {
   // one-line note with a "Show again" link.
   const [acked, setAcked] = useState<Set<string>>(new Set());
   const ack = (key: string) => setAcked(prev => new Set(prev).add(key));
+  // Added state: a suggestion already on the prescription (by code, else
+  // name) cannot be added again — the button reads Added and is disabled.
+  const alreadyAdded = (s: { code: string; name: string }) =>
+    items.some(it => (s.code && it.code === s.code) || String(it.name).toLowerCase() === s.name.toLowerCase());
   const unack = (key: string) => setAcked(prev => { const next = new Set(prev); next.delete(key); return next; });
 
   return (
@@ -66,7 +70,9 @@ export default function ALGCdsPanel({ db, patient, text, items, onAddLine }: {
               {suggestions.map(s => (
                 <li key={`${s.itemType}-${s.id}`}>
                   <span className="alg-cds-sugg-main"><b>{s.name}</b><small>{s.code ? `${s.code} · ` : ''}{s.reason}</small></span>
-                  <button className="alg-btn alg-btn-teal alg-sm" onClick={() => { const item = algBuildCdsRxItem(db, s); if (item) onAddLine(item); }}>+ Add</button>
+                  {alreadyAdded(s)
+                    ? <button className="alg-btn alg-btn-teal alg-sm" disabled aria-disabled="true">Added</button>
+                    : <button className="alg-btn alg-btn-teal alg-sm" onClick={() => { const item = algBuildCdsRxItem(db, s); if (item) onAddLine(item); }}>+ Add</button>}
                 </li>
               ))}
             </ul>

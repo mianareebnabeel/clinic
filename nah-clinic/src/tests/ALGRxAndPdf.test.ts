@@ -19,7 +19,7 @@ describe('saving a visit', () => {
   it('creates one rx + one visit + one payment', () => {
     const { db, rx } = algSaveRx(base, input());
     expect(db.prescriptions).toHaveLength(1); expect(db.visits).toHaveLength(1); expect(db.payments).toHaveLength(1);
-    expect(rx.rxNumber).toBe('RX-00001'); expect(rx.paymentStatus).toBe('Partial');
+    expect(rx.rxNumber).toBe('RX-0001'); expect(rx.paymentStatus).toBe('Partial');
   });
   it('re-saving with the same id (repeated clicks) never creates a duplicate', () => {
     const first = algSaveRx(base, input());
@@ -28,14 +28,15 @@ describe('saving a visit', () => {
     expect(third.db.prescriptions).toHaveLength(1); expect(third.db.visits).toHaveLength(1);
     expect(third.db.payments).toHaveLength(1); expect(third.db.counters.rx).toBe(1);
   });
-  it('rejects overpayment and empty visits', () => {
-    expect(() => algSaveRx(base, { ...input(), paidNow: 999 })).toThrow();
+  it('overpayment is change to return (only the total is recorded); empty visits are rejected', () => {
+    const over = algSaveRx(base, { ...input(), paidNow: 999 });
+    expect(over.db.payments.reduce((s, p) => s + p.amount, 0)).toBe(300);
     expect(() => algSaveRx(base, algBlankRx('p_1'))).toThrow();
   });
   it('intentional duplicate is a separate prescription with no payment', () => {
     const first = algSaveRx(base, input());
     const dup = algDuplicateRx(first.db, first.rx.id);
-    expect(dup.db.prescriptions).toHaveLength(2); expect(dup.rx.rxNumber).toBe('RX-00002');
+    expect(dup.db.prescriptions).toHaveLength(2); expect(dup.rx.rxNumber).toBe('RX-0002');
     expect(algPatientStats(dup.db, 'p_1').visits).toBe(2); expect(dup.db.payments).toHaveLength(1);
   });
 });
@@ -61,7 +62,7 @@ describe('approved A5 prescription template', () => {
   it('prints the clinic and doctor details from data, in the template layout', () => {
     const h = algRxSinglePage(view(false));
     ['Naseem Ashraf Homeopathic Clinic', 'Professor Dr Muhammad Nabeel Ashraf', 'DHMS, R.H.M.P', 'Homeopathic Physician', 'Garrison Garden Paradise Block', '0300-4686692',
-     'MEDICINE', 'POTENCY', 'DOSE', 'FREQUENCY', 'PRICE', 'Total', 'CONSULTATION FEE', 'This is a computer generated prescription.', 'No signature required.', 'Rx No:', 'Date:'].forEach(t => expect(h).toContain(t));
+     'MEDICINE', 'DOSE', 'FREQUENCY', 'PRICE', 'Total', 'CONSULTATION FEE', 'This is a computer generated prescription.', 'No signature required.', 'Rx No:', 'Date:'].forEach(t => expect(h).toContain(t));
     // No registration number by default — the old NCH-155147 was only a sample and must never print.
     expect(h).not.toContain('Registration No');
   });
@@ -79,7 +80,7 @@ describe('approved A5 prescription template', () => {
     expect(algRxSinglePage(view(true))).not.toContain('Arnica'); expect(algRxSinglePage(view(true))).toContain('NAH-101'); expect(algRxSinglePage(view(false))).toContain('Arnica Montana');
   });
   it('formats money and dates like the template', () => {
-    expect(algRxMoney(1234.5)).toBe('Rs. 1,234.50'); expect(algRxDate('2026-10-27')).toBe('27-10-2026');
+    expect(algRxMoney(1234.5)).toBe('Rs. 1,234.50'); expect(algRxDate('2026-10-27')).toBe('27 Oct 2026');
     expect(algRxSinglePage(view(false))).toContain('Rs. 200.00'); expect(algRxSinglePage(view(false))).toContain('Rs. 100.00');
   });
   it('escapes anything typed by the user', () => {

@@ -2,7 +2,7 @@ import type { ALGClinicSettings, ALGDiscount, ALGPatient, ALGPrescription, ALGRx
 import { algChargeableFee, algDiscountAmount, algDiscountLabel, algGrandTotal } from './ALGDiscount';
 import { ALG_VITALS } from './ALGPrescriptionService';
 import { ALG_RX_GENERAL_INSTRUCTIONS } from './ALGMedicineService';
-import { algNum } from '../utils/ALGUtils';
+import { algFormatRxNumber, algNum, algReadableDate } from '../utils/ALGUtils';
 import {
   ALG_RX_UR_LABELS, ALG_UR_CHAR_FACTOR, ALG_UR_FONT_FAMILY, algAgeTextUrdu, algDiscountLabelUrdu, algGenderTextUrdu,
   algRxDoseTextUrdu, algRxFreqTextUrdu, algRxLanguageOf,
@@ -391,7 +391,7 @@ export function algEllipsize(text: string, maxPx: number, fontPx: number, bold =
   return s.slice(0, Math.max(0, lo)) + '…';
 }
 /** 2026-10-27 -> 27-10-2026 */
-export function algRxDate(iso: string): string { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? `${m[3]}-${m[2]}-${m[1]}` : iso || ''; }
+export function algRxDate(iso: string): string { return algReadableDate(iso || ''); }
 const ageText = (a: string) => { const t = String(a ?? '').trim(); return !t ? '' : /^\d+$/.test(t) ? `${t} yrs` : t; };
 
 export interface ALGRxView {
@@ -411,7 +411,13 @@ export interface ALGRxView {
 /** The language this view prints in — anything that is not 'ur' reads as English. */
 export const algRxViewLanguage = (v: ALGRxView): ALGRxLanguage => algRxLanguageOf(v.language);
 
-const rpOf = (v: ALGRxView): ALGRxPrintOptions => algResolveRxPrintWithOverrides(v.rxPrint, v.printDiagnosis, v.printOverrides);
+const rpOf = (v: ALGRxView): ALGRxPrintOptions => {
+  const rp = algResolveRxPrintWithOverrides(v.rxPrint, v.printDiagnosis, v.printOverrides);
+  // No placeholder potency blanks: when no line carries a potency or size,
+  // the whole column is left off the printed table.
+  const anyPotency = (v.rx.medicines || []).some(m => String(m.form === 'Syrup' ? (m.size ?? '') : (m.potency ?? '')).trim() !== '');
+  return anyPotency ? rp : { ...rp, potencyCol: false };
+};
 
 /** The effective print toggles for a view (Settings defaults + this prescription's overrides). Exported for the PDF builders, which resolve the toggles once per document. */
 export const algRxPrintOf = (v: ALGRxView): ALGRxPrintOptions => rpOf(v);
@@ -680,7 +686,7 @@ export function algRxPatientBlock(v: ALGRxView): string {
   // RTL run inside the embedding, so it still renders correctly.
   const nameHtml = ur ? `<span class="lat">${algEsc(p.name)}</span>` : algEsc(p.name);
   const dateHtml = ur ? `<span class="lat">${algEsc(algRxDate(v.rx.date))}</span>` : algEsc(algRxDate(v.rx.date));
-  const rxNoHtml = v.rx.rxNumber ? (ur ? `<span class="lat">${algEsc(v.rx.rxNumber)}</span>` : algEsc(v.rx.rxNumber)) : '____';
+  const rxNoHtml = v.rx.rxNumber ? (ur ? `<span class="lat">${algEsc(algFormatRxNumber(v.rx.rxNumber))}</span>` : algEsc(algFormatRxNumber(v.rx.rxNumber))) : '____';
   return '<table>' +
     `<tr><td><b style="font-size:${ur ? 14 : 13}px">${nameHtml}</b>${meta ? ` <span class="lbl">&middot; ${meta}</span>` : ''}${visit}</td>` +
       `<td class="r"><span class="lbl">${ur ? L.date : 'Date:'}</span> <b>${dateHtml}</b></td></tr>` +
@@ -759,7 +765,9 @@ export function algRxFeeBlock(v: ALGRxView): string {
   const head = ur ? L.feeBlock : 'CONSULTATION FEE';
   const money = (n: number) => (ur ? `<span class="lat">${algRxMoney(n)}</span>` : algRxMoney(n));
   if (v.rx.feeWaived) {
-    return `<div class="h">${head}</div><div class="t">${money(fee)} ${ur ? `— ${L.notCharged}` : '— Not charged'}</div>`;
+    return ur
+      ? `<div class="h">${head}</div><div class="t">${money(fee)} — ${L.notCharged}</div>`
+      : `<div class="h">${head}</div><div class="t">Fee waived — ${money(fee)} not charged and not included in the total.</div>`;
   }
   const std = v.rx.standardFee === undefined || v.rx.standardFee === null ? fee : Math.max(0, algNum(v.rx.standardFee));
   const included = ur ? L.includedInTotal : '(included in total)';

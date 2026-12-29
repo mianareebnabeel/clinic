@@ -232,3 +232,87 @@ img { max-width: 100%; }
 
 /* Inventory item detail on its own line, not squeezed beside the name. */
 @media (max-width: 860px) { table.alg-cardrows td[data-label="Item"] { flex-wrap: wrap; } table.alg-cardrows td[data-label="Item"] small { flex: 1 1 100%; margin-left: 98px; } }
+
+/* ===== Live-audit Area A: Aria button, bottom nav clearance, toast,
+   patient search label, More groups. Appended last so these rules win
+   over the earlier shell rules without disturbing them. ===== */
+html { scroll-padding-bottom: calc(9.5rem + env(safe-area-inset-bottom, 0px)); }
+.alg-assistant-fab {
+  width: 48px; height: 48px;
+  right: max(16px, env(safe-area-inset-right, 0px));
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+}
+/* Content always scrolls clear of the Aria button and the bottom nav. */
+.alg-main:not(.alg-main-assistant) { padding-bottom: 6.5rem; }
+@media (max-width: 1024px) {
+  /* Bottom nav top edge sits 62px + inset from the bottom; the Aria
+     button floats above it with a clear gap, never over the tabs. */
+  .alg-assistant-fab { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+  .alg-main:not(.alg-main-assistant) { padding-bottom: calc(9.25rem + env(safe-area-inset-bottom, 0px)); }
+}
+.alg-find-label { flex: none; font-size: .78rem; font-weight: 700; letter-spacing: .02em; color: var(--alg-soft); white-space: nowrap; }
+@media (max-width: 640px) { .alg-find-label { display: none; } }
+.alg-more-group { margin-bottom: 1.1rem; }
+.alg-more-group-label { margin: 0 0 .45rem .2rem; font-size: .78rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--alg-soft); }
+/* Toast: sits clear of the Aria button (right) and the bottom nav. */
+.alg-toast {
+  position: fixed; z-index: 90; left: 16px; right: 80px;
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  max-width: 460px; display: flex; align-items: center; gap: .8rem;
+  background: var(--alg-navy); color: #fff; border-radius: 12px;
+  padding: .7rem .9rem; box-shadow: 0 14px 34px rgba(8, 31, 56, .35);
+  font-size: .92rem; animation: alg-toast-in .18s ease both;
+}
+@keyframes alg-toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .alg-toast { animation: none; } }
+.alg-toast-msg { flex: 1 1 auto; min-width: 0; line-height: 1.35; }
+.alg-toast-action, .alg-toast-close {
+  flex: none; background: none; border: 0; font: inherit; font-weight: 700;
+  cursor: pointer; min-height: 40px; padding: .3rem .4rem;
+}
+.alg-toast-action { color: var(--alg-gold); }
+.alg-toast-close { color: #c9d8e6; font-weight: 600; }
+@media (max-width: 1024px) {
+  .alg-toast { left: 12px; right: 76px; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* Live-audit Area C: medicines, inventory, appointments, finance,
+   expenses, diet, follow-ups, backup. Appended last so it wins at
+   equal specificity without disturbing the mid-width fixes above. */
+/* Tabs wrap onto a second line instead of hiding the last tab off
+   screen (medicines has five, finance four). */
+.alg-tabs.alg-tabs-wrap { display: flex; flex-wrap: wrap; overflow: visible; mask-image: none; -webkit-mask-image: none; }
+.alg-tabs.alg-tabs-wrap button { flex: 1 1 auto; white-space: normal; text-align: center; min-height: 44px; padding: .5rem .6rem; }
+.alg-search-note, .alg-count-note { margin: .1rem 0 .7rem; font-size: .88rem; color: var(--alg-soft); }
+.alg-count-note { margin-top: .4rem; }
+/* Appointment status is a pill with a full 44px tap target. */
+.alg-status-pill { min-height: 44px; min-width: 132px; padding: .45rem 2rem .45rem .8rem; border-radius: 999px; border: 1px solid var(--alg-border-strong, var(--alg-line)); background: var(--alg-surface-2); color: var(--alg-ink); font: inherit; font-weight: 600; cursor: pointer; }
+.alg-status-pill[data-status="checked-in"] { background: var(--alg-warn-soft, var(--alg-surface-2)); }
+.alg-status-pill[data-status="completed"] { background: var(--alg-ok-soft, var(--alg-surface-2)); }
+.alg-status-pill[data-status="cancelled"], .alg-status-pill[data-status="no-show"] { background: var(--alg-bad-soft); color: var(--alg-bad); }
+.alg-appt-actions { white-space: nowrap; text-align: right; }
+.alg-appt-table td { padding-top: .45rem; padding-bottom: .45rem; vertical-align: middle; }
+/* Destructive actions read as destructive (backup restore, demo reset). */
+.alg-btn.alg-btn-danger { background: var(--alg-bad-bg); color: #fff; border: 1px solid var(--alg-bad-bg); }
+.alg-btn.alg-btn-danger:hover { filter: brightness(1.08); }
+.alg-btn.alg-btn-danger-ghost { background: var(--alg-surface); color: var(--alg-bad); border: 1px solid var(--alg-bad); }
+.alg-danger-card { border-color: var(--alg-bad); }
+.alg-danger-card h2 { color: var(--alg-bad); }
+/* Overdue follow-ups stand out from today and upcoming. */
+.alg-overdue-title { color: var(--alg-bad); }
+tr.alg-followup-overdue td { background: var(--alg-bad-soft); }
+.alg-overdue-badge { display: inline-block; margin-left: .45rem; padding: .05rem .5rem; border-radius: 999px; background: var(--alg-bad-bg); color: #fff; font-size: .72rem; font-weight: 700; vertical-align: middle; }
+/* Selects outside a form match the form fields. */
+.alg-select { min-height: 44px; padding: .5rem .7rem; border: 1px solid var(--alg-line); border-radius: 10px; background: var(--alg-surface); color: var(--alg-ink); font: inherit; max-width: 100%; }
+/* Compact record rows at phone and mid widths: no tall stacked cards,
+   nothing wider than the screen at 390, 443, 700 or 886px. */
+.alg-record-table td, .alg-record-table th { overflow-wrap: break-word; }
+@media (max-width: 900px) {
+  .alg-record-table td { padding-top: .4rem; padding-bottom: .4rem; }
+  table.alg-cardrows.alg-record-table tr { margin-bottom: .45rem; }
+}
+@media (max-width: 480px) {
+  .alg-status-pill { min-width: 0; width: 100%; }
+  .alg-tabs.alg-tabs-wrap button { flex: 1 1 30%; font-size: .86rem; }
+  table.alg-cardrows.alg-record-table td[data-label]::before { flex-basis: 76px; }
+}

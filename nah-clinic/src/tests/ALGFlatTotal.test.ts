@@ -213,7 +213,7 @@ describe('waived-fee row on the prescription and the bill', () => {
   it('the prescription shows the fee block with "Not charged" and NO waived-fee row in the table (v2.2.28)', () => {
     const h = algRxSinglePage(rxView(rx));
     expect(h).toContain('CONSULTATION FEE');
-    expect(h).toContain('Rs. 100.00 — Not charged');
+    expect(h).toContain('Fee waived — Rs. 100.00 not charged and not included in the total.');
     expect(h).not.toContain(ALG_WAIVED_FEE_LABEL);
     expect(h).not.toContain('- Rs. 100.00');
     expect(h).toContain('Rs. 200.00');
@@ -227,7 +227,7 @@ describe('waived-fee row on the prescription and the bill', () => {
     const { rx: both } = algSaveRx(base, { ...input(), feeWaived: true, discount: { type: 'flat', value: 50 } });
     const bill = algBillSinglePage(billView(both));
     expect(bill).toContain('Discount');
-    expect(bill).toContain(ALG_WAIVED_FEE_LABEL);
+    expect(bill).toContain('Less: consultation fee waived (not charged)');
     expect(bill).toContain('- Rs. 50.00');
     expect(bill).toContain('- Rs. 100.00');
     expect(bill).toContain('Rs. 150.00');
@@ -236,13 +236,13 @@ describe('waived-fee row on the prescription and the bill', () => {
     expect(h).not.toContain(ALG_WAIVED_FEE_LABEL);
     expect(h).toContain('- Rs. 50.00');
     expect(h).not.toContain('- Rs. 100.00');
-    expect(h).toContain('Rs. 100.00 — Not charged');
+    expect(h).toContain('Fee waived — Rs. 100.00 not charged and not included in the total.');
     expect(h).toContain('Rs. 150.00');
   });
   it('the bill shows the waived-fee row and the grand total', () => {
     const h = algBillSinglePage(billView(rx));
     expect(h).toContain('Consultation fee');
-    expect(h).toContain(ALG_WAIVED_FEE_LABEL);
+    expect(h).toContain('Less: consultation fee waived (not charged)');
     expect(h).toContain('- Rs. 100.00');
     expect(h).toContain('Rs. 200.00');
   });

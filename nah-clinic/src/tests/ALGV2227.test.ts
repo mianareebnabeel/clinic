@@ -168,7 +168,7 @@ describe('v2.2.27 (P1) — the medicine picker dropdown is capped at 50', () => 
   it('the full filtered list is kept for matching — the cap never hides a searched match', () => {
     const combo = src('../components/ALGCombo.tsx');
     expect(combo).toContain('const filtered = useMemo(() => {');
-    expect(combo).toContain('options.filter(o => (o.searchText ?? o.label).toLowerCase().includes(t))');
+    expect(combo).toContain('algComboMatchScore(o.searchText ?? o.label, t)');
   });
 });
 
@@ -377,18 +377,18 @@ describe('v2.2.27 (P3) — file inputs have accessible labels', () => {
 
 describe('v2.2.27 — version bump', () => {
   it('the app version constant is 2.2.45', () => {
-    expect(ALG_APP_VERSION).toBe('2.2.53');
+    expect(ALG_APP_VERSION).toBe('2.2.54');
   });
   it('the manifest declares versionCode 46 / versionName 2.2.45', () => {
     const xml = src('../../../nahc-android/app/src/main/AndroidManifest.xml');
-    expect(xml).toContain('android:versionCode="55"');
-    expect(xml).toContain('android:versionName="2.2.53"');
+    expect(xml).toContain('android:versionCode="56"');
+    expect(xml).toContain('android:versionName="2.2.54"');
   });
   it('the web package version is 2.2.45 and the desktop package stays 2.2.30 until the 2.2.45 exe build (APK-only release)', () => {
-    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.53');
-    expect(JSON.parse(src('../../../nah-clinic-desktop/package.json')).version).toBe('2.2.53');
+    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.54');
+    expect(JSON.parse(src('../../../nah-clinic-desktop/package.json')).version).toBe('2.2.54');
   });
   it('the service-worker cache name is bumped to v2.2.42', () => {
-    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.53');
+    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.54');
   });
 });

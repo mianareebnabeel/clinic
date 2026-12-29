@@ -12,7 +12,7 @@ import { algMasoodPerTabletOptions, algMasoodPriceOptions } from '../services/AL
 import { algApplyRxTemplate, algSaveRxTemplate } from '../services/ALGRxTemplateService';
 import { algClearRxDraft, algDraftMatches, algLoadRxDraft, algSaveRxDraft } from '../services/ALGRxDraft';
 import { algHapticSuccess } from '../services/ALGHaptics';
-import { algCompareName, algMoney, algNum } from '../utils/ALGUtils';
+import { algCompareName, algFormatRxNumber, algMoney, algNum, algToast } from '../utils/ALGUtils';
 import ALGRxActions from './ALGRxActions';
 import ALGCombo from '../components/ALGCombo';
 import ALGSuggestInput from '../components/ALGSuggestInput';
@@ -102,6 +102,7 @@ export default function ALGNewVisit({ db, onChange, patientId, editRxId, onClose
       algClearRxDraft(); // a saved visit needs no draft
       setRestored(undefined);
       algHapticSuccess(); // v2.2.22: the save landed
+      algToast(`Prescription ${algFormatRxNumber(r.rx.rxNumber)} saved`);
     } catch (e) { setErrors({ form: (e as Error).message }); }
     finally { setTimeout(() => { busy.current = false; }, 400); }
   }
@@ -141,12 +142,12 @@ export default function ALGNewVisit({ db, onChange, patientId, editRxId, onClose
   return (
     <section>
       <button className="alg-link" onClick={() => onClose(patient?.id)}>{patient ? 'Back to patient' : 'Cancel'}</button>
-      <h1>{editing ? `Edit visit ${editing.rxNumber}` : 'New visit'}</h1>
+      <h1>{editing ? `Edit visit ${algFormatRxNumber(editing.rxNumber)}` : 'New visit'}</h1>
       {restored && <p className="alg-ok" role="status">Restored your unsaved prescription from {new Date(restored).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}. It is saved automatically as you type — use “Clear form” below to discard it.</p>}
 
       {saved && patient && (
         <div className="alg-card alg-saved" role="status">
-          <b>Saved as {saved.rxNumber}.</b> Saving again updates this same prescription. Nothing is printed automatically.
+          <b>Saved as {algFormatRxNumber(saved.rxNumber)}.</b> Saving again updates this same prescription. Nothing is printed automatically.
           <ALGRxActions db={db} rx={db.prescriptions.find(r => r.id === saved.id) ?? saved} patient={patient} onChange={onChange} />
         </div>
       )}
@@ -219,12 +220,18 @@ export default function ALGNewVisit({ db, onChange, patientId, editRxId, onClose
         <label>Payment method<select value={f.paymentMethod} onChange={e => set('paymentMethod', e.target.value)}><option>Cash</option><option>Bank transfer</option><option>Easypaisa / JazzCash</option><option>Other</option></select></label>
         <label className="alg-check alg-wide"><input type="checkbox" checked={f.hideNames} onChange={e => set('hideNames', e.target.checked)} /> Patient privacy</label>
         <label className="alg-check alg-wide"><input type="checkbox" checked={f.showPrice} onChange={e => set('showPrice', e.target.checked)} /> Show prices on the prescription</label>
-        <p className="alg-wide alg-total">
-          {(userDiscountAmt > 0 || waivedAmt > 0) && <>Subtotal {algMoney(subtotal)} · </>}
-          {userDiscountAmt > 0 && <>Discount −{algMoney(userDiscountAmt)} · </>}
-          {waivedAmt > 0 && <>Fee not charged −{algMoney(waivedAmt)} · </>}
-          Total {algMoney(total)} · Paid {algMoney(f.paidNow)} · Balance {algMoney(Math.max(0, total - f.paidNow))}
-        </p>
+        <dl className="alg-wide alg-totals" aria-label="Bill totals">
+          <div><dt>Medicines</dt><dd>{algMoney(subtotal - (Number(f.consultFee) || 0))}</dd></div>
+          <div><dt>Consultation fee</dt><dd>{algMoney(f.consultFee)}</dd></div>
+          {waivedAmt > 0 && <div><dt>Consultation fee waived (not charged)</dt><dd>−{algMoney(waivedAmt)}</dd></div>}
+          {userDiscountAmt > 0 && <div><dt>Discount</dt><dd>−{algMoney(userDiscountAmt)}</dd></div>}
+          <div className="alg-tot-total"><dt>Total to pay</dt><dd>{algMoney(total)}</dd></div>
+          <div><dt>{editing ? 'Total paid' : 'Paid now'}</dt><dd>{algMoney(f.paidNow)}</dd></div>
+          {f.paidNow > total
+            ? <div className="alg-change"><dt>Change to return</dt><dd>{algMoney(f.paidNow - total)}</dd></div>
+            : <div><dt>Balance due</dt><dd>{algMoney(Math.max(0, total - f.paidNow))}</dd></div>}
+        </dl>
+        {f.paidNow > total && <p className="alg-wide alg-hint">Paid now is more than the total — return {algMoney(f.paidNow - total)} as change. Only {algMoney(total)} is recorded as paid.</p>}
         {errors.form && <em className="alg-err alg-wide">{errors.form}</em>}
         <div className="alg-wide alg-row"><button className="alg-btn" onClick={save}>{savedId.current ? 'Update prescription' : 'Save prescription'}</button>
           <button className="alg-btn alg-ghost" onClick={discard}>Clear form</button>
@@ -368,7 +375,9 @@ function ALGItemBuilder({ db, items, onItems, onAddForm }: { db: ALGDb; items: A
     [kind, db.medicines, db.compounds, formPick]);
   const chosen = kind === 'single' ? db.medicines.find(m => m.id === pick) : db.compounds.find(c => c.id === pick);
   const chosenMed = kind === 'single' ? db.medicines.find(m => m.id === pick) : undefined;
-  const variants = chosen?.priceVariants ?? [];
+  // Size options match the chosen Form filter: with Drops selected, tablet
+  // pack sizes of the same medicine are not offered (and vice versa).
+  const variants = (chosen?.priceVariants ?? []).filter(v => kind !== 'single' || formPick === 'All' || v.form === formPick);
   // The picked size decides the form: Drops get the potency dropdown, everything else keeps the free-text input.
   const pickedVariant = variant ? variants.find(v => v.id === variant) : undefined;
   const chosenForm = kind === 'single' ? (pickedVariant?.form ?? (chosen as { form?: string } | undefined)?.form) : undefined;
@@ -439,7 +448,12 @@ function ALGItemBuilder({ db, items, onItems, onAddForm }: { db: ALGDb; items: A
       onItems([...items, { ...base, price: algLineTotal(q, unit), form: pv?.form, qty: q, unitPrice: unit }]);
     }
     if (kind === 'single') onAddForm?.(pv?.form);
+    // No carry-over to the next line: dose back to the form default, and
+    // potency, timing, size and quantity cleared for the next medicine.
     setPick(''); setVariant(''); setErr('');
+    setDose(algDoseDefaultForForm(doseForm) ?? '5 Drops'); doseForForm.current = doseForm;
+    setPotency(''); setTiming(''); setSize(''); setQty('1');
+    setTabQty(String(ALG_DEFAULT_TABLET_QTY)); setTabUnit('');
   }
 
   /** Splits the entered medicines total across the added lines (in proportion to their current prices, rounded amounts — first line to the nearest 100, the rest to the nearest 50). Each line price stays editable afterwards. */
@@ -478,6 +492,7 @@ function ALGItemBuilder({ db, items, onItems, onAddForm }: { db: ALGDb; items: A
             <option value="All">All forms</option>{algMedicineForms(db.medicines).map(f => <option key={f} value={f}>{f}</option>)}
           </select>)}
         <div className="alg-b-med"><ALGCombo ariaLabel="Medicine" placeholder="Choose… (type to search)" options={options} value={pick}
+          noneText={q => `No medicine matches “${q}”. Check the spelling, try a shorter part of the name or its code${formPick !== 'All' ? `, or change the Form filter from ${formPick} to All forms` : ''}.`}
           onChange={v => { setPick(v); setVariant(''); setTabUnit(''); setTabQty(String(ALG_DEFAULT_TABLET_QTY)); setQty('1'); const m = db.medicines.find(x => x.id === v); setPotency(m?.potency || ''); setSize(m?.size || ''); }} /></div>
         <select className="alg-b-variant" value={variant} onChange={e => setVariant(e.target.value)} aria-label="Size and price" disabled={!chosen}>
           {variants.length > 1 && <option value="">Choose size…</option>}

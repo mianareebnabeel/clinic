@@ -113,7 +113,7 @@ describe('v2.2.28 (7, 12) — fee block: three states, totals unchanged', () => 
   });
   it('waived: "— Not charged", total = medicines only, no row in the table', () => {
     const h = algRxSinglePage(view({ rx: rxOf({ feeWaived: true, standardFee: 1000 }) }));
-    expect(h).toContain('Rs. 1,000.00 — Not charged');
+    expect(h).toContain('Fee waived — Rs. 1,000.00 not charged and not included in the total.');
     expect(h).not.toContain('- Rs. 1,000.00');
     expect(h).toContain('Rs. 450.00');
     expect(algRxPrintedTotalAmount([{ html: '', price: 450 }], 1000, true, undefined, true)).toBe(450);

@@ -15,6 +15,8 @@ import { algCompleteFollowup, algPatientMatchesQuery } from '../services/ALGPati
 import { algFollowupReminderMessage, algWaMeLink } from '../services/ALGWhatsApp';
 import { algMoney, algToday } from '../utils/ALGUtils';
 import type { ALGPageId } from '../components/ALGLayout';
+import { algToast } from '../components/ALGLayout';
+const algFmtDate = (iso?: string) => { if (!iso) return '—'; const d = new Date(`${iso}T12:00`); return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); };
 import '../styles/ALGDashboard.css';
 
 interface Props { db: ALGDb; onChange: (d: ALGDb) => void; migration?: ALGMigrationReport; onOpenPatient: (id: string) => void; onStartVisit: (patientId: string) => void; onNavigate: (p: ALGPageId) => void }
@@ -65,6 +67,37 @@ function KpiValue({ value, money }: { value: number; money?: boolean }) {
 }
 const pill = (s: string) => <span className={`alg-pill alg-st-${s}`}>{ALG_APPT_STATUS.find(x => x.id === s)?.label ?? s}</span>;
 
+
+/* Live-audit Area A: the Customize checklist is grouped, with a plain
+   explanation under each feature so it is clear what ticking it adds. */
+const CUSTOM_GROUPS: { label: string; items: [string, string][] }[] = [
+  { label: 'Today at the clinic', items: [
+    ['appointments', 'Appointments booked for today, with check-in.'],
+    ['waiting', 'Patients waiting now, plus adding a walk-in.'],
+    ['today', 'Visits already recorded today.'],
+    ['dailySummary', 'Money billed, collected and still unpaid today.'],
+    ['notes', 'A short reminder note you can edit.'],
+  ] },
+  { label: 'Patients and follow-ups', items: [
+    ['followupList', 'Patients whose follow-up is due, with WhatsApp reminders.'],
+    ['newpatients', 'The most recently added patients.'],
+    ['followups', 'A chart of follow-ups done, pending and overdue.'],
+    ['gender', 'A chart of patients by gender.'],
+  ] },
+  { label: 'Money and stock', items: [
+    ['collection', 'Money collected each day this week.'],
+    ['lowStock', 'A card counting items that need reordering.'],
+    ['payments', 'A chart of visits paid, part-paid and unpaid.'],
+    ['inventory', 'A chart of stock levels.'],
+    ['cashflow', 'Money collected month by month.'],
+    ['expenses', 'Expenses month by month, with the net for the year.'],
+  ] },
+  { label: 'Charts and trends', items: [
+    ['apptOverview', 'A chart of appointment outcomes this year.'],
+    ['growth', 'New patients added month by month.'],
+  ] },
+];
+
 export default function ALGDashboard({ db, onChange, migration, onOpenPatient, onStartVisit, onNavigate }: Props) {
   const today = algToday(); const thisYear = new Date().getFullYear();
   const [year, setYear] = useState(thisYear);
@@ -78,6 +111,18 @@ export default function ALGDashboard({ db, onChange, migration, onOpenPatient, o
     setShown(s => { if (s.includes('followupList')) return s; const next = [...s, 'followupList']; algSaveDashboardShown(algLocalStorage(), next); return next; });
     window.setTimeout(() => document.getElementById('alg-followups-widget')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
   };
+  /* Menus ask for Follow-ups through this event (and a short-lived
+     timestamp when the dashboard had to mount first). */
+  useEffect(() => {
+    const open = () => goFollowups();
+    window.addEventListener('alg-open-followups', open);
+    try {
+      const at = Number(sessionStorage.getItem('algOpenFollowupsAt') ?? 0);
+      if (at && Date.now() - at < 5000) { sessionStorage.removeItem('algOpenFollowupsAt'); goFollowups(); }
+    } catch { /* private mode */ }
+    return () => window.removeEventListener('alg-open-followups', open);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const stats = useMemo(() => algDashStats(db, today), [db, today]);
   const visitsToday = useMemo(() => algTodayVisits(db, today), [db, today]);
@@ -131,18 +176,32 @@ export default function ALGDashboard({ db, onChange, migration, onOpenPatient, o
             <b>Show on dashboard</b>
             <span className="alg-hint">Tick a feature to add it. Untick to hide it. Saved on this device.</span>
           </div>
-          <div className="alg-custom-list">
-            {ALG_WIDGETS.map(w => (
-              <label key={w.id}><input type="checkbox" checked={show(w.id)} onChange={() => toggleWidget(w.id)} /> {w.label}</label>))}
+          <div className="alg-custom-groups">
+            {CUSTOM_GROUPS.map(g => (
+              <div key={g.label} className="alg-custom-group">
+                <h3>{g.label}</h3>
+                <div className="alg-custom-list">
+                  {g.items.map(([id, why]) => {
+                    const w = ALG_WIDGETS.find(x => x.id === id);
+                    if (!w) return null;
+                    return (
+                      <label key={id}>
+                        <input type="checkbox" checked={show(id)} onChange={() => toggleWidget(id)} />
+                        <span><b>{w.label}</b><small>{why}</small></span>
+                      </label>);
+                  })}
+                </div>
+              </div>))}
           </div>
         </div>)}
 
       <div className={`alg-kpis${cards.length > 4 ? ' alg-kpis-5' : ''}`}>
         {cards.map(([icon, v, label, go, money]) => (
-          <button key={label} className="alg-kpi" onClick={go}>
-            <span className="alg-kpi-chip"><ALGIcon name={icon} size={20} /></span>
-            <KpiValue value={v} money={money} />
-            <span className="alg-kpi-label">{label}</span>
+          <button key={label} className={money ? 'alg-kpi alg-kpi-money' : 'alg-kpi'} onClick={go}
+            aria-label={`${label}: ${money ? algMoney(v) : v.toLocaleString('en-US')}`}>
+            <span className="alg-kpi-chip" aria-hidden="true"><ALGIcon name={icon} size={20} /></span>
+            <span aria-hidden="true"><KpiValue value={v} money={money} /></span>
+            <span className="alg-kpi-label" aria-hidden="true">{label}</span>
           </button>))}
       </div>
 
@@ -155,7 +214,7 @@ export default function ALGDashboard({ db, onChange, migration, onOpenPatient, o
                   <tbody>{appts.slice(0, apptList.count).map(a => (
                     <tr key={a.id}><td data-label="Time" className="alg-cell-strong">{a.time}</td><td data-label="Patient"><b>{a.name}</b></td><td data-label="Purpose" className="alg-cell-soft">{a.purpose || '—'}</td><td data-label="Status">{pill(a.status)}</td>
                       <td className="alg-nowrap alg-cell-act">
-                        {a.status === 'scheduled' && <button className="alg-link" onClick={() => onChange(algSetApptStatus(db, a.id, 'checked-in'))}>Check in</button>}
+                        {a.status === 'scheduled' && <button className="alg-link" onClick={() => { const before = db; onChange(algSetApptStatus(db, a.id, 'checked-in')); algToast(`${a.name} checked in.`, 'Undo', () => onChange(before)); }}>Check in</button>}
                         {a.patientId && (a.status === 'scheduled' || a.status === 'checked-in') && <button className="alg-btn alg-btn-teal alg-sm" onClick={() => onStartVisit(a.patientId!)}>Start visit</button>}</td></tr>))}</tbody></table>
                 <SeeMore total={appts.length} shown={apptList.count} onMore={apptList.more} onLess={apptList.less} />
               </>)}
@@ -173,7 +232,7 @@ export default function ALGDashboard({ db, onChange, migration, onOpenPatient, o
                 <ol className="alg-queue">{waiting.slice(0, waitList.count).map(a => (
                   <li key={a.id}><span>{a.name}<small>{a.purpose}</small></span>
                     <span className="alg-nowrap">{a.patientId && <button className="alg-link" onClick={() => onStartVisit(a.patientId!)}>Start visit</button>}
-                      <button className="alg-link" onClick={() => onChange(algSetApptStatus(db, a.id, 'completed'))}>Done</button></span></li>))}</ol>
+                      <button className="alg-link" onClick={() => { const before = db; onChange(algSetApptStatus(db, a.id, 'completed')); algToast(`${a.name} marked done.`, 'Undo', () => onChange(before)); }}>Done</button></span></li>))}</ol>
                 <SeeMore total={waiting.length} shown={waitList.count} onMore={waitList.more} onLess={waitList.less} />
               </>)}
           </Widget>)}
@@ -240,11 +299,13 @@ export default function ALGDashboard({ db, onChange, migration, onOpenPatient, o
 }
 
 function CollectionWidget({ week }: { week: ReturnType<typeof algWeeklyCollection> }) {
-  const max = Math.max(...week.days.map(d => d.amount), 1);
+  /* Only days that have arrived are drawn: no future grey bars. */
+  const days = week.days.slice(0, week.elapsedDays);
+  const max = Math.max(...days.map(d => d.amount), 1);
   return (
     <Widget title="Collection this week">
-      <div className="alg-weekbars" role="img" aria-label={`Collected ${algMoney(week.total)} this week`}>
-        {week.days.map(d => (
+      <div className="alg-weekbars" role="img" aria-label={`Collected ${algMoney(week.total)} so far this week`}>
+        {days.map(d => (
           <div key={d.date} className="alg-weekbar" title={`${d.date}: ${algMoney(d.amount)}`}>
             <small className="alg-weekbar-amt">{d.amount > 0 ? algMoney(d.amount).replace('Rs ', '') : ''}</small>
             <span className={`alg-weekbar-fill${d.amount === max && d.amount > 0 && !d.isToday ? ' is-max' : ''}${d.isToday ? ' is-today' : ''}`}
@@ -253,7 +314,7 @@ function CollectionWidget({ week }: { week: ReturnType<typeof algWeeklyCollectio
           </div>))}
       </div>
       <p className="alg-hint alg-week-total">{algMoney(week.total)} collected
-        {week.changePct !== null && <> · {Math.abs(week.changePct)}% {week.changePct >= 0 ? 'more' : 'less'} than last week</>}</p>
+        {week.changePct !== null && <> · {Math.abs(week.changePct)}% {week.changePct >= 0 ? 'more' : 'less'} than the same days last week</>}</p>
     </Widget>
   );
 }
@@ -276,17 +337,17 @@ function FollowupSection({ title, list, db, onChange, onOpenPatient }: { title: 
   if (list.length === 0) return null;
   return (
     <>
-      <h3 className="alg-sub">{title} ({list.length})</h3>
-      <table className="alg-mini-t alg-cardrows"><thead><tr><th>Patient</th><th>Follow-up</th><th>From visit</th><th /></tr></thead>
+      <h3 className={title === 'Overdue' ? 'alg-sub alg-overdue-title' : 'alg-sub'}>{title} ({list.length})</h3>
+      <table className="alg-mini-t alg-cardrows alg-record-table"><thead><tr><th>Patient</th><th>Follow-up</th><th>From visit</th><th /></tr></thead>
         <tbody>{list.slice(0, see.count).map(r => {
           const wa = algWaMeLink(r.contact, algFollowupReminderMessage(r.patientName, r.followup));
           return (
-            <tr key={r.rxId}><td data-label="Patient"><button className="alg-link" onClick={() => onOpenPatient(r.patientId)}>{r.patientCode} · {r.patientName}</button></td>
-              <td data-label="Follow-up" className={title === 'Overdue' ? 'alg-bad' : ''}>{r.followup}</td>
-              <td data-label="From visit">{r.visitDate} · {r.rxNumber}</td>
+            <tr key={r.rxId} className={title === 'Overdue' ? 'alg-followup-overdue' : undefined}><td data-label="Patient"><button className="alg-link" onClick={() => onOpenPatient(r.patientId)}>{r.patientCode} · {r.patientName}</button>{title === 'Overdue' && <span className="alg-overdue-badge">Overdue</span>}</td>
+              <td data-label="Follow-up" className={title === 'Overdue' ? 'alg-bad' : ''}>{algFmtDate(r.followup)}</td>
+              <td data-label="From visit">{algFmtDate(r.visitDate)} · {r.rxNumber}</td>
               <td className="alg-nowrap">
                 {wa ? <a className="alg-link" href={wa} target="_blank" rel="noreferrer">WhatsApp</a> : <span className="alg-hint">No phone number</span>}{' '}
-                <button className="alg-link" onClick={() => onChange(algCompleteFollowup(db, r.rxId))}>Mark done</button>
+                <button className="alg-btn alg-sm" onClick={() => { const before = db; onChange(algCompleteFollowup(db, r.rxId)); algToast(`Follow-up for ${r.patientName} marked done.`, 'Undo', () => onChange(before)); }}>Mark done</button>
               </td></tr>);
         })}</tbody></table>
       <SeeMore total={list.length} shown={see.count} onMore={see.more} onLess={see.less} />
@@ -309,7 +370,7 @@ function NotesWidget({ db, onChange }: { db: ALGDb; onChange: (d: ALGDb) => void
   useEffect(() => { if (!editing) setText(db.dashNote?.text ?? ''); }, [db.dashNote?.text, editing]);
   function edit(v: string) { setText(v); window.clearTimeout(timer.current); timer.current = window.setTimeout(() => onChange(algSaveNote(latest.current, v)), 600); }
   return (
-    <Widget title="Reminder and notes" action={<button className="alg-pillbtn" onClick={() => setEditing(!editing)}>{editing ? 'Done' : 'Edit'}</button>}>
+    <Widget title="Reminder and notes" action={<button className="alg-pillbtn" onClick={() => { if (editing) { window.clearTimeout(timer.current); onChange(algSaveNote(latest.current, text)); algToast('Reminder note saved.'); } setEditing(!editing); }}>{editing ? 'Done' : 'Edit'}</button>}>
       {editing
         ? <textarea className="alg-notes" rows={4} placeholder="Write notes here…" value={text} onChange={e => edit(e.target.value)} aria-label="Reminder notes" autoFocus />
         : text.trim()
@@ -325,13 +386,13 @@ function WalkIn({ db, onChange }: { db: ALGDb; onChange: (d: ALGDb) => void }) {
   const hits = q.trim() ? db.patients.filter(p => algPatientMatchesQuery(p, q)).slice(0, 5) : [];
   return (
     <div className="alg-walkin-wrap">
-      <input className="alg-search alg-walkin-search" placeholder="Add walk-in to the queue — search name, phone or code"
+      <input className="alg-search alg-walkin-search" placeholder="Add walk-in: search patient name, phone or code"
         value={q} onChange={e => setQ(e.target.value)} aria-label="Search walk-in patient" />
       {q.trim() && (
         hits.length === 0
           ? <p className="alg-hint">No patient matches this search.</p>
           : <div className="alg-walkin-hits">{hits.map(p => (
-              <button key={p.id} className="alg-rowbtn" onClick={() => { onChange(algCheckInWalkIn(db, p.id)); setQ(''); }}>
+              <button key={p.id} className="alg-rowbtn" onClick={() => { const before = db; onChange(algCheckInWalkIn(db, p.id)); setQ(''); algToast(`${p.name} added to the waiting list.`, 'Undo', () => onChange(before)); }}>
                 {p.patientCode} · {p.name}{p.contact ? ` · ${p.contact}` : ''}</button>))}</div>)}
     </div>
   );

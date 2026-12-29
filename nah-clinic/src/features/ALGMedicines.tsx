@@ -15,6 +15,10 @@ import '../styles/ALGPatients.css';
 import '../styles/ALGVisit.css';
 
 type Mode = 'single' | 'combo' | 'hr' | 'masood' | 'templates';
+const algToast = (message: string, actionLabel?: string, onAction?: () => void) => window.dispatchEvent(new CustomEvent('alg-toast', { detail: { message, actionLabel, onAction } }));
+// Natural order so HR-2 comes before HR-10 (plain alphabetical put HR-10 second).
+const algNatural = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+const TAB_LABEL: Record<Mode, string> = { single: 'Single remedies', combo: 'My combinations', hr: 'Masood combinations', masood: 'Masood Prices', templates: 'Rx templates' };
 const blankVariant = (form = 'Drops'): ALGPriceVariant => ({ id: algGenId('pv'), form, qty: 1, unit: 'unit', price: 0 });
 
 export default function ALGMedicines({ db, onChange }: { db: ALGDb; onChange: (d: ALGDb) => void }) {
@@ -33,7 +37,8 @@ export default function ALGMedicines({ db, onChange }: { db: ALGDb; onChange: (d
     if (!algIsFormDirty('medicine') && !algIsFormDirty('combination')) return true;
     return algConfirmLeave();
   };
-  const switchMode = (m: Mode) => { if (edit && !leaveForm()) return; setMode(m); setEdit(undefined); };
+  // Search is cleared on a tab switch so a query typed on one tab never silently filters another.
+  const switchMode = (m: Mode) => { if (edit && !leaveForm()) return; setMode(m); setEdit(undefined); setQ(''); };
   const openEdit = (e: { med?: ALGMedicine; cpd?: ALGCompound } | 'new') => { if (edit && !leaveForm()) return; setEdit(e); };
   // On a phone the tab row scrolls sideways: keep the active tab in view.
   const tabsRef = useRef<HTMLDivElement>(null);
@@ -56,12 +61,13 @@ export default function ALGMedicines({ db, onChange }: { db: ALGDb; onChange: (d
   // still offers both (algPrescribableCompounds is unchanged).
   const { userMade, masood } = useMemo(() => algSplitCompounds(db.compounds), [db.compounds]);
   const cpds = useMemo(() => (mode === 'hr' ? masood : userMade)
-    .filter(c => !t || c.name.toLowerCase().includes(t) || c.code.toLowerCase().includes(t)).sort(algCompareName),
+    .filter(c => !t || c.name.toLowerCase().includes(t) || c.code.toLowerCase().includes(t))
+    .sort((a, b) => algNatural(a.name, b.name) || algNatural(a.code, b.code)),
     [mode, masood, userMade, t]);
   const forms = useMemo(() => algMedicineForms(db.medicines), [db.medicines]);
   // Masood's rates live in their own list (not on the medicine rows) so the Medicines page stays clean.
   const masoodRows = useMemo(() => algMasoodPriceRows(db.medicines), [db.medicines]);
-  const masoodShown = useMemo(() => algFilterMasoodRows(masoodRows, debouncedQ), [masoodRows, debouncedQ]);
+  const masoodShown = useMemo(() => [...algFilterMasoodRows(masoodRows, debouncedQ)].sort((a, b) => algNatural(a.name, b.name)), [masoodRows, debouncedQ]);
   // v2.2.27 (P1): only the first 50 rows render — the full 1,027-row mount
   // was the "still not smooth" cause (and it gated the nav highlight in the
   // same commit). The filters above still run over the FULL list, so search
@@ -78,7 +84,7 @@ export default function ALGMedicines({ db, onChange }: { db: ALGDb; onChange: (d
           {(mode === 'single' || mode === 'combo') && <button className="alg-btn alg-sm" onClick={() => openEdit('new')}>{mode === 'single' ? 'Add medicine' : 'Add combination'}</button>}
           <button className="alg-btn alg-sm alg-ghost" onClick={() => algSavePdf(algBuildMedicineChartPdf(db), `medicine-reference-${algToday()}.pdf`)}>Download reference chart</button>
         </div></div>
-      <div className="alg-tabs" role="tablist" ref={tabsRef}>
+      <div className="alg-tabs alg-tabs-wrap" role="tablist" ref={tabsRef} aria-label="Medicine lists">
         <button role="tab" aria-selected={mode === 'single'} className={mode === 'single' ? 'is-on' : ''} onClick={() => switchMode('single')}>Single remedies ({db.medicines.length})</button>
         <button role="tab" aria-selected={mode === 'combo'} className={mode === 'combo' ? 'is-on' : ''} onClick={() => switchMode('combo')}>My combinations ({userMade.length})</button>
         <button role="tab" aria-selected={mode === 'hr'} className={mode === 'hr' ? 'is-on' : ''} onClick={() => switchMode('hr')}>Masood combinations ({masood.length})</button>
@@ -86,10 +92,11 @@ export default function ALGMedicines({ db, onChange }: { db: ALGDb; onChange: (d
         <button role="tab" aria-selected={mode === 'templates'} className={mode === 'templates' ? 'is-on' : ''} onClick={() => switchMode('templates')}>Rx templates ({(db.rxTemplates ?? []).length})</button>
       </div>
       <div className="alg-pane">
-        {edit && mode === 'single' && <MedForm db={db} med={edit === 'new' ? undefined : edit.med} onSave={d => { onChange(d); algHapticSuccess(); setEdit(undefined); }} onCancel={() => setEdit(undefined)} />}
-        {edit && (mode === 'combo' || mode === 'hr') && <CpdForm db={db} cpd={edit === 'new' ? undefined : edit.cpd} onSave={d => { onChange(d); algHapticSuccess(); setEdit(undefined); }} onCancel={() => setEdit(undefined)} />}
+        {edit && mode === 'single' && <MedForm db={db} med={edit === 'new' ? undefined : edit.med} onSave={d => { onChange(d); algHapticSuccess(); setEdit(undefined); algToast('Medicine saved.'); }} onCancel={() => setEdit(undefined)} />}
+        {edit && (mode === 'combo' || mode === 'hr') && <CpdForm db={db} cpd={edit === 'new' ? undefined : edit.cpd} onSave={d => { onChange(d); algHapticSuccess(); setEdit(undefined); algToast('Combination saved.'); }} onCancel={() => setEdit(undefined)} />}
         {mode === 'templates' ? <TemplateList db={db} onChange={onChange} /> : (<>
-        <input className="alg-search" placeholder={mode === 'masood' ? 'Search Masood rates by name or code' : 'Search by name or code'} value={q} onChange={e => setQ(e.target.value)} />
+        <input className="alg-search" type="search" aria-label={`Search ${TAB_LABEL[mode]}`} placeholder={mode === 'masood' ? 'Search Masood rates by name or code' : `Search ${TAB_LABEL[mode].toLowerCase()} by name or code`} value={q} onChange={e => setQ(e.target.value)} />
+        {q.trim() && <p className="alg-search-note" role="status">Searching “{q.trim()}” in {TAB_LABEL[mode]} only. <button type="button" className="alg-link" onClick={() => setQ('')}>Clear search</button></p>}
         {mode === 'single' && (
           <div className="alg-chips" role="group" aria-label="Filter by dosage form">
             {['All', ...forms].map(f => (
@@ -132,8 +139,8 @@ export default function ALGMedicines({ db, onChange }: { db: ALGDb; onChange: (d
               // v2.2.27 (P3/C3): the whole row opens the editor (the Edit
               // button is the keyboard path; it stops the row click so the
               // editor does not open twice).
-              <tr key={m.id} onClick={() => openEdit({ med: m })} className={m.active ? 'alg-click' : 'alg-off alg-click'}><td data-label="Code" className="alg-c-code">{m.code}</td><td data-label="Medicine" className="alg-c-name">{m.name}{!m.active && ' (inactive)'}</td><td className="alg-c-pot" {...(pot ? { 'data-label': pot.label } : {})}>{pot ? pot.value : ''}</td><td data-label="Form" className="alg-c-sub">{m.form}</td>
-                <td data-label="Price" className="alg-c-sub">{m.priceVariants.length > 1 ? `${m.priceVariants.length} sizes` : algMoney(m.price)}</td>
+              <tr key={m.id} onClick={() => openEdit({ med: m })} className={m.active ? 'alg-click' : 'alg-off alg-click'}><td data-label="Code" className="alg-c-code">{m.code}</td><td data-label="Medicine" className="alg-c-name">{m.name}{!m.active && ' (inactive)'}</td><td className={pot ? "alg-c-pot" : "alg-c-pot alg-c-hide"} {...(pot ? { 'data-label': pot.label } : {})}>{pot ? pot.value : '—'}</td><td data-label="Form" className="alg-c-sub">{m.form}</td>
+                <td data-label="Price" className="alg-c-sub">{m.priceVariants.length > 1 ? `${algMoney(Math.min(...m.priceVariants.map(v => v.price)))} – ${algMoney(Math.max(...m.priceVariants.map(v => v.price)))} (${m.priceVariants.length} sizes)` : algMoney(m.price)}</td>
                 {/* v2.2.45 (item 2): the per-row Edit button is a ⋮ menu now —
                     Edit plus a quick Deactivate/Activate (the flag used to
                     live only inside the edit form). The row tap still opens
@@ -156,7 +163,7 @@ export default function ALGMedicines({ db, onChange }: { db: ALGDb; onChange: (d
                 <td data-label="Contains" className="alg-c-sub">{c.components.length > 0
                   ? c.components.map(k => `${k.medName}${k.potency ? ` ${k.potency}` : ''}`).join(', ')
                   : (c.source === 'masood' ? `Dr. Masood · ${c.indication || 'homeopathic combination'}` : '—')}</td>
-                <td data-label="Price" className="alg-c-sub">{c.priceVariants.length > 1 ? `${c.priceVariants.length} sizes` : algMoney(c.priceVariants[0]?.price ?? 0)}</td>
+                <td data-label="Price" className="alg-c-sub">{c.priceVariants.length > 1 ? `${algMoney(Math.min(...c.priceVariants.map(v => v.price)))} – ${algMoney(Math.max(...c.priceVariants.map(v => v.price)))} (${c.priceVariants.length} sizes)` : algMoney(c.priceVariants[0]?.price ?? 0)}</td>
                 {/* v2.2.45 (item 2): the ⋮ menu on combination rows, as asked
                     — Edit plus a quick Deactivate/Activate. The row tap
                     still opens the editor. */}

@@ -59,8 +59,10 @@
 
 /* wide tables scroll inside the page instead of pushing the whole page sideways on phones */
 @media (max-width: 1024px) {
-  .alg-table { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-  .alg-table th, .alg-table td { white-space: nowrap; }
+  /* v2.2.54: keep real table layout so columns span the full content
+     width at mid widths (display:block squeezed rows to the left). */
+  .alg-table { display: table; width: 100%; max-width: 100%; }
+  .alg-table th, .alg-table td { white-space: normal; overflow-wrap: anywhere; }
   .alg-mini-t { display: block; overflow-x: auto; }
 }
 
@@ -230,7 +232,11 @@ input, select, textarea { border-radius: 10px; }
 }
 .alg-search { padding: .7rem .9rem; margin-bottom: .8rem; }
 .alg-form label { color: var(--alg-text-2); font-size: .86rem; }
-input[type="checkbox"], input[type="radio"] { accent-color: var(--alg-teal); width: 18px; height: 18px; }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--alg-teal); width: 24px; height: 24px; flex: none; cursor: pointer; margin: 0; }
+label.alg-check { display: flex; align-items: center; gap: .65rem; min-height: 44px; cursor: pointer; }
+.alg-card h2 { font-size: 1.08rem; }
+.alg-card p { font-size: .98rem; line-height: 1.55; }
+input[type="file"] { font: inherit; font-size: .95rem; min-height: 44px; padding: .5rem 0; max-width: 100%; }
 
 /* Tables — white, quiet header, hairline rows, right-aligned money. */
 .alg-table { background: var(--alg-surface); border: 1px solid var(--alg-line); border-radius: 14px; box-shadow: var(--alg-shadow-sm); overflow: hidden; }

@@ -12,11 +12,11 @@ import '../styles/ALGLogin.css'; // sync indicator + logout styles live with the
 export type ALGPageId = 'dashboard' | 'patients' | 'newvisit' | 'register' | 'appointments' | 'medicines' | 'inventory' | 'diets' | 'finance' | 'expenses' | 'settings' | 'backup' | 'more' | 'assistant';
 
 /* Direction 1 sidebar: grouped Clinic / Manage, as approved in preview. */
-const NAV_GROUPS: { label: string; items: { id: ALGPageId; label: string; icon: string }[] }[] = [
+const NAV_GROUPS: { label: string; items: { id: ALGPageId | 'followups'; label: string; icon: string }[] }[] = [
   { label: 'Clinic', items: [
     { id: 'dashboard', label: 'Dashboard', icon: 'dashboard' }, { id: 'patients', label: 'Patients', icon: 'patients' },
     { id: 'newvisit', label: 'New visit', icon: 'visit' }, { id: 'register', label: 'Daily register', icon: 'register' },
-    { id: 'appointments', label: 'Appointments', icon: 'calendar' },
+    { id: 'appointments', label: 'Appointments', icon: 'calendar' }, { id: 'followups', label: 'Follow-ups', icon: 'clock' },
   ] },
   { label: 'Manage', items: [
     { id: 'medicines', label: 'Medicines', icon: 'medicines' }, { id: 'inventory', label: 'Inventory', icon: 'inventory' },
@@ -47,11 +47,11 @@ interface Props {
   patients: ALGPatient[]; onOpenPatient: (id: string) => void; onShortcut: (s: ALGShortcut) => void; children: ReactNode;
   sync?: ALGSyncUi; onSyncNow?: () => void; onLogout?: () => void;
   canGoBack?: boolean; onBack?: () => void;
-  theme: ALGTheme; onToggleTheme: () => void;
+  theme: ALGTheme; onToggleTheme: () => void; onFollowups?: () => void;
   activeTab: ALGTabId; onSwitchTab: (t: ALGTabId) => void;
 }
 
-export default function ALGLayout({ page, onNavigate, notice, onDismissNotice, patients, onOpenPatient, onShortcut, children, sync, onSyncNow, onLogout, canGoBack, onBack, theme, onToggleTheme, activeTab, onSwitchTab }: Props) {
+export default function ALGLayout({ page, onNavigate, notice, onDismissNotice, patients, onOpenPatient, onShortcut, children, sync, onSyncNow, onLogout, canGoBack, onBack, theme, onToggleTheme, onFollowups, activeTab, onSwitchTab }: Props) {
   const [open, setOpen] = useState(false);
   // v2.2.21: the system back key closes the open sidebar drawer first
   // (before navigating), like every other Android app. The closer reads a
@@ -118,7 +118,7 @@ export default function ALGLayout({ page, onNavigate, notice, onDismissNotice, p
             <div key={g.label}>
               <p className="alg-nav-group">{g.label}</p>
               {g.items.map(n => (
-                <button key={n.id} className={n.id === page ? 'alg-nav is-active' : 'alg-nav'} aria-current={n.id === page ? 'page' : undefined} onClick={() => { onNavigate(n.id); setOpen(false); }}>
+                <button key={n.id} className={n.id === page ? 'alg-nav is-active' : 'alg-nav'} aria-current={n.id === page ? 'page' : undefined} onClick={() => { if (n.id === 'followups') onFollowups?.(); else onNavigate(n.id); setOpen(false); }}>
                   <ALGIcon name={n.icon} size={20} /><span>{n.label}</span></button>))}
             </div>))}
           <button className="alg-nav alg-nav-theme" onClick={onToggleTheme}>
@@ -154,7 +154,8 @@ export default function ALGLayout({ page, onNavigate, notice, onDismissNotice, p
           {page !== 'medicines' && page !== 'inventory' && (
           <div className="alg-find">
             <ALGIcon name="search" size={16} />
-            <input placeholder="Search by phone, name or ID" value={q} onChange={e => setQ(e.target.value)} aria-label="Search patients"
+            <span className="alg-find-label" aria-hidden="true">Patient search</span>
+            <input placeholder="Search patients by name, phone or ID" value={q} onChange={e => setQ(e.target.value)} aria-label="Patient search: search patients by name, phone or ID"
               onKeyDown={e => { if (e.key === 'Enter' && hits[0]) go(hits[0].id); if (e.key === 'Escape') setQ(''); }} />
             {q.trim() && (
               <ul className="alg-hits" role="listbox">
@@ -241,6 +242,44 @@ export default function ALGLayout({ page, onNavigate, notice, onDismissNotice, p
           </nav>
         </div>
       </div>
+      <ALGToastHost />
+    </div>
+  );
+}
+
+
+/* ---- Live-audit Area A: global toast -------------------------------------
+   Any screen can show a confirmation by dispatching:
+     window.dispatchEvent(new CustomEvent('alg-toast', { detail: {
+       message: 'Saved', actionLabel: 'Undo', onAction: () => { ... } } }))
+   One toast at a time (a new one replaces the old); it dismisses itself
+   after a few seconds, or sooner with its Close button. The action
+   button (for example Undo) runs onAction, then dismisses. */
+export interface ALGToastDetail { message: string; actionLabel?: string; onAction?: () => void }
+export function algToast(message: string, actionLabel?: string, onAction?: () => void) {
+  window.dispatchEvent(new CustomEvent<ALGToastDetail>('alg-toast', { detail: { message, actionLabel, onAction } }));
+}
+function ALGToastHost() {
+  const [toast, setToast] = useState<(ALGToastDetail & { key: number }) | null>(null);
+  useEffect(() => {
+    let timer = 0;
+    const onToast = (e: Event) => {
+      const d = (e as CustomEvent<ALGToastDetail>).detail;
+      if (!d?.message) return;
+      setToast({ ...d, key: Date.now() });
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setToast(null), d.actionLabel ? 8000 : 4500);
+    };
+    window.addEventListener('alg-toast', onToast);
+    return () => { window.removeEventListener('alg-toast', onToast); window.clearTimeout(timer); };
+  }, []);
+  if (!toast) return null;
+  return (
+    <div className="alg-toast" role="status" aria-live="polite" key={toast.key}>
+      <span className="alg-toast-msg">{toast.message}</span>
+      {toast.actionLabel && (
+        <button className="alg-toast-action" onClick={() => { toast.onAction?.(); setToast(null); }}>{toast.actionLabel}</button>)}
+      <button className="alg-toast-close" aria-label="Dismiss message" onClick={() => setToast(null)}>Close</button>
     </div>
   );
 }

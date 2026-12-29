@@ -383,10 +383,10 @@ describe('v2.2.24 (5) — Urdu Rx: the page mirrors English, RTL, centred, logo 
     // Without the .lat wrap, "0300-0000000" printed as "0000000-0300" and
     // "15-11-2026" as "2026-11-15" in the RTL page.
     expect(ur).toContain('<span class="lat">03285993502</span>');
-    expect(ur).toContain('<span class="lat">13-11-2026</span>');
-    expect(ur).toContain('<span class="lat">RX-00042</span>');
+    expect(ur).toContain('<span class="lat">13 Nov 2026</span>');
+    expect(ur).toContain('<span class="lat">RX-0042</span>');
     expect(ur).toContain('<span class="lat">0300-4686692</span>');
-    expect(ur).toContain('<span class="lat">20-11-2026</span>');
+    expect(ur).toContain('<span class="lat">20 Nov 2026</span>');
     expect(ur).toContain('<span class="lat">30C</span>');
     expect(en).not.toContain('class="lat"');
   });
@@ -473,19 +473,19 @@ describe('v2.2.24 (5) — Urdu Rx: wired into the print paths and Settings', () 
 
 describe('v2.2.24 — version bump', () => {
   it('the app version constant is 2.2.45', () => {
-    expect(ALG_APP_VERSION).toBe('2.2.53');
+    expect(ALG_APP_VERSION).toBe('2.2.54');
   });
   it('the manifest declares versionCode 46 / versionName 2.2.45', () => {
     const xml = src('../../../nahc-android/app/src/main/AndroidManifest.xml');
-    expect(xml).toContain('android:versionCode="55"');
-    expect(xml).toContain('android:versionName="2.2.53"');
+    expect(xml).toContain('android:versionCode="56"');
+    expect(xml).toContain('android:versionName="2.2.54"');
   });
   it('the web package version is 2.2.45 and the desktop package stays 2.2.30 until the 2.2.45 exe build (APK-only release)', () => {
-    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.53');
-    expect(JSON.parse(src('../../../nah-clinic-desktop/package.json')).version).toBe('2.2.53');
+    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.54');
+    expect(JSON.parse(src('../../../nah-clinic-desktop/package.json')).version).toBe('2.2.54');
   });
   it('the service-worker cache name is bumped to v2.2.42', () => {
-    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.53');
+    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.54');
   });
   it('the English Rx CSS is untouched by the Urdu work', () => {
     expect(ALG_RX_CSS).toContain('.med tr.tot td { border-bottom: 1.5px solid #14432c;');

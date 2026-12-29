@@ -3,7 +3,8 @@ import type { ALGDb, ALGPatient, ALGPrescription, ALGRxItem } from '../types/ALG
 import { algRxBilled } from '../services/ALGMigration';
 import { algAddNote, algAddPayment, algCompleteFollowup, algPatientRx, algPatientStats, algRxOutstanding, algRxPaid, algUpdatePatient } from '../services/ALGPatientService';
 import { algItemLabel } from '../services/ALGMedicineCodes';
-import { algMoney, algToday } from '../utils/ALGUtils';
+import { algFormatRxNumber, algMoney, algReadableDate, algToast, algToday } from '../utils/ALGUtils';
+import { algDiscountAmount, algWaivedFeeAmount } from '../services/ALGDiscount';
 import ALGPatientForm from './ALGPatientForm';
 import ALGRxActions from './ALGRxActions';
 import ALGPatientDiets from './ALGPatientDiets';
@@ -33,15 +34,19 @@ export default function ALGPatientProfile({ db, patient, onChange, onBack, onNew
   const pendingFollowups = rxs.filter(r => r.followup && r.followupStatus !== 'Completed').length;
   const latestWeight = algLatestWeight(patient);
 
-  const rows: [string, string][] = [
-    ['Phone', patient.contact || '—'], ['Age', patient.age || '—'], ['Gender', patient.gender || '—'],
-    ['Date of birth', patient.dob || '—'], ['Address', patient.address || '—'],
-    ['Allergies', patient.allergies || '—'],
-    ['Height', patient.heightCm ? `${patient.heightCm} cm` : '—'],
-    ['Weight', latestWeight ? `${latestWeight.reading.weightKg} kg (${latestWeight.reading.date})` : '—'],
-    ['BMI', latestWeight?.bmi === null || !latestWeight ? '—' : `${latestWeight.bmi.toFixed(1)} · ${algBmiCategory(latestWeight.bmi).label}`],
-    ['Total visits', String(stats.visits)], ['Last visit', stats.lastVisit || '—'],
-  ];
+  // Empty fields are hidden entirely — no dash rows for details never recorded.
+  const rows: [string, string][] = ([
+    ['Phone', patient.contact || ''], ['Age', patient.age || ''], ['Gender', patient.gender || ''],
+    ['Date of birth', patient.dob ? algReadableDate(patient.dob) : ''], ['Address', patient.address || ''],
+    ['Allergies', patient.allergies || ''],
+    ['Height', patient.heightCm ? `${patient.heightCm} cm` : ''],
+    ['Weight', latestWeight ? `${latestWeight.reading.weightKg} kg (${algReadableDate(latestWeight.reading.date)})` : ''],
+    ['BMI', latestWeight?.bmi === null || !latestWeight ? '' : `${latestWeight.bmi.toFixed(1)} · ${algBmiCategory(latestWeight.bmi).label}`],
+    ['Total visits', String(stats.visits)], ['Last visit', stats.lastVisit ? algReadableDate(stats.lastVisit) : ''],
+  ] as [string, string][]).filter(([, v]) => v.trim() !== '');
+  const owing = rxs.filter(r => algRxOutstanding(db, r) > 0)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const oldestOwing = owing[0];
 
   return (
     <section>
@@ -53,6 +58,9 @@ export default function ALGPatientProfile({ db, patient, onChange, onBack, onNew
             <dl>{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
               <div className={stats.outstanding > 0 ? 'alg-due' : ''}><dt>Balance due</dt><dd>{algMoney(stats.outstanding)}</dd></div>
             </dl>
+            {stats.outstanding > 0 && oldestOwing && (
+              <p className="alg-hint">This balance is unpaid from {owing.length} earlier visit{owing.length === 1 ? '' : 's'} — the oldest is {algFormatRxNumber(oldestOwing.rxNumber)} on {algReadableDate(oldestOwing.date)} ({algMoney(algRxOutstanding(db, oldestOwing))} due). It is not a charge for today. See the Billing tab to record a payment.</p>
+            )}
             {patient.allergies && <p className="alg-hint">Allergies are checked when prescribing.</p>}
             {patient.notes && <p className="alg-pnote">{patient.notes}</p>}
           </div>
@@ -121,7 +129,7 @@ function Visits({ rxs, db, patient, onChange, onEditRx }: { rxs: ALGPrescription
         return (
           <details key={rx.id} className="alg-visit" open={i === 0}>
             <summary>
-              <b>{rx.date}</b><span>{rx.rxNumber}</span>{rx.visitType === 'online' && <span className="alg-tag">Online</span>}<span className="alg-grow">{algVisitSummaryText(rx.diagnosis, rx.complaint)}</span>
+              <b>{algReadableDate(rx.date)}</b><span>{algFormatRxNumber(rx.rxNumber)}</span>{rx.visitType === 'online' && <span className="alg-tag">Online</span>}<span className="alg-grow">{algVisitSummaryText(rx.diagnosis, rx.complaint)}</span>
               <span className={due > 0 ? 'alg-bad' : 'alg-ok'}>{due > 0 ? `Due ${algMoney(due)}` : 'Paid'}</span>
             </summary>
             <div className="alg-vbody">
@@ -134,17 +142,21 @@ function Visits({ rxs, db, patient, onChange, onEditRx }: { rxs: ALGPrescription
                 <table className="alg-table alg-mini alg-cardrows">
                   <thead><tr><th>Medicine</th><th>Details</th><th>Price</th></tr></thead>
                   <tbody>{rx.medicines.map((it, k) => (
-                    <tr key={k}><td data-label="Medicine">{algItemLabel(it.code, String(it.name ?? ''), false)}</td><td data-label="Details">{itemDetail(it)}</td><td data-label="Price">{it.price ? algMoney(Number(it.price)) : '—'}</td></tr>
+                    <tr key={k}><td data-label="Medicine">{algItemLabel(it.code, String(it.name ?? ''), false)}</td><td data-label="Details">{itemDetail(it)}</td><td data-label="Price">{algMoney(Number(it.price) || 0)}</td></tr>
                   ))}</tbody>
                 </table>
               )}
               {rx.instructions && <p><b>Instructions:</b> {rx.instructions}</p>}
               <dl className="alg-totals">
+                <div><dt>Medicines</dt><dd>{algMoney(rx.medicines.reduce((s, m) => s + (Number(m.price) || 0), 0))}</dd></div>
                 <div><dt>Consultation fee</dt><dd>{algMoney(rx.consultFee)}</dd></div>
-                <div className="alg-tot-total"><dt>Total</dt><dd>{algMoney(algRxBilled(rx))}</dd></div>
+                {algWaivedFeeAmount(rx.feeWaived, rx.consultFee) > 0 && <div><dt>Consultation fee waived (not charged)</dt><dd>−{algMoney(algWaivedFeeAmount(rx.feeWaived, rx.consultFee))}</dd></div>}
+                {algDiscountAmount(rx.discount, rx.medicines.reduce((s, m) => s + (Number(m.price) || 0), 0) + (Number(rx.consultFee) || 0), algWaivedFeeAmount(rx.feeWaived, rx.consultFee)) > 0 && <div><dt>Discount</dt><dd>−{algMoney(algDiscountAmount(rx.discount, rx.medicines.reduce((s, m) => s + (Number(m.price) || 0), 0) + (Number(rx.consultFee) || 0), algWaivedFeeAmount(rx.feeWaived, rx.consultFee)))}</dd></div>}
+                <div className="alg-tot-total"><dt>Total billed</dt><dd>{algMoney(algRxBilled(rx))}</dd></div>
                 <div><dt>Paid</dt><dd>{algMoney(algRxPaid(db, rx.id))}</dd></div>
+                <div><dt>Balance due</dt><dd>{algMoney(due)}</dd></div>
               </dl>
-              {rx.followup && <p><b>Follow-up:</b> {rx.followup} ({rx.followupStatus || 'Pending'})</p>}
+              {rx.followup && <p><b>Follow-up:</b> {algReadableDate(rx.followup)} ({rx.followupStatus || 'Pending'})</p>}
               <ALGRxActions db={db} rx={rx} patient={patient} onChange={onChange} />
               <div className="alg-actions-secondary">
                 <button className="alg-link" onClick={() => onEditRx(rx.id)}>Edit visit</button>
@@ -179,7 +191,7 @@ function Notes({ db, patient, onChange }: { db: ALGDb; patient: ALGPatient; onCh
       )}
       {notes.length === 0 ? <p className="alg-empty">No notes yet.</p> : (
         <table className="alg-table alg-cardrows"><thead><tr><th>Date</th><th>Title</th><th>Description</th></tr></thead>
-          <tbody>{notes.map(n => <tr key={n.id}><td data-label="Date">{n.date}</td><td data-label="Title">{n.title}</td><td data-label="Description">{n.description}</td></tr>)}</tbody></table>
+          <tbody>{notes.map(n => <tr key={n.id}><td data-label="Date">{algReadableDate(n.date)}</td><td data-label="Title">{n.title}</td><td data-label="Description">{n.description}</td></tr>)}</tbody></table>
       )}
     </div>
   );
@@ -195,9 +207,9 @@ function Followups({ rxs, db, patient, onChange }: { rxs: ALGPrescription[]; db:
       <tbody>{list.map(r => {
         const done = r.followupStatus === 'Completed';
         const late = !done && (r.followup || '') < today;
-        const wa = !done ? algWaMeLink(patient.contact, algFollowupReminderMessage(patient.name, r.followup || '')) : '';
+        const wa = !done ? algWaMeLink(patient.contact, algFollowupReminderMessage(patient.name, algReadableDate(r.followup || ''))) : '';
         return (
-          <tr key={r.id}><td data-label="Follow-up date">{r.followup}</td><td data-label="From visit">{r.date} · {r.rxNumber}</td>
+          <tr key={r.id}><td data-label="Follow-up date">{algReadableDate(r.followup)}</td><td data-label="From visit">{algReadableDate(r.date)} · {algFormatRxNumber(r.rxNumber)}</td>
             <td data-label="Status" className={late ? 'alg-bad' : ''}>{done ? 'Completed' : late ? 'Overdue' : 'Pending'}</td>
             <td className="alg-nowrap">{!done && (<>
               {wa ? <a className="alg-link" href={wa} target="_blank" rel="noreferrer">WhatsApp reminder</a> : <span className="alg-hint">No phone number</span>}{' '}
@@ -212,7 +224,7 @@ function Billing({ rxs, db, onChange }: { rxs: ALGPrescription[]; db: ALGDb; onC
   const owing = rxs.filter(r => algRxOutstanding(db, r) > 0);
   const pays = db.payments.filter(p => rxs.some(r => r.id === p.rxId)).sort((a, b) => b.date.localeCompare(a.date));
   function pay() {
-    try { onChange(algAddPayment(db, rxId, Number(amount), method)); setAmount(''); setRxId(''); setErr(''); }
+    try { onChange(algAddPayment(db, rxId, Number(amount), method)); algToast(`Payment of ${algMoney(Number(amount))} recorded`); setAmount(''); setRxId(''); setErr(''); }
     catch (e) { setErr((e as Error).message); }
   }
   return (
@@ -222,7 +234,7 @@ function Billing({ rxs, db, onChange }: { rxs: ALGPrescription[]; db: ALGDb; onC
           <label className="alg-wide">Visit
             <select value={rxId} onChange={e => { setRxId(e.target.value); const r = owing.find(x => x.id === e.target.value); if (r) setAmount(String(algRxOutstanding(db, r))); }}>
               <option value="">Choose a visit with a balance</option>
-              {owing.map(r => <option key={r.id} value={r.id}>{r.date} · {r.rxNumber} · due {algMoney(algRxOutstanding(db, r))}</option>)}
+              {owing.map(r => <option key={r.id} value={r.id}>{algReadableDate(r.date)} · {algFormatRxNumber(r.rxNumber)} · due {algMoney(algRxOutstanding(db, r))}</option>)}
             </select></label>
           <label>Amount<input inputMode="numeric" value={amount} onChange={e => setAmount(e.target.value)} /></label>
           <label>Method<select value={method} onChange={e => setMethod(e.target.value)}><option>Cash</option><option>Bank transfer</option><option>Easypaisa / JazzCash</option><option>Other</option></select></label>
@@ -231,14 +243,14 @@ function Billing({ rxs, db, onChange }: { rxs: ALGPrescription[]; db: ALGDb; onC
         </div>
       )}
       <table className="alg-table alg-cardrows"><thead><tr><th>Visit</th><th>Billed</th><th>Paid</th><th>Due</th></tr></thead>
-        <tbody>{rxs.map(r => <tr key={r.id}><td data-label="Visit">{r.date} · {r.rxNumber}</td><td data-label="Billed">{algMoney(algRxBilled(r))}</td><td data-label="Paid">{algMoney(algRxPaid(db, r.id))}</td>
+        <tbody>{rxs.map(r => <tr key={r.id}><td data-label="Visit">{algReadableDate(r.date)} · {algFormatRxNumber(r.rxNumber)}</td><td data-label="Billed">{algMoney(algRxBilled(r))}</td><td data-label="Paid">{algMoney(algRxPaid(db, r.id))}</td>
           <td data-label="Due" className={algRxOutstanding(db, r) > 0 ? 'alg-bad' : ''}>{algMoney(algRxOutstanding(db, r))}</td></tr>)}
           {rxs.length === 0 && <tr><td colSpan={4} className="alg-empty">No billing yet.</td></tr>}</tbody></table>
       {pays.length > 0 && (
         <>
           <h2 className="alg-sub">Payment history</h2>
           <table className="alg-table alg-cardrows"><thead><tr><th>Date</th><th>Amount</th><th>Method</th><th>Note</th></tr></thead>
-            <tbody>{pays.map(p => <tr key={p.id}><td data-label="Date">{p.date}</td><td data-label="Amount">{algMoney(p.amount)}</td><td data-label="Method">{p.method}</td><td data-label="Note">{p.note}</td></tr>)}</tbody></table>
+            <tbody>{pays.map(p => <tr key={p.id}><td data-label="Date">{algReadableDate(p.date)}</td><td data-label="Amount">{algMoney(p.amount)}</td><td data-label="Method">{p.method}</td><td data-label="Note">{p.note}</td></tr>)}</tbody></table>
         </>
       )}
     </div>

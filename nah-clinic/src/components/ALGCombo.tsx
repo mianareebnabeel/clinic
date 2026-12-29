@@ -31,6 +31,31 @@ interface Props {
   keepOrder?: boolean;
 }
 
+/**
+ * Safe fuzzy match for the picker search: exact substring ranks first, then
+ * every typed word appearing in the label, then punctuation/space-free
+ * matching (nuxvomica finds Nux Vomica), and only as a last resort a
+ * subsequence match for longer queries (bladona finds Belladonna). Returns
+ * -1 for no match; lower is better. Aliases: common short forms expand.
+ */
+const ALG_COMBO_ALIASES: Record<string, string> = { hr: 'hr', tab: 'tablet', tabs: 'tablet', syr: 'syrup', dil: 'drops' };
+export function algComboMatchScore(text: string, rawQuery: string): number {
+  const t = text.toLowerCase();
+  const q = rawQuery.trim().toLowerCase();
+  if (!q) return 0;
+  const at = t.indexOf(q);
+  if (at >= 0) return at;
+  const words = q.split(/\s+/).map(w => ALG_COMBO_ALIASES[w] ?? w);
+  if (words.every(w => t.includes(w))) return 1000;
+  const compact = (s: string) => s.replace(/[^a-z0-9]/g, '');
+  if (compact(t).includes(compact(q))) return 2000;
+  if (compact(q).length >= 5) {
+    let i = 0;
+    for (const ch of compact(t)) { if (ch === compact(q)[i]) i++; if (i === compact(q).length) return 3000; }
+  }
+  return -1;
+}
+
 /** Max options rendered in the open dropdown (v2.2.27, P1): the visit
  * builder's picker used to render all 1,027 remedies as <li> elements on
  * open (~400 ms). 50 is plenty to scan; typing narrows the rest, and a
@@ -58,10 +83,11 @@ export default function ALGCombo({ options, value, onChange, placeholder = 'Choo
   const filtered = useMemo(() => {
     const t = q.trim().toLowerCase();
     if (!t) return options;
-    const hit = filterFn ? options.filter(o => filterFn(o, t)) : options.filter(o => (o.searchText ?? o.label).toLowerCase().includes(t));
-    if (keepOrder) return hit;
-    // best matches first: the earlier the typed text appears, the higher it ranks (stable for ties)
-    return hit.map((o, i) => ({ o, i, at: (o.searchText ?? o.label).toLowerCase().indexOf(t) })).sort((a, b) => a.at - b.at || a.i - b.i).map(x => x.o);
+    if (filterFn) return options.filter(o => filterFn(o, t));
+    // Best matches first (substring, then word/compact, then fuzzy); register order is kept for exact ties.
+    const scored = options.map((o, i) => ({ o, i, score: algComboMatchScore(o.searchText ?? o.label, t) })).filter(x => x.score >= 0);
+    if (keepOrder) return scored.map(x => x.o);
+    return scored.sort((a, b) => a.score - b.score || a.i - b.i).map(x => x.o);
   }, [options, q, filterFn, keepOrder]);
   // v2.2.27 (P1): the dropdown renders at most 50 options — the full
   // filtered list is kept for the count, so the footer can say how many
@@ -71,7 +97,15 @@ export default function ALGCombo({ options, value, onChange, placeholder = 'Choo
   const shown = filtered.slice(0, seeMoreStep ? shownCount : firstShown);
   const remaining = filtered.length - shown.length;
 
-  useEffect(() => { setActive(0); setShownCount(firstShown); }, [q, open]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    // Reopening highlights the current choice (expanding the first page to
+    // include it); typing highlights the first match.
+    if (open && !q && value) {
+      const idx = filtered.findIndex(o => o.value === value);
+      if (idx >= 0) { setActive(idx); setShownCount(Math.max(firstShown, idx + 1)); return; }
+    }
+    setActive(0); setShownCount(firstShown);
+  }, [q, open]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!open) return;
     const away = (e: MouseEvent | TouchEvent) => { if (root.current && !root.current.contains(e.target as Node)) { setOpen(false); setQ(''); } };
@@ -103,13 +137,15 @@ export default function ALGCombo({ options, value, onChange, placeholder = 'Choo
         // Close when focus leaves by keyboard too (Tab) — option clicks
         // preventDefault on mousedown, so they never blur the input first.
         onBlur={() => { setOpen(false); setQ(''); }} />
-      {value && !open && <button type="button" className="alg-combo-x" aria-label="Clear" onMouseDown={e => e.preventDefault()} onClick={() => { onChange(''); }}>×</button>}
+      {open && q
+        ? <button type="button" className="alg-combo-x" aria-label="Clear search" onMouseDown={e => e.preventDefault()} onClick={() => setQ('')}>×</button>
+        : value && !open && <button type="button" className="alg-combo-x" aria-label="Clear" onMouseDown={e => e.preventDefault()} onClick={() => { onChange(''); }}>×</button>}
       <span className="alg-combo-caret" aria-hidden="true">▾</span>
       {open && (
         <ul id={id} role="listbox" ref={list} className="alg-combo-list">
           {countText && countText(shown.length, filtered.length) && <li className="alg-combo-count" aria-hidden="true">{countText(shown.length, filtered.length)}</li>}
           {shown.length === 0 ? <li className="alg-combo-none">{noneText ? noneText(q) : `Nothing matches “${q}”`}</li> : shown.map((o, i) => (
-            <li key={o.value} id={`${id}-${i}`} role="option" aria-selected={i === active} className={o.value === value ? 'is-chosen' : ''}
+            <li key={o.value} id={`${id}-${i}`} role="option" aria-selected={i === active} className={`${o.value === value ? 'is-chosen' : ''}${i === active ? ' is-active' : ''}`}
               onMouseEnter={() => setActive(i)} onMouseDown={e => e.preventDefault()} onClick={() => pick(o)}>
               <span className="alg-combo-label">{o.label}</span>
               {o.sub && <span className="alg-combo-sub">{o.sub}</span>}

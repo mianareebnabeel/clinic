@@ -90,7 +90,7 @@
 }
 
 /* ---- The More screen: a simple tap list of the remaining sections -------- */
-.alg-more-list { display: flex; flex-direction: column; gap: .6rem; max-width: 640px; }
+.alg-more-list { display: flex; flex-direction: column; gap: .6rem; width: 100%; max-width: none; }
 .alg-more-row {
   display: flex; align-items: center; gap: .9rem; width: 100%;
   background: var(--alg-card); border: 1px solid var(--alg-line);
@@ -106,7 +106,7 @@
   width: 40px; height: 40px; border-radius: var(--alg-radius);
   background: var(--alg-primary-soft); color: var(--alg-forest);
 }
-.alg-more-text { flex: 1 1 auto; min-width: 0; font-size: .95rem; font-weight: 600; }
+.alg-more-text { flex: 1 1 auto; min-width: 0; font-size: 1rem; font-weight: 600; }
 .alg-more-chev { flex: none; font-size: 1.4rem; line-height: 1; color: var(--alg-faint); }
 
 /* Direction 1 bottom nav + More list. FLAT switch stays instant (v2.2.26,

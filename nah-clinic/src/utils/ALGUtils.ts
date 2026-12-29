@@ -17,6 +17,24 @@ export function algNum(v: unknown): number {
   const n = typeof v === 'number' ? v : parseFloat(String(v ?? ''));
   return Number.isFinite(n) ? n : 0;
 }
+/** Rx number in the one display style everywhere: RX-0147 (four digits minimum, longer numbers keep their length). Stored legacy numbers (RX-000147) display the same way; non-Rx text passes through. */
+export function algFormatRxNumber(rxNumber: string | undefined | null): string {
+  const m = /^RX-(\d+)$/i.exec(String(rxNumber ?? '').trim());
+  return m ? 'RX-' + String(Number(m[1])).padStart(4, '0') : String(rxNumber ?? '');
+}
+/** Readable date for screens and print: 2026-12-29 -> 29 Dec 2026. Non-ISO text passes through unchanged. */
+export function algReadableDate(iso: string | undefined | null): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso ?? ''));
+  if (!m) return String(iso ?? '');
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const mon = months[Number(m[2]) - 1];
+  return mon ? `${Number(m[3])} ${mon} ${m[1]}` : String(iso);
+}
+/** Confirmation toast: the shell listens for this event and renders it. */
+export function algToast(message: string, actionLabel?: string, onAction?: () => void): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent('alg-toast', { detail: { message, ...(actionLabel ? { actionLabel } : {}), ...(onAction ? { onAction } : {}) } }));
+}
 export function algMoney(n: number): string {
   return 'Rs ' + Math.round(n).toLocaleString('en-PK');
 }

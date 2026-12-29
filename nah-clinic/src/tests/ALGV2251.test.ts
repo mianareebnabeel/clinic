@@ -12,13 +12,13 @@ const src = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
 
 describe('v2.2.53 — version pins', () => {
   it('app, package, desktop, Android and service worker agree', () => {
-    expect(ALG_APP_VERSION).toBe('2.2.53');
-    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.53');
-    expect(JSON.parse(src('../../../nah-clinic-desktop/package.json')).version).toBe('2.2.53');
+    expect(ALG_APP_VERSION).toBe('2.2.54');
+    expect(JSON.parse(src('../../package.json')).version).toBe('2.2.54');
+    expect(JSON.parse(src('../../../nah-clinic-desktop/package.json')).version).toBe('2.2.54');
     const xml = src('../../../nahc-android/app/src/main/AndroidManifest.xml');
-    expect(xml).toContain('android:versionCode="55"');
-    expect(xml).toContain('android:versionName="2.2.53"');
-    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.53');
+    expect(xml).toContain('android:versionCode="56"');
+    expect(xml).toContain('android:versionName="2.2.54"');
+    expect(src('../../public/sw.js')).toContain('nahc-clinic-v2.2.54');
   });
 });
 
